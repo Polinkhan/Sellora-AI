@@ -1,0 +1,268 @@
+'use client';
+
+import { SHOP_CATEGORIES, suggestSubdomain, type SellerType, type ShopCategory } from '@sellora/shared';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState, type FormEvent } from 'react';
+import { ApiError, api, storefrontUrl } from '@/lib/api';
+
+type Step = 'phone' | 'code' | 'type' | 'shop';
+
+const CATEGORY_LABELS: Record<ShopCategory, string> = {
+  clothing: 'Clothing',
+  gadgets: 'Gadgets',
+  beauty: 'Beauty',
+  food: 'Food',
+  home: 'Home decor',
+  other: 'Other',
+};
+
+const STEPS: Step[] = ['phone', 'code', 'type', 'shop'];
+
+export default function SignupPage() {
+  const router = useRouter();
+  const [step, setStep] = useState<Step>('phone');
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [sellerType, setSellerType] = useState<SellerType>('new');
+  const [name, setName] = useState('');
+  const [subdomain, setSubdomain] = useState('');
+  const [subdomainEdited, setSubdomainEdited] = useState(false);
+  const [category, setCategory] = useState<ShopCategory>('clothing');
+  const [availability, setAvailability] = useState<{ available: boolean; message?: string } | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  // Already signed in? Skip ahead.
+  useEffect(() => {
+    api<{ shops: unknown[] }>('/auth/me')
+      .then((me) => (me.shops.length ? router.replace('/dashboard') : setStep('type')))
+      .catch(() => undefined);
+  }, [router]);
+
+  useEffect(() => {
+    if (!subdomainEdited) setSubdomain(suggestSubdomain(name));
+  }, [name, subdomainEdited]);
+
+  useEffect(() => {
+    if (step !== 'shop' || !subdomain) return setAvailability(null);
+    const t = setTimeout(() => {
+      api<{ available: boolean; message?: string }>(`/shops/availability?subdomain=${encodeURIComponent(subdomain)}`)
+        .then(setAvailability)
+        .catch(() => setAvailability(null));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [subdomain, step]);
+
+  async function run(fn: () => Promise<void>) {
+    setError('');
+    setBusy(true);
+    try {
+      await fn();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not reach Sellora AI. Check your connection.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const sendCode = (e: FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      await api('/auth/otp/request', { method: 'POST', body: JSON.stringify({ phone }) });
+      setStep('code');
+    });
+  };
+
+  const verify = (e: FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      const res = await api<{ shops: unknown[] }>('/auth/otp/verify', {
+        method: 'POST',
+        body: JSON.stringify({ phone, code }),
+      });
+      if (res.shops.length) router.replace('/dashboard');
+      else setStep('type');
+    });
+  };
+
+  const createShop = (e: FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      await api('/shops', {
+        method: 'POST',
+        body: JSON.stringify({ name, subdomain, category, sellerType, language: 'en' }),
+      });
+      router.replace('/dashboard?welcome=1');
+    });
+  };
+
+  const stepIndex = STEPS.indexOf(step);
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-md flex-col px-5 py-6">
+      <header className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span aria-hidden className="flex size-8 items-center justify-center rounded-[9px] bg-brand">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.2 5.8L20 10l-5.8 2.2L12 18l-2.2-5.8L4 10l5.8-2.2z" /></svg>
+          </span>
+          <span className="text-xl font-bold tracking-tight">sellora</span>
+        </div>
+        <span className="text-sm font-medium text-muted">Step {stepIndex + 1} of {STEPS.length}</span>
+      </header>
+
+      <div className="mt-4 flex gap-1.5" aria-hidden>
+        {STEPS.map((s, i) => (
+          <div key={s} className={`h-1.5 flex-1 rounded-full ${i <= stepIndex ? 'bg-brand' : 'bg-line'}`} />
+        ))}
+      </div>
+
+      {error && (
+        <p role="alert" className="mt-6 rounded-xl bg-danger-tint px-4 py-3 text-sm font-medium text-danger">
+          {error}
+        </p>
+      )}
+
+      {step === 'phone' && (
+        <form onSubmit={sendCode} className="mt-8 flex flex-1 flex-col gap-5">
+          <h1 className="text-3xl font-bold tracking-tight">Start your online shop</h1>
+          <p className="text-slate">Add one photo. Sellora AI builds the shop, the posts and the order form.</p>
+          <label className="flex flex-col gap-2 text-sm font-semibold">
+            Mobile number
+            <input
+              className="h-14 rounded-2xl border border-line bg-white px-4 text-lg font-normal outline-none focus:border-brand"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel"
+              placeholder="01XXXXXXXXX"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              required
+            />
+          </label>
+          <div className="flex-1" />
+          <PrimaryButton busy={busy}>Send code</PrimaryButton>
+          <p className="text-center text-xs text-muted">By continuing you agree to the Terms and Privacy Policy.</p>
+        </form>
+      )}
+
+      {step === 'code' && (
+        <form onSubmit={verify} className="mt-8 flex flex-1 flex-col gap-5">
+          <h1 className="text-3xl font-bold tracking-tight">Enter the code</h1>
+          <p className="text-slate">We sent a 6-digit code to {phone}.</p>
+          <label className="flex flex-col gap-2 text-sm font-semibold">
+            Code
+            <input
+              className="h-14 rounded-2xl border border-line bg-white px-4 text-center text-2xl font-semibold tracking-[0.5em] outline-none focus:border-brand"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+              required
+            />
+          </label>
+          <button type="button" className="self-start text-sm font-semibold text-brand" onClick={() => setStep('phone')}>
+            Use a different number
+          </button>
+          <div className="flex-1" />
+          <PrimaryButton busy={busy}>Verify</PrimaryButton>
+        </form>
+      )}
+
+      {step === 'type' && (
+        <div className="mt-8 flex flex-1 flex-col gap-4">
+          <h1 className="text-3xl font-bold tracking-tight">Where is your business today?</h1>
+          {(
+            [
+              ['new', "I'm starting something new", "Start with one product. We'll guide you step by step."],
+              ['existing', "I'm already selling", 'I have a Facebook Page and products. I want easier orders and courier.'],
+            ] as const
+          ).map(([value, title, text]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setSellerType(value)}
+              aria-pressed={sellerType === value}
+              className={`rounded-2xl border bg-white p-5 text-left ${sellerType === value ? 'border-2 border-brand' : 'border-line'}`}
+            >
+              <span className="block text-lg font-bold">{title}</span>
+              <span className="mt-1 block text-sm text-slate">{text}</span>
+            </button>
+          ))}
+          <p className="text-sm text-muted">This only changes your starting setup. Every feature in your plan stays available.</p>
+          <div className="flex-1" />
+          <button className="h-14 rounded-2xl bg-brand font-semibold text-white hover:bg-brand-dark" onClick={() => setStep('shop')}>
+            Continue
+          </button>
+        </div>
+      )}
+
+      {step === 'shop' && (
+        <form onSubmit={createShop} className="mt-8 flex flex-1 flex-col gap-5">
+          <h1 className="text-3xl font-bold tracking-tight">Name your shop</h1>
+          <label className="flex flex-col gap-2 text-sm font-semibold">
+            Shop name
+            <input
+              className="h-14 rounded-2xl border border-line bg-white px-4 text-lg font-normal outline-none focus:border-brand"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+          </label>
+          <label className="flex flex-col gap-2 text-sm font-semibold">
+            Shop link
+            <div className="flex h-14 items-center rounded-2xl border border-line bg-white px-4 focus-within:border-brand">
+              <input
+                className="min-w-0 flex-1 text-lg font-normal outline-none"
+                value={subdomain}
+                onChange={(e) => {
+                  setSubdomainEdited(true);
+                  setSubdomain(e.target.value.toLowerCase());
+                }}
+                required
+              />
+              <span className="text-base font-normal text-muted">.{storefrontUrl('x').split('://x.')[1]}</span>
+            </div>
+            {availability && (
+              <span className={`text-sm font-medium ${availability.available ? 'text-brand' : 'text-danger'}`}>
+                {availability.available ? 'This link is available' : availability.message}
+              </span>
+            )}
+          </label>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-sm font-semibold">What will you sell?</legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {SHOP_CATEGORIES.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={category === c}
+                  onClick={() => setCategory(c)}
+                  className={`h-11 rounded-full border px-4 text-sm font-semibold ${category === c ? 'border-ink bg-ink text-white' : 'border-line bg-white'}`}
+                >
+                  {CATEGORY_LABELS[c]}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <div className="flex-1" />
+          <PrimaryButton busy={busy} disabled={availability?.available === false}>
+            Create my shop
+          </PrimaryButton>
+        </form>
+      )}
+    </main>
+  );
+}
+
+function PrimaryButton({ busy, disabled, children }: { busy: boolean; disabled?: boolean; children: string }) {
+  return (
+    <button
+      type="submit"
+      disabled={busy || disabled}
+      className="h-14 rounded-2xl bg-brand text-lg font-semibold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      {busy ? 'Please wait…' : children}
+    </button>
+  );
+}

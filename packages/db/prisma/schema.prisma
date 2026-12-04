@@ -1,0 +1,162 @@
+// Sellora AI database. Phase 0 covers accounts, sessions, shops and trial subscriptions.
+// Every table a shop owns carries shopId. See docs/MASTERPLAN.md, Core data model.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Language {
+  en
+  bn
+}
+
+enum SellerType {
+  new
+  existing
+}
+
+enum ShopStatus {
+  active
+  suspended
+}
+
+enum MemberRole {
+  owner
+  manager
+  order_handler
+}
+
+enum Plan {
+  basic
+  starter
+  growth
+  pro
+}
+
+enum SubscriptionStatus {
+  trial
+  active
+  grace
+  expired
+}
+
+model User {
+  id          String       @id @default(cuid())
+  phone       String       @unique
+  name        String?
+  email       String?      @unique
+  language    Language     @default(en)
+  sellerType  SellerType?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  sessions    Session[]
+  memberships ShopMember[]
+
+  @@map("users")
+}
+
+/// One-time login codes. Only a keyed hash of the code is stored.
+model OtpCode {
+  id         String    @id @default(cuid())
+  phone      String
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+  @@map("otp_codes")
+}
+
+/// Browser sessions. The cookie holds a random token; only its hash is stored.
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  userAgent String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Shop {
+  id              String         @id @default(cuid())
+  name            String
+  subdomain       String         @unique
+  category        String
+  defaultLanguage Language       @default(en)
+  status          ShopStatus     @default(active)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  members         ShopMember[]
+  subscription    Subscription?
+  credits         CreditLedger[]
+  auditLogs       AuditLog[]
+
+  @@map("shops")
+}
+
+model ShopMember {
+  id        String     @id @default(cuid())
+  shopId    String
+  userId    String
+  role      MemberRole
+  createdAt DateTime   @default(now())
+  shop      Shop       @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, userId])
+  @@map("shop_members")
+}
+
+model Subscription {
+  id          String             @id @default(cuid())
+  shopId      String             @unique
+  plan        Plan               @default(starter)
+  status      SubscriptionStatus @default(trial)
+  periodStart DateTime
+  periodEnd   DateTime
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  shop        Shop               @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
+/// Append-only credit movements. Balance = sum(delta).
+model CreditLedger {
+  id        String   @id @default(cuid())
+  shopId    String
+  delta     Int
+  reason    String
+  jobId     String?
+  createdAt DateTime @default(now())
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, createdAt])
+  @@map("credit_ledger")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  shopId    String?
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String?
+  data      Json?
+  createdAt DateTime @default(now())
+  shop      Shop?    @relation(fields: [shopId], references: [id], onDelete: SetNull)
+
+  @@index([shopId, createdAt])
+  @@map("audit_log")
+}

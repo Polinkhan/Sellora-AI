@@ -1,0 +1,98 @@
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma, type User } from '@sellora/db';
+import {
+  SUBDOMAIN_MESSAGES,
+  TRIAL_CREDITS,
+  TRIAL_DAYS,
+  checkSubdomain,
+  type CreateShopInput,
+} from '@sellora/shared';
+import { PrismaService } from '../prisma/prisma.service';
+
+@Injectable()
+export class ShopsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async availability(raw: string): Promise<{ subdomain: string; available: boolean; message?: string }> {
+    const subdomain = raw.trim().toLowerCase();
+    const problem = checkSubdomain(subdomain);
+    if (problem) return { subdomain, available: false, message: SUBDOMAIN_MESSAGES[problem] };
+    const taken = await this.prisma.shop.findUnique({ where: { subdomain }, select: { id: true } });
+    return taken
+      ? { subdomain, available: false, message: SUBDOMAIN_MESSAGES.taken }
+      : { subdomain, available: true };
+  }
+
+  /** Creates the shop, makes the user its owner, and starts the free trial with its credits. */
+  async create(user: User, input: CreateShopInput) {
+    const now = new Date();
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const shop = await tx.shop.create({
+          data: {
+            name: input.name,
+            subdomain: input.subdomain,
+            category: input.category,
+            defaultLanguage: input.language,
+            members: { create: { userId: user.id, role: 'owner' } },
+            subscription: {
+              create: {
+                plan: 'starter',
+                status: 'trial',
+                periodStart: now,
+                periodEnd: new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60_000),
+              },
+            },
+            credits: { create: { delta: TRIAL_CREDITS, reason: 'trial_grant' } },
+          },
+          include: { subscription: true },
+        });
+        await tx.user.update({
+          where: { id: user.id },
+          data: { sellerType: input.sellerType, language: input.language },
+        });
+        await tx.auditLog.create({
+          data: { shopId: shop.id, actorId: user.id, action: 'shop.created', entity: 'shop', entityId: shop.id },
+        });
+        return shop;
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        throw new ConflictException({ error: 'subdomain_taken', message: SUBDOMAIN_MESSAGES.taken });
+      }
+      throw e;
+    }
+  }
+
+  async mine(userId: string) {
+    const memberships = await this.prisma.shopMember.findMany({
+      where: { userId },
+      include: { shop: { include: { subscription: true } } },
+      orderBy: { createdAt: 'asc' },
+    });
+    const ids = memberships.map((m) => m.shopId);
+    const balances = await this.prisma.creditLedger.groupBy({
+      by: ['shopId'],
+      where: { shopId: { in: ids } },
+      _sum: { delta: true },
+    });
+    return memberships.map((m) => ({
+      id: m.shop.id,
+      name: m.shop.name,
+      subdomain: m.shop.subdomain,
+      category: m.shop.category,
+      role: m.role,
+      plan: m.shop.subscription?.plan ?? null,
+      subscriptionStatus: m.shop.subscription?.status ?? null,
+      trialEndsAt: m.shop.subscription?.periodEnd ?? null,
+      credits: balances.find((b) => b.shopId === m.shopId)?._sum.delta ?? 0,
+    }));
+  }
+
+  /** What a storefront may show about a shop. No member or billing details. */
+  async publicBySubdomain(subdomain: string) {
+    const shop = await this.prisma.shop.findUnique({ where: { subdomain: subdomain.toLowerCase() } });
+    if (!shop || shop.status !== 'active') throw new NotFoundException({ error: 'shop_not_found' });
+    return { name: shop.name, subdomain: shop.subdomain, category: shop.category, language: shop.defaultLanguage };
+  }
+}

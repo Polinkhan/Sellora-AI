@@ -1,0 +1,21 @@
+/* Sellora AI design tokens (Tailwind v4). Matches the prototype's calm theme:
+   neutral surfaces, navy text, bottle green as the only accent. */
+@theme {
+  --color-brand: #0b5d4b;
+  --color-brand-dark: #08463a;
+  --color-brand-tint: #eef5f2;
+  --color-ink: #14213d;
+  --color-slate: #4b5563;
+  --color-muted: #6b7280;
+  --color-paper: #f7f8fa;
+  --color-line: #e5e8ec;
+  --color-danger: #a3204f;
+  --color-danger-tint: #fde2ea;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --radius-card: 16px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}

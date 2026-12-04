@@ -1,0 +1,62 @@
+# Sellora AI
+
+One product photo in, a working online shop out: AI storefronts, Facebook posts, orders and courier booking for sellers in Bangladesh. The full plan is in [docs/MASTERPLAN.md](docs/MASTERPLAN.md).
+
+**Current status: Phase 0, Foundation.** A seller can sign up with their phone number, create a shop, and see it live at its own subdomain.
+
+## What's here
+
+| Path | What it is |
+| --- | --- |
+| `apps/api` | NestJS API at `/v1`: phone OTP login, sessions, shops, health |
+| `apps/console` | Next.js seller console: sign-up flow and dashboard (port 3000) |
+| `apps/storefront` | Next.js storefronts, served at `<shop>.<root domain>` (port 3001) |
+| `apps/worker` | BullMQ background worker (one `system` queue for now) |
+| `packages/db` | Prisma schema and migrations (PostgreSQL) |
+| `packages/shared` | Rules shared by API and console: phone numbers, subdomains, input schemas |
+| `packages/ui` | Design tokens (Tailwind v4 theme) |
+
+## Run it locally
+
+Needs Node 22+, pnpm 11 and Docker.
+
+```bash
+cp .env.example .env
+pnpm install
+pnpm db:up              # Postgres and Redis in Docker
+set -a; . ./.env; set +a
+pnpm db:deploy          # apply migrations
+pnpm dev                # API :4000, console :3000, storefront :3001, worker
+```
+
+Then open http://localhost:3000. Login codes are printed in the API log (`SMS_PROVIDER=console`), so no SMS gateway is needed. After you create a shop, it's live at `http://<subdomain>.localhost:3001` (browsers send `*.localhost` to your own machine).
+
+## Tests
+
+```bash
+set -a; . ./.env; set +a
+pnpm test:setup         # creates the sellora_test database and migrates it
+pnpm test
+```
+
+The API tests delete rows, so they refuse to run unless the database name ends in `_test`.
+
+## How sign-up works
+
+1. `POST /v1/auth/otp/request` sends a 6-digit code (max 3 per phone per 10 minutes, 5 minutes valid). Only a keyed hash of the code is stored.
+2. `POST /v1/auth/otp/verify` checks it (max 5 tries), creates the user on first login, and sets an httpOnly session cookie. Only a hash of the session token is stored.
+3. `GET /v1/shops/availability?subdomain=` checks a name against format rules, the reserved list and existing shops.
+4. `POST /v1/shops` creates the shop, makes the user its owner, starts a 14-day Starter trial and grants 30 AI credits, in one transaction.
+5. The storefront reads the Host header, looks the shop up with `GET /v1/public/shops/:subdomain`, and renders it.
+
+## Deploy images
+
+```bash
+docker build --build-arg APP=api -t sellora-api .     # also: worker, console, storefront
+```
+
+## Conventions
+
+- TypeScript everywhere; validate input with the zod schemas in `@sellora/shared`.
+- Every shop-owned table has `shopId`; services always filter by it.
+- Money in integer paisa; times stored in UTC, shown in Asia/Dhaka.
