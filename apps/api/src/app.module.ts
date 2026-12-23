@@ -23,6 +23,7 @@ import { PlansModule } from './plans/plans.service';
 import { PostsModule } from './posts/posts.module';
 import { PrismaModule } from './prisma/prisma.service';
 import { ProductsModule } from './products/products.module';
+import { ReportsModule } from './reports/reports.module';
 import { ShopsModule } from './shops/shops.module';
 import { SmsModule } from './sms/sms';
 
@@ -51,6 +52,7 @@ import { SmsModule } from './sms/sms';
     BillingModule,
     DomainsModule,
     ClosingModule,
+    ReportsModule,
     AdminModule,
   ],
   controllers: [HealthController],

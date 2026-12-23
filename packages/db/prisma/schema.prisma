@@ -178,6 +178,7 @@ model Shop {
   shipments       Shipment[]
   domain          Domain?
   reports         Report[]
+  visits          Visits[]
 
   @@index([deleteAt])
   @@map("shops")
@@ -435,6 +436,8 @@ model Post {
   /// Facebook's id and link for it.
   externalId  String?
   permalink   String?
+  /// Browsers that opened the post's link, counted once a day each.
+  visits      Int        @default(0)
   /// Why publishing failed, said to the seller.
   problem     String?
   createdAt   DateTime   @default(now())
@@ -1032,6 +1035,26 @@ model Report {
   @@index([closedAt, createdAt])
   @@index([shopId, createdAt])
   @@map("reports")
+}
+
+/// Visits to a shop, added up per day. No visitor is stored, so there is nothing to forget.
+model Visits {
+  shopId    String
+  /// The day in Dhaka.
+  day       DateTime @db.Date
+  /// Empty for every page that isn't a product's own.
+  productId String   @default("")
+  /// One of VISIT_SOURCES in @sellora/shared.
+  source    String
+  views     Int      @default(0)
+  /// First views of a browser that day.
+  visitors  Int      @default(0)
+  /// Order forms someone began to fill in.
+  starts    Int      @default(0)
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@id([shopId, day, productId, source])
+  @@map("visits")
 }
 
 /// Things the team can switch off for everyone, such as AI during an outage. No row = on.

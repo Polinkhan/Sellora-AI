@@ -7,6 +7,7 @@ import type { CartLine } from '@/lib/cart';
 import { useSaveIncomplete } from '@/lib/incomplete';
 import { track } from '@/lib/pixel';
 import { savedRef } from '@/lib/ref';
+import { countStart } from '@/lib/visits';
 import { fill, localDigits, textFor, type Text } from '@/lib/text';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
@@ -160,7 +161,10 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
     value: details[key],
     'aria-invalid': errors[key] ?? undefined,
     onChange: (e: { target: { value: string } }) => {
-      if (!started.current) track('InitiateCheckout', { ids: lines.map((l) => l.productId), value: subtotal });
+      if (!started.current && !formRef.current?.closest('[data-preview]')) {
+        track('InitiateCheckout', { ids: lines.map((l) => l.productId), value: subtotal });
+        countStart(shop.subdomain);
+      }
       started.current = true;
       setDetails({ ...details, [key]: e.target.value });
       setErrors({ ...errors, [key]: undefined });

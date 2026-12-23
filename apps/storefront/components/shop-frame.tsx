@@ -48,7 +48,7 @@ export function ShopFrame({ shop, theme, preview, children }: { shop: Shop; them
         </div>
         <p className="mx-auto mt-8 max-w-6xl px-4 text-muted sm:px-6">{t.madeWith}<a href="/report" className="ml-4 hover:underline">{t.report}</a></p>
       </footer>
-      {!preview && <RememberRef />}
+      {!preview && <RememberRef subdomain={shop.subdomain} />}
       {shop.pixelId && !preview && <Pixel id={shop.pixelId} />}
     </div>
   );

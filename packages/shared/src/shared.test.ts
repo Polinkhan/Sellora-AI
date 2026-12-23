@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DISTRICTS,
+  bestHour,
   canMoveOrder,
   checkSubdomain,
   createShopSchema,
@@ -11,6 +12,7 @@ import {
   placeOrderSchema,
   suggestSubdomain,
   takaToPaisa,
+  visitSource,
 } from './index';
 
 describe('normalizeBdPhone', () => {
@@ -122,5 +124,24 @@ describe('orders', () => {
     expect(
       placeOrderSchema.safeParse({ ...order, items: [{ productId: 'p1', quantity: 0 }] }).success,
     ).toBe(false);
+  });
+});
+
+describe('reports', () => {
+  it('reads where a visitor came from', () => {
+    const at = 'https://rupkotha.sellora.ai/p/saree';
+    expect(visitSource(`${at}?ref=abc1234&fbclid=x`, '')).toBe('facebook');
+    expect(visitSource(at, 'https://l.facebook.com/l.php')).toBe('facebook');
+    expect(visitSource(`${at}?ref=chat`, 'https://l.facebook.com/')).toBe('messenger');
+    expect(visitSource(`${at}?utm_source=whatsapp`, '')).toBe('whatsapp');
+    expect(visitSource(at, 'https://www.google.com.bd/')).toBe('search');
+    expect(visitSource(at, 'https://notfacebook.com/')).toBe('other');
+    expect(visitSource(at, 'https://rupkotha.sellora.ai/')).toBe('direct');
+    expect(visitSource(at, '')).toBe('direct');
+  });
+  it('names the busiest hour only with enough orders', () => {
+    const hours = Array.from({ length: 24 }, (_, h) => (h === 21 || h === 22 ? 20 : 1));
+    expect(bestHour(hours)).toEqual({ hour: 21, known: true });
+    expect(bestHour(hours.map(() => 0))).toEqual({ hour: 20, known: false });
   });
 });
