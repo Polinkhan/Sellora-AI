@@ -17,7 +17,8 @@ import type { Response } from 'express';
 import { AuthModule } from '../auth/auth.module';
 import { Roles, ShopId, ShopMemberOnly } from '../shops/shop.guard';
 import { MediaService } from './media.service';
-import { LocalMediaStorage, MediaStorage, mediaDir } from './storage';
+import { config } from '../config';
+import { LocalMediaStorage, MediaStorage, S3MediaStorage, mediaDir } from './storage';
 
 @Controller('shops/:shopId/media')
 @ShopMemberOnly()
@@ -33,7 +34,7 @@ export class MediaController {
   }
 }
 
-/** Serves images from local disk. Names are random and never reused, so they cache forever. */
+/** Serves images from local disk. With a bucket, its own address does this. Names are random and never reused, so they cache forever. */
 @Controller('media')
 @SkipThrottle()
 export class MediaFilesController {
@@ -49,7 +50,7 @@ export class MediaFilesController {
 @Module({
   imports: [AuthModule],
   controllers: [MediaController, MediaFilesController],
-  providers: [MediaService, { provide: MediaStorage, useClass: LocalMediaStorage }],
+  providers: [MediaService, { provide: MediaStorage, useFactory: () => (config().MEDIA_STORAGE === 's3' ? new S3MediaStorage() : new LocalMediaStorage()) }],
   exports: [MediaService],
 })
 export class MediaModule {}

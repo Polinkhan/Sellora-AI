@@ -1374,4 +1374,5 @@ export const bn: Record<string, string> = {
   'Move up for {price}': '{price} দিয়ে বড় প্ল্যানে যান',
   'The buyer confirmed on WhatsApp.': 'ক্রেতা WhatsApp-এ নিশ্চিত করেছেন।',
   'The buyer cancelled on WhatsApp.': 'ক্রেতা WhatsApp-এ বাতিল করেছেন।',
+  "Photos can't be saved or opened right now. Try again in a minute.": 'এখন ছবি সেভ বা খোলা যাচ্ছে না। এক মিনিট পর আবার চেষ্টা করুন।',
 };

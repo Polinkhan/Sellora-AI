@@ -58,7 +58,7 @@ The API tests delete rows, so they refuse to run unless the database name ends i
 
 Production needs its own `PHONE_HASH_SECRET`; the API won't start without it. Changing it later empties the shared delivery history.
 
-Uploaded photos are stored in `apps/api/.data/media` (`MEDIA_DIR`). That suits one machine only; staging and production need shared storage.
+Uploaded photos are stored in `apps/api/.data/media` (`MEDIA_DIR`). That suits one machine only; with more, set `MEDIA_STORAGE=s3` and the `S3_*` values for Cloudflare R2 or another S3 storage.
 
 ## How pages work
 

@@ -23,9 +23,17 @@ const envSchema = z
     TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
     /** Cloudflare Turnstile before login codes. Empty = no check. */
     TURNSTILE_SECRET_KEY: z.string().default(''),
+    /** local = a folder on this machine. s3 = Cloudflare R2 or another S3 storage, needed as soon as there is more than one machine. */
+    MEDIA_STORAGE: z.enum(['local', 's3']).default('local'),
+    S3_ENDPOINT: z.string().default(''),
+    S3_BUCKET: z.string().default(''),
+    /** R2 uses auto. */
+    S3_REGION: z.string().min(1).default('auto'),
+    S3_ACCESS_KEY_ID: z.string().default(''),
+    S3_SECRET_ACCESS_KEY: z.string().default(''),
     /** Folder for uploaded images, relative to apps/api. */
     MEDIA_DIR: z.string().min(1).default('.data/media'),
-    /** Public address of that folder. */
+    /** Public address of that folder, or of the bucket. */
     MEDIA_PUBLIC_URL: z.string().url().default('http://localhost:4000/v1/media'),
     REDIS_URL: z.string().min(1).default('redis://localhost:6379'),
     /** Runs background jobs inside the API. In production a separate worker does this (dist/worker.js). */
@@ -74,6 +82,7 @@ const envSchema = z
     /** Any random text. The same one goes in Meta's webhook settings. */
     META_VERIFY_TOKEN: z.string().default(''),
   })
+  .refine((env) => env.MEDIA_STORAGE !== 's3' || (/^https?:\/\//.test(env.S3_ENDPOINT) && env.S3_BUCKET && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY), { path: ['MEDIA_STORAGE'], message: 's3 needs S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY' })
   .refine((env) => env.SMS_PROVIDER !== 'alpha' || env.SMS_API_KEY, { path: ['SMS_API_KEY'], message: 'Required with SMS_PROVIDER=alpha' })
   .refine((env) => env.NODE_ENV !== 'production' || env.SMS_PROVIDER !== 'console', { path: ['SMS_PROVIDER'], message: 'Set a real SMS company in production, or nobody can sign in' })
   .refine((env) => env.DOMAINS_PROVIDER !== 'cloudflare' || (env.CLOUDFLARE_ZONE_ID && env.CLOUDFLARE_API_TOKEN), { path: ['DOMAINS_PROVIDER'], message: 'cloudflare needs CLOUDFLARE_ZONE_ID and CLOUDFLARE_API_TOKEN' })
