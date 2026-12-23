@@ -14,6 +14,7 @@ import {
   type Language,
   type OrderMessage,
 } from '@sellora/shared';
+import { SwitchesService } from '../admin/switches.service';
 import { OutsideError } from '../common/outside';
 import { JobsService } from '../jobs/jobs.service';
 import { OrdersService } from '../orders/orders.service';
@@ -50,6 +51,7 @@ export class MessagesService {
     private readonly plans: PlansService,
     private readonly meta: MetaApi,
     private readonly jobs: JobsService,
+    private readonly switches: SwitchesService,
   ) {
     jobs.handle('orders.changed', () => this.tellBuyers());
     jobs.handle('message.send', ({ id }: { id: string }) => this.send(id));
@@ -61,6 +63,7 @@ export class MessagesService {
   async tellBuyers() {
     // An old event would only confuse: "on its way" for a parcel that arrived yesterday.
     await this.prisma.orderEvent.updateMany({ where: { handledAt: null, createdAt: { lt: new Date(Date.now() - 6 * HOUR) } }, data: { handledAt: new Date() } });
+    if (await this.switches.isOff('whatsapp')) return;
     const events = await this.prisma.orderEvent.findMany({ where: { handledAt: null }, orderBy: { createdAt: 'asc' }, take: 200 });
     for (const event of events) {
       const messageId = await this.prisma.$transaction(async (tx) => {
@@ -166,6 +169,7 @@ export class MessagesService {
   /* Sending */
 
   async send(id: string) {
+    if (await this.switches.isOff('whatsapp')) return;
     const { count } = await this.prisma.message.updateMany({ where: { id, status: 'queued' }, data: { status: 'sending', attempts: { increment: 1 } } });
     if (!count) return;
     const message = await this.prisma.message.findUniqueOrThrow({ where: { id }, include: { conversation: true } });

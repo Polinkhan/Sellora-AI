@@ -13,6 +13,9 @@ const envSchema = z
     SESSION_SECRET: z.string().min(16),
     /** Keys the hashed phone numbers in the shared delivery history. Changing it empties that history. */
     PHONE_HASH_SECRET: z.string().min(16).default(DEV_PHONE_SECRET),
+    /** Phones of the Sellora AI team, with commas. They sign in at ADMIN_URL with the same SMS code as sellers. */
+    PLATFORM_ADMINS: z.string().default('').transform((v) => v.split(',').map((p) => p.trim()).filter(Boolean)),
+    ADMIN_URL: z.string().url().default('http://localhost:3002'),
     /** Folder for uploaded images, relative to apps/api. */
     MEDIA_DIR: z.string().min(1).default('.data/media'),
     /** Public address of that folder. */

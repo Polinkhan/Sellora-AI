@@ -47,6 +47,24 @@ The record must be a CNAME that names the shop's own subdomain. That proves who 
 | `cloudflare` | Cloudflare for SaaS, with `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_API_TOKEN` (permission: SSL and Certificates, edit) |
 | `off` | "Opens soon" |
 
+## Platform admin
+
+`apps/admin`, port 3002, for the Sellora AI team only.
+
+- [x] Overview with what waits for a person, shops by plan, income, AI cost, failures of the last day
+- [x] Find a shop by name, link, domain or phone. Close and reopen it, move its end date, change its plan, give credits
+- [x] Payments that need a look: approve or mark as refunded
+- [x] AI cost by day, plan, job, model and shop, next to the plan's price
+- [x] "Report this shop" on every storefront, answered here
+- [x] Switches that stop new shops, AI, Facebook posts, WhatsApp or payments for everyone within seconds
+- [x] Every change needs a reason and goes in a log
+
+Access: the phones in `PLATFORM_ADMINS` sign in with the same SMS code as sellers. For everyone else the admin API answers 404. In production put the admin site behind one more lock, such as Cloudflare Access, because an SMS code alone can be stolen with a copied SIM. The admin shows shops and money; buyers' names, orders and messages are not in it.
+
+Refunds are only written down here. The money goes back in the SSLCommerz panel.
+
+The library of page sections has no screen: sections are code in `packages/shared/src/pages.ts` and `apps/storefront/components/sections.tsx`.
+
 ## Not checked yet
 
 - No call to the real SSLCommerz has been made, not even its sandbox. The adapter in `apps/api/src/billing/payments.ts` follows their v4 documentation. Run a paid, a failed and a cancelled payment in the sandbox first

@@ -46,7 +46,7 @@ export function ShopFrame({ shop, theme, preview, children }: { shop: Shop; them
           )}
           {shop.returnPolicy && <a href="/policy" className="font-semibold text-ink hover:underline">{t.returns}</a>}
         </div>
-        <p className="mx-auto mt-8 max-w-6xl px-4 text-muted sm:px-6">{t.madeWith}</p>
+        <p className="mx-auto mt-8 max-w-6xl px-4 text-muted sm:px-6">{t.madeWith}<a href="/report" className="ml-4 hover:underline">{t.report}</a></p>
       </footer>
       {!preview && <RememberRef />}
       {shop.pixelId && !preview && <Pixel id={shop.pixelId} />}

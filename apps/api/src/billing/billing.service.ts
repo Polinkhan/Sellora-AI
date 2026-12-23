@@ -16,6 +16,7 @@ import {
   type CheckoutInput,
   type NextPlanInput,
 } from '@sellora/shared';
+import { SwitchesService } from '../admin/switches.service';
 import { lockShop } from '../common/lock';
 import { OutsideError } from '../common/outside';
 import { smsReady } from '../codes/codes.service';
@@ -43,6 +44,7 @@ export class BillingService {
     private readonly credits: CreditsService,
     private readonly plans: PlansService,
     @Inject(SMS_PROVIDER) private readonly sms: SmsProvider,
+    private readonly switches: SwitchesService,
     jobs: JobsService,
   ) {
     jobs.every('billing.sweep', 15 * MINUTE, () => this.sweep());
@@ -88,6 +90,7 @@ export class BillingService {
 
   async checkout(shopId: string, user: User, input: CheckoutInput) {
     if (!this.ready) throw new ForbiddenException({ error: 'payments_off', message: 'Paying opens soon. Your shop keeps working until then.' });
+    await this.switches.requireOn('payments', 'Paying is off for a short while. Try again later.');
     const sub = await this.prisma.subscription.findUniqueOrThrow({ where: { shopId }, include: { shop: true } });
     if (sub.parentId) throw new BadRequestException({ error: 'covered', message: 'Your other shop pays for this one. Change the plan there.' });
     const price = this.price(sub, input);
@@ -154,15 +157,15 @@ export class BillingService {
     if (count) this.logger.error(`ALERT payment ${String(where.id)} needs a look: ${problem}`);
   }
 
-  /** Gives the shop what was paid for. */
-  async apply(tx: Tx, p: Payment, facts: Prisma.PaymentUpdateManyMutationInput, where: Prisma.PaymentWhereInput) {
+  /** Gives the shop what was paid for. `checked` = a person decided that the price paid is fine. */
+  async apply(tx: Tx, p: Payment, facts: Prisma.PaymentUpdateManyMutationInput, where: Prisma.PaymentWhereInput, checked = false) {
     const { shopId } = p;
     await lockShop(tx, shopId);
     const sub = await tx.subscription.findUniqueOrThrow({ where: { shopId } });
     let period: { periodStart: Date; periodEnd: Date } | null = null;
     if (p.kind === 'subscription') {
       const q = quote(sub, p.plan!, p.cycle!);
-      const changed = p.discount > 0 && (sub.status !== 'active' || sub.periodEnd.getTime() !== p.quotedEnd?.getTime());
+      const changed = !checked && p.discount > 0 && (sub.status !== 'active' || sub.periodEnd.getTime() !== p.quotedEnd?.getTime());
       if (!('amount' in q) || changed) return this.review(where, facts, 'The plan changed between opening the payment page and paying.', tx);
       period = { periodStart: q.action === 'renew' ? sub.periodEnd : q.periodStart, periodEnd: q.periodEnd };
       const { count } = await tx.payment.updateMany({ where, data: { ...facts, ...period, status: 'paid', problem: null } });

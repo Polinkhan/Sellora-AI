@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AdminModule } from './admin/admin.module';
+import { SwitchesModule } from './admin/switches.service';
 import { AiModule } from './ai/ai.module';
 import { AuthModule } from './auth/auth.module';
 import { ChecksModule } from './checks/checks.module';
@@ -30,6 +32,7 @@ import { SmsModule } from './sms/sms';
     SmsModule,
     CodesModule,
     PlansModule,
+    SwitchesModule,
     CreditsModule,
     JobsModule,
     PeopleModule,
@@ -46,6 +49,7 @@ import { SmsModule } from './sms/sms';
     MetaModule,
     BillingModule,
     DomainsModule,
+    AdminModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

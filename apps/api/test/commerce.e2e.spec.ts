@@ -430,6 +430,8 @@ describe('Phase 1: products and orders', () => {
     expect(two.body.deliveryCharge).toBe(0);
 
     const settings = await as(seller, 'get', '/settings').set('Origin', 'http://evil.example');
-    expect(settings.headers['access-control-allow-origin']).toBe('http://localhost:3000');
+    expect(settings.headers['access-control-allow-origin']).toBeUndefined();
+    const own = await as(seller, 'get', '/settings').set('Origin', 'http://localhost:3000');
+    expect(own.headers['access-control-allow-origin']).toBe('http://localhost:3000');
   });
 });

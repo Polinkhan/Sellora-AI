@@ -23,6 +23,8 @@
         "REDIS_URL",
         "API_PORT",
         "CONSOLE_URL",
+        "ADMIN_URL",
+        "PLATFORM_ADMINS",
         "OTP_SECRET",
         "SESSION_SECRET",
         "PHONE_HASH_SECRET",

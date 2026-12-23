@@ -1,0 +1,7 @@
+@import 'tailwindcss';
+@import '@sellora/ui/theme.css';
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}

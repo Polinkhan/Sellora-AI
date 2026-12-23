@@ -17,7 +17,7 @@ export function configureApp(app: INestApplication): INestApplication {
       null,
       req.path.startsWith('/v1/public/')
         ? { origin: '*', credentials: false }
-        : { origin: config().CONSOLE_URL, credentials: true },
+        : { origin: [config().CONSOLE_URL, config().ADMIN_URL], credentials: true },
     ),
   );
   app.enableShutdownHooks();

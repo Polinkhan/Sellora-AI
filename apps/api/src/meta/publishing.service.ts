@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { Post, User } from '@sellora/db';
 import { MAX_SCHEDULE_DAYS, type PublishPostInput } from '@sellora/shared';
+import { SwitchesService } from '../admin/switches.service';
 import { OutsideError } from '../common/outside';
 import { JobsService } from '../jobs/jobs.service';
 import { MediaService } from '../media/media.service';
@@ -25,6 +26,7 @@ export class PublishingService {
     private readonly plans: PlansService,
     private readonly meta: MetaApi,
     private readonly jobs: JobsService,
+    private readonly switches: SwitchesService,
   ) {
     jobs.handle('post.publish', ({ id }: { id: string }) => this.run(id));
     jobs.every('posts.sweep', 60_000, () => this.sweep());
@@ -63,6 +65,7 @@ export class PublishingService {
   }
 
   async run(id: string) {
+    if (await this.switches.isOff('publishing')) return;
     // Rescheduled for later, cancelled, or taken by another worker: nothing to do.
     const { count } = await this.prisma.post.updateMany({ where: { id, status: 'scheduled', scheduledAt: { lte: new Date() } }, data: { status: 'publishing', startedAt: new Date() } });
     if (!count) return;

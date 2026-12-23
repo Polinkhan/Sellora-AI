@@ -175,6 +175,7 @@ model Shop {
   couriers        CourierAccount[]
   shipments       Shipment[]
   domain          Domain?
+  reports         Report[]
 
   @@map("shops")
 }
@@ -998,4 +999,42 @@ model Domain {
 
   @@index([status, checkedAt])
   @@map("domains")
+}
+
+enum ReportReason {
+  fake
+  not_delivered
+  forbidden
+  copied
+  other
+}
+
+/// A buyer's complaint about a shop. Read by the Sellora AI team, never shown to the shop.
+model Report {
+  id         String       @id @default(cuid())
+  shopId     String
+  reason     ReportReason
+  text       String
+  phone      String       @default("")
+  /// What the team did about it. Null = still open.
+  answer     String?
+  closedById String?
+  closedAt   DateTime?
+  createdAt  DateTime     @default(now())
+  shop       Shop         @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([closedAt, createdAt])
+  @@index([shopId, createdAt])
+  @@map("reports")
+}
+
+/// Things the team can switch off for everyone, such as AI during an outage. No row = on.
+model Switch {
+  key       String   @id
+  off       Boolean  @default(false)
+  /// Why, for the team.
+  note      String   @default("")
+  updatedAt DateTime @updatedAt
+
+  @@map("switches")
 }

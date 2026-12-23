@@ -11,6 +11,7 @@ import {
   type CreateShopInput,
   type ShopSettingsInput,
 } from '@sellora/shared';
+import { SwitchesService } from '../admin/switches.service';
 import { isOpen } from '../common/open';
 import { shopUrl } from '../config';
 import { CreditsService } from '../credits/credits.service';
@@ -22,6 +23,7 @@ export class ShopsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly credits: CreditsService,
+    private readonly switches: SwitchesService,
   ) {}
 
   async availability(raw: string): Promise<{ subdomain: string; available: boolean; message?: string }> {
@@ -52,6 +54,7 @@ export class ShopsService {
           const allowed = Math.max(1, ...paying.map((s) => PLAN_FEATURES[s.plan].shops));
           throw planError(`Your plan includes ${allowed} ${allowed === 1 ? 'shop' : 'shops'}. Move to ${allowed === 1 ? 'Growth or Pro' : 'a larger plan'} to open more.`);
         }
+        if (!owned.length) await this.switches.requireOn('signups', 'New shops open again soon. Try again later.');
         const shop = await tx.shop.create({
           data: {
             name: input.name,

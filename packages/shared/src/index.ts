@@ -21,3 +21,4 @@ export * from './courier';
 export * from './ai';
 export * from './messaging';
 export * from './billing';
+export * from './admin';

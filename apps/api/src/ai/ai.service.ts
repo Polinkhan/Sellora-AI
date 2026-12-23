@@ -14,6 +14,7 @@ import {
 } from '@sellora/shared';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
+import { SwitchesService } from '../admin/switches.service';
 import { lockShop } from '../common/lock';
 import { config } from '../config';
 import { CreditsService, type PaidFrom } from '../credits/credits.service';
@@ -57,6 +58,7 @@ export class AiService {
     private readonly posts: PostsService,
     private readonly writer: Writer,
     private readonly images: ImageProvider,
+    private readonly switches: SwitchesService,
   ) {
     jobs.handle('ai.run', ({ id }: { id: string }) => this.run(id), 'ai');
     jobs.every('ai.sweep', 60_000, () => this.sweep());
@@ -75,6 +77,7 @@ export class AiService {
     const features = await this.plans.features(shopId);
     if (!features.ai) throw planError(`Your ${PLAN_NAMES[features.plan]} plan doesn't include AI. Move to Starter or a larger plan to use it.`);
     if (config().AI_PROVIDER === 'off') throw new HttpException({ error: 'ai_off', message: "The AI isn't switched on yet." }, HttpStatus.SERVICE_UNAVAILABLE);
+    await this.switches.requireOn('ai', 'The AI is off for a short while. Try again later.');
     await this.checkTarget(shopId, input);
     await this.checkSpending(shopId);
 

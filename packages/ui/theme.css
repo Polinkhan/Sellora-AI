@@ -1,5 +1,8 @@
 /* Sellora AI design tokens (Tailwind v4). Matches the prototype's calm theme:
    neutral surfaces, navy text, bottle green as the only accent. */
+/* Classes used by the shared components in this package. */
+@source './src';
+
 @theme {
   --color-brand: #0b5d4b;
   --color-brand-dark: #08463a;

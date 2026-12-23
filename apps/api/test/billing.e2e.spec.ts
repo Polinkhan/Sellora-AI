@@ -184,9 +184,10 @@ describe('Phase 4: plans and payments', () => {
     await h.as(other, 'post', '/billing/checkout').send({ kind: 'credits' }).expect(400);
 
     const product = await h.newProduct(other);
-    await h.as(other, 'post', '/ai/jobs').send({ type: 'rewrite', productId: product.id, requestId: 'request-000001', action: 'write', text: '' });
+    await h.as(other, 'post', '/ai/jobs').send({ type: 'page', key: product.id, language: 'en', requestId: '5b1f6a0e-52a6-4f7e-9d1e-0c5f0a9d7a12' }).expect(202);
     const spent = await h.prisma.creditLedger.findMany({ where: { delta: { lt: 0 } } });
-    expect(spent.every((l) => l.shopId === seller.shopId)).toBe(true);
+    expect(spent.map((l) => l.shopId)).toEqual([seller.shopId]);
+    expect(await credits(seller)).toBe(await credits(other));
 
     await set({ periodEnd: days(-1) });
     await billing.sweep();
