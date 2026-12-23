@@ -11,12 +11,16 @@ import {
   type CreateShopInput,
   type ShopSettingsInput,
 } from '@sellora/shared';
+import { CreditsService } from '../credits/credits.service';
 import { planError } from '../plans/plans.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class ShopsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly credits: CreditsService,
+  ) {}
 
   async availability(raw: string): Promise<{ subdomain: string; available: boolean; message?: string }> {
     const subdomain = raw.trim().toLowerCase();
@@ -58,10 +62,10 @@ export class ShopsService {
                 periodEnd: new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60_000),
               },
             },
-            credits: { create: { delta: TRIAL_CREDITS, reason: 'trial_grant' } },
           },
           include: { subscription: true },
         });
+        await this.credits.grant(tx, shop.id, 'trial', TRIAL_CREDITS, shop.subscription!.periodEnd);
         await tx.user.update({
           where: { id: user.id },
           data: { sellerType: input.sellerType, language: input.language },
@@ -85,13 +89,8 @@ export class ShopsService {
       include: { shop: { include: { subscription: true } } },
       orderBy: { createdAt: 'asc' },
     });
-    const ids = memberships.map((m) => m.shopId);
-    const balances = await this.prisma.creditLedger.groupBy({
-      by: ['shopId'],
-      where: { shopId: { in: ids } },
-      _sum: { delta: true },
-    });
-    return memberships.map((m) => ({
+    const balances = await Promise.all(memberships.map((m) => this.credits.balance(m.shopId)));
+    return memberships.map((m, i) => ({
       id: m.shop.id,
       name: m.shop.name,
       subdomain: m.shop.subdomain,
@@ -100,7 +99,7 @@ export class ShopsService {
       plan: m.shop.subscription?.plan ?? null,
       subscriptionStatus: m.shop.subscription?.status ?? null,
       trialEndsAt: m.shop.subscription?.periodEnd ?? null,
-      credits: balances.find((b) => b.shopId === m.shopId)?._sum.delta ?? 0,
+      credits: balances[i]!,
     }));
   }
 

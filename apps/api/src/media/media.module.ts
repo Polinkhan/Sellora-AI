@@ -50,5 +50,6 @@ export class MediaFilesController {
   imports: [AuthModule],
   controllers: [MediaController, MediaFilesController],
   providers: [MediaService, { provide: MediaStorage, useClass: LocalMediaStorage }],
+  exports: [MediaService],
 })
 export class MediaModule {}

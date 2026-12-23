@@ -5,6 +5,7 @@ import { checkSubdomain } from './subdomain';
 export const SHOP_CATEGORIES = ['clothing', 'gadgets', 'beauty', 'food', 'home', 'other'] as const;
 export const SELLER_TYPES = ['new', 'existing'] as const;
 export const LANGUAGES = ['en', 'bn'] as const;
+export const languageSchema = z.enum(LANGUAGES);
 
 export type ShopCategory = (typeof SHOP_CATEGORIES)[number];
 export type SellerType = (typeof SELLER_TYPES)[number];

@@ -2,12 +2,14 @@
 
 import {
   CORNERS,
+  CREDIT_COSTS,
   DEFAULT_THEME,
   FONTS,
   MAX_SECTIONS,
   PALETTES,
   SECTIONS_FOR,
   TEMPLATES,
+  canRewriteSection,
   isSectionEmpty,
   pageFromTemplate,
   publishProblem,
@@ -17,6 +19,7 @@ import {
   type Language,
   type PageSpec,
   type PaletteId,
+  type PolicyProblem,
   type Section,
   type SectionType,
   type TemplateId,
@@ -25,7 +28,9 @@ import {
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, errorMessage, storefrontUrl, type EditorPage, type Image, type Images, type PageVersion } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 import { useShop } from '@/lib/shop';
+import { AiBox, AiProgress, Warnings, useAi, useAiJob } from './ai';
 import { Photos, SECTION_NAMES, SectionFields, VARIANT_NAMES } from './section-fields';
 import { Button, ErrorNote, Field, buttonClass, dateTime, inputClass } from './ui';
 
@@ -143,6 +148,36 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
     setOpen(section.id);
   }
 
+  const t = useT();
+  const ai = useAi();
+  const [wish, setWish] = useState('');
+  const [warnings, setWarnings] = useState<PolicyProblem[]>([]);
+  /** The AI's page goes on top of the seller's as one step, so Undo brings theirs back. */
+  const pageJob = useAiJob((job) => {
+    if (!job.result?.spec) return;
+    setImages((all) => ({ ...all, ...job.images }));
+    change(job.result.spec);
+    setWarnings(job.result.warnings);
+    setOpen(null);
+    setTab('sections');
+    setNotice(t('Your new page is ready. Read it through, change what you like, then publish. Undo brings the old page back.'));
+    void api(`/shops/${shop.id}/ai/jobs/${job.id}/used`, { method: 'POST' }).catch(() => undefined);
+  });
+  const sectionJob = useAiJob(({ result }) => {
+    if (!result?.section) return;
+    const made = result.section;
+    setSections(spec.sections.map((s) => (s.id === made.id ? made : s)));
+    setWarnings(result.warnings);
+  });
+  const { follow } = pageJob;
+  useEffect(() => {
+    // A page the AI was still writing when the seller left.
+    if (initial.aiJobId) {
+      setTab('template');
+      void follow(initial.aiJobId);
+    }
+  }, [initial.aiJobId, follow]);
+
   async function run(action: () => Promise<void>) {
     setBusy(true);
     setError('');
@@ -225,6 +260,7 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
             {notice && <p role="status" className="rounded-xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand">{notice}</p>}
             {tab === 'sections' && (
               <>
+                <Warnings items={warnings} />
                 <ol className="flex flex-col gap-2">
                   {spec.sections.map((s, i) => (
                     <li key={s.id} className={`rounded-xl border ${open === s.id ? 'border-ink' : 'border-line'}`}>
@@ -249,6 +285,15 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
                             onImage={(image: Image) => setImages((all) => ({ ...all, [image.id]: image }))}
                             onChange={(props) => patch(s.id, { props } as Partial<Section>, s.id)}
                           />
+                          {ai?.on && canRewriteSection(s.type) &&
+                            (sectionJob.busy ? (
+                              <AiProgress type="section" job={sectionJob.job} />
+                            ) : (
+                              <button type="button" onClick={() => sectionJob.start({ type: 'section', key: pageKey, section: s, language, notes: '' })} className="self-start text-sm font-semibold text-brand hover:underline">
+                                {t('Rewrite with AI ({n} credits)', { n: CREDIT_COSTS.section })}
+                              </button>
+                            ))}
+                          <ErrorNote>{sectionJob.error && t(sectionJob.error)}</ErrorNote>
                           <div className="flex gap-4 border-t border-line pt-3 text-sm font-semibold">
                             <button type="button" className="text-slate hover:text-ink" onClick={() => patch(s.id, { hidden: !s.hidden })}>{s.hidden ? 'Show' : 'Hide'}</button>
                             {spec.sections.length < MAX_SECTIONS && s.type !== 'buy' && s.type !== 'order' && (
@@ -272,6 +317,11 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
 
             {tab === 'template' && (
               <>
+                <AiBox type="page" title="Let AI write this page" text="It reads your product and photos, then writes and lays out the whole page." ai={ai} state={pageJob}>
+                  <input aria-label={t('Anything to mention?')} placeholder={t('Anything to mention? For example: Eid offer')} maxLength={500} className={inputClass} value={wish} onChange={(e) => setWish(e.target.value)} />
+                  <Button className="self-start" onClick={() => pageJob.start({ type: 'page', key: pageKey, language, notes: wish })}>{t('Write the page')}</Button>
+                </AiBox>
+                <h2 className="mt-2 text-sm font-bold">{t('Or start from a template')}</h2>
                 <p className="text-sm text-slate">A template replaces the sections on this page. Undo brings your page back, and buyers see nothing until you publish.</p>
                 {(Object.keys(TEMPLATES) as TemplateId[]).map((id) => (
                   <button key={id} type="button" onClick={() => { change({ ...pageFromTemplate(id, kind, language), seo: spec.seo }); setOpen(null); }} className="flex items-start gap-3.5 rounded-xl border border-line p-3.5 text-left hover:border-ink">

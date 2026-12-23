@@ -13,6 +13,7 @@ const NAV: Item[] = [
   { href: '/dashboard', label: 'Home', icon: 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z', tab: true },
   { href: '/orders', label: 'Orders', icon: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', tab: true },
   { href: '/products', label: 'Products', icon: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9', tab: true },
+  { href: '/posts', label: 'Posts', icon: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5', editorsOnly: true },
   { href: '/customers', label: 'Customers', icon: 'M16 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7M21 20v-1a4 4 0 00-3-3.85M15.5 4.2a3.5 3.5 0 010 6.6' },
   { href: '/design', label: 'Design', icon: 'M4 4h16v16H4zM4 9h16M10 9v11', editorsOnly: true },
   { href: '/settings', label: 'Settings', icon: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 104 0 2 2 0 10-4 0M6 17a2 2 0 104 0 2 2 0 10-4 0' },
@@ -59,7 +60,7 @@ export function ShopSwitcher() {
 export function Shell({ children }: { children: ReactNode }) {
   const t = useT();
   const path = usePathname();
-  const { shop, phone } = useShop();
+  const { shop, phone, canEdit } = useShop();
   const nav = useNav();
   const signOut = useSignOut();
   const isOn = (href: string) => path === href || path.startsWith(`${href}/`);
@@ -88,6 +89,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </a>
         <nav aria-label={t('Main')} className="mt-6 flex flex-col gap-1 overflow-y-auto">{nav.map((i) => link(i, isOn(i.href), false))}</nav>
         <div className="mt-auto px-3 pb-2 pt-4 text-sm text-muted">
+          {canEdit && <Link href="/settings#credits" className="mb-3 block font-medium text-slate hover:text-ink">{t('{n} AI credits left', { n: shop.credits })}</Link>}
           <p>{phone}</p>
           <button type="button" onClick={signOut} className="mt-1 font-semibold text-slate hover:text-ink">{t('Sign out')}</button>
         </div>

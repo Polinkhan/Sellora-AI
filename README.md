@@ -2,7 +2,7 @@
 
 One product photo in, a working online shop out: AI storefronts, Facebook posts, orders and courier booking for sellers in Bangladesh. The full plan is in [docs/MASTERPLAN.md](docs/MASTERPLAN.md).
 
-**Current status: Phase 1, Commerce core, in progress.** A seller can sign up, add products and take cash-on-delivery orders from their own subdomain. What's built and what's left is in [docs/PHASE-1.md](docs/PHASE-1.md).
+**Current status:** the build follows the phases in the masterplan. What each phase built and what is left: [Phase 1, commerce core](docs/PHASE-1.md), [Phase 2, AI pages and copy](docs/PHASE-2.md).
 
 ## What's here
 

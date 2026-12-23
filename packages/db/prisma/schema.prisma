@@ -147,6 +147,10 @@ model Shop {
   invites         ShopInvite[]
   subscription    Subscription?
   credits         CreditLedger[]
+  creditGrants    CreditGrant[]
+  aiJobs          AiJob[]
+  aiCalls         AiCall[]
+  posts           Post[]
   auditLogs       AuditLog[]
   products        Product[]
   categories      Category[]
@@ -205,7 +209,7 @@ model Subscription {
   @@map("subscriptions")
 }
 
-/// Append-only credit movements. Balance = sum(delta).
+/// Append-only history of credit movements. What is left is in CreditGrant.
 model CreditLedger {
   id        String   @id @default(cuid())
   shopId    String
@@ -217,6 +221,116 @@ model CreditLedger {
 
   @@index([shopId, createdAt])
   @@map("credit_ledger")
+}
+
+/// Credits a shop received. What is left of the ones that expire first is used first.
+model CreditGrant {
+  id        String    @id @default(cuid())
+  shopId    String
+  /// trial, monthly, topup or gift.
+  kind      String
+  amount    Int
+  remaining Int
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+  shop      Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, expiresAt])
+  @@map("credit_grants")
+}
+
+enum AiJobStatus {
+  queued
+  running
+  done
+  failed
+}
+
+/// One AI action a seller asked for. Its credits are taken when it is created and given back if it fails.
+model AiJob {
+  id          String      @id @default(cuid())
+  shopId      String
+  createdById String?
+  requestId   String
+  type        String
+  status      AiJobStatus @default(queued)
+  step        String      @default("waiting")
+  input       Json
+  output      Json?
+  /// Said to the seller.
+  error       String?
+  credits     Int
+  /// Which grants paid, so a refund goes back to the same ones.
+  paidFrom    Json
+  /// "home" or a product id, for finding a page's finished job.
+  target      String?
+  attempts    Int         @default(0)
+  usedAt      DateTime?
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  createdAt   DateTime    @default(now())
+  shop        Shop        @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  calls       AiCall[]
+
+  @@unique([shopId, requestId])
+  @@index([shopId, type, target, createdAt])
+  @@index([status, createdAt])
+  @@map("ai_jobs")
+}
+
+/// Every call to a model, so cost per shop and per plan can be seen.
+model AiCall {
+  id         String   @id @default(cuid())
+  shopId     String
+  jobId      String?
+  task       String
+  model      String
+  tokensIn   Int      @default(0)
+  tokensOut  Int      @default(0)
+  cacheRead  Int      @default(0)
+  cacheWrite Int      @default(0)
+  /// Millionths of a US dollar.
+  costMicros Int      @default(0)
+  ms         Int      @default(0)
+  createdAt  DateTime @default(now())
+  shop       Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  job        AiJob?   @relation(fields: [jobId], references: [id], onDelete: SetNull)
+
+  @@index([shopId, createdAt])
+  @@index([createdAt])
+  @@map("ai_calls")
+}
+
+enum PostStatus {
+  draft
+  scheduled
+  publishing
+  published
+  failed
+}
+
+/// A Facebook post: pictures and a caption, shared by hand or published to a Page.
+model Post {
+  id          String     @id @default(cuid())
+  shopId      String
+  productId   String?
+  /// Short code in the post's link. Orders that arrive through it are credited to the post.
+  code        String     @unique
+  status      PostStatus @default(draft)
+  caption     String     @default("")
+  /// The AI's versions to choose from: [{ tone, language, text }].
+  captions    Json       @default("[]")
+  imageIds    String[]
+  /// How each drawn picture was made, by image id, so its words can be changed.
+  designs     Json       @default("{}")
+  createdById String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  shop        Shop       @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  product     Product?   @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([shopId, createdAt])
+  @@map("posts")
 }
 
 model AuditLog {
@@ -275,6 +389,10 @@ model Product {
   images       Media[]
   page         Page?
   orderItems   OrderItem[]
+  posts        Post[]
+  /// What the AI understood from the photo and text, kept until either changes.
+  brief        Json?
+  briefKey     String?
 
   @@unique([shopId, slug])
   @@index([shopId, status, createdAt])
@@ -308,6 +426,8 @@ model Media {
   width     Int
   height    Int
   position  Int      @default(0)
+  /// upload, cutout, scene or post.
+  kind      String   @default("upload")
   createdAt DateTime @default(now())
   shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
   product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)

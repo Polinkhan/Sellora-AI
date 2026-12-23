@@ -82,5 +82,6 @@ export class PublicPagesController {
   imports: [AuthModule, ProductsModule, ShopsModule],
   controllers: [PagesController, PublicPagesController],
   providers: [PagesService],
+  exports: [PagesService],
 })
 export class PagesModule {}

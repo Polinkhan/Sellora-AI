@@ -206,6 +206,8 @@ export type EditorPage = {
   hasDraft: boolean;
   publishedAt: string | null;
   images: Images;
+  /** A page the AI wrote or is writing, not yet taken by the seller. */
+  aiJobId: string | null;
   /** Passed to the preview as it is. */
   preview: { shop: unknown; products: unknown[]; product: { name: string; images: Image[] } | null };
 };

@@ -1,0 +1,99 @@
+import { ForbiddenException, Global, Injectable, Module } from '@nestjs/common';
+import type { Prisma } from '@sellora/db';
+import { lockShop } from '../common/lock';
+import { JobsService } from '../jobs/jobs.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+type Tx = Prisma.TransactionClient;
+export type PaidFrom = { grantId: string; amount: number }[];
+export type GrantKind = 'trial' | 'monthly' | 'topup' | 'gift';
+
+const usable = () => ({ remaining: { gt: 0 }, OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] });
+
+/** AI credits. CreditGrant holds what is left; CreditLedger is the history a seller can read. */
+@Injectable()
+export class CreditsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    jobs: JobsService,
+  ) {
+    jobs.every('credits.expire', 60 * 60_000, () => this.expire());
+  }
+
+  async balance(shopId: string, db: Tx | PrismaService = this.prisma): Promise<number> {
+    const { _sum } = await db.creditGrant.aggregate({ where: { shopId, ...usable() }, _sum: { remaining: true } });
+    return _sum.remaining ?? 0;
+  }
+
+  async grant(tx: Tx, shopId: string, kind: GrantKind, amount: number, expiresAt: Date | null) {
+    if (amount <= 0) return;
+    await tx.creditGrant.create({ data: { shopId, kind, amount, remaining: amount, expiresAt } });
+    await tx.creditLedger.create({ data: { shopId, delta: amount, reason: `${kind}_grant` } });
+  }
+
+  /** Takes credits before the work starts, from the grants that expire first. */
+  async take(tx: Tx, shopId: string, amount: number, jobId: string): Promise<PaidFrom> {
+    await lockShop(tx, shopId);
+    const grants = await tx.creditGrant.findMany({
+      where: { shopId, ...usable() },
+      orderBy: [{ expiresAt: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }],
+    });
+    const total = grants.reduce((n, g) => n + g.remaining, 0);
+    if (total < amount) {
+      throw new ForbiddenException({
+        error: 'no_credits',
+        message: `This needs ${amount} AI credits and you have ${total}. Buy more, or wait for next month's.`,
+      });
+    }
+    const paid: PaidFrom = [];
+    let left = amount;
+    for (const grant of grants) {
+      if (!left) break;
+      const part = Math.min(left, grant.remaining);
+      await tx.creditGrant.update({ where: { id: grant.id }, data: { remaining: { decrement: part } } });
+      paid.push({ grantId: grant.id, amount: part });
+      left -= part;
+    }
+    await tx.creditLedger.create({ data: { shopId, delta: -amount, reason: 'ai_job', jobId } });
+    return paid;
+  }
+
+  /** Gives a failed job's credits back to the grants that paid for it. */
+  async giveBack(tx: Tx, shopId: string, paid: PaidFrom, jobId: string) {
+    const amount = paid.reduce((n, p) => n + p.amount, 0);
+    if (!amount) return;
+    for (const p of paid) await tx.creditGrant.updateMany({ where: { id: p.grantId, shopId }, data: { remaining: { increment: p.amount } } });
+    await tx.creditLedger.create({ data: { shopId, delta: amount, reason: 'ai_refund', jobId } });
+  }
+
+  /** Unused monthly credits don't roll over. */
+  async expire(): Promise<number> {
+    const old = await this.prisma.creditGrant.findMany({ where: { remaining: { gt: 0 }, expiresAt: { lte: new Date() } }, take: 1000 });
+    for (const { id, shopId } of old) {
+      await this.prisma.$transaction(async (tx) => {
+        await lockShop(tx, shopId);
+        const grant = await tx.creditGrant.findUnique({ where: { id } });
+        if (!grant?.remaining) return;
+        await tx.creditGrant.update({ where: { id }, data: { remaining: 0 } });
+        await tx.creditLedger.create({ data: { shopId, delta: -grant.remaining, reason: 'expired' } });
+      });
+    }
+    return old.length;
+  }
+
+  async summary(shopId: string) {
+    const [grants, history] = await Promise.all([
+      this.prisma.creditGrant.findMany({ where: { shopId, ...usable() }, orderBy: { expiresAt: { sort: 'asc', nulls: 'last' } } }),
+      this.prisma.creditLedger.findMany({ where: { shopId }, orderBy: { createdAt: 'desc' }, take: 50 }),
+    ]);
+    return {
+      balance: grants.reduce((n, g) => n + g.remaining, 0),
+      grants: grants.map((g) => ({ kind: g.kind, amount: g.amount, remaining: g.remaining, expiresAt: g.expiresAt })),
+      history: history.map((h) => ({ delta: h.delta, reason: h.reason, createdAt: h.createdAt })),
+    };
+  }
+}
+
+@Global()
+@Module({ providers: [CreditsService], exports: [CreditsService] })
+export class CreditsModule {}

@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import sharp, { type OutputInfo } from 'sharp';
 import { config } from '../config';
+import { photoProblem } from '../ai/images';
 import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { MediaStorage } from './storage';
@@ -10,6 +11,7 @@ const FORMATS = new Set(['jpeg', 'png', 'webp']);
 const FULL = 1600;
 const THUMB = 480;
 
+export type MediaKind = 'upload' | 'cutout' | 'scene' | 'post';
 export type ImageView = { id: string; url: string; thumbUrl: string; width: number; height: number };
 
 export function imageView(m: { id: string; key: string; width: number; height: number }): ImageView {
@@ -32,7 +34,13 @@ export class MediaService {
    * Re-encoding drops the metadata, which on phone photos includes the GPS location.
    * JPEG because Facebook and WhatsApp link previews all accept it.
    */
-  async upload(shopId: string, file: Buffer): Promise<ImageView> {
+  async upload(shopId: string, file: Buffer): Promise<ImageView & { warning: string | null }> {
+    const image = await this.save(shopId, file, 'upload');
+    return { ...image, warning: await photoProblem(file).catch(() => null) };
+  }
+
+  /** Stores a picture. `kind` says where it came from. */
+  async save(shopId: string, file: Buffer, kind: MediaKind): Promise<ImageView> {
     let full: { data: Buffer; info: OutputInfo };
     let thumb: Buffer;
     try {
@@ -61,13 +69,20 @@ export class MediaService {
     await this.storage.put(`${key}.jpg`, full.data);
     await this.storage.put(`${key}_s.jpg`, thumb);
     const media = await this.prisma.media.create({
-      data: { shopId, key, width: full.info.width, height: full.info.height },
+      data: { shopId, kind, key, width: full.info.width, height: full.info.height },
     });
     return imageView(media);
   }
 
+  /** The full-size file of one of the shop's photos. */
+  async bytes(shopId: string, id: string): Promise<Buffer> {
+    const media = await this.prisma.media.findFirst({ where: { id, shopId } });
+    if (!media) throw new BadRequestException({ error: 'unknown_image', message: 'A photo is missing. Upload it again.' });
+    return this.storage.read(`${media.key}.jpg`);
+  }
+
   /**
-   * Deletes photos nothing uses any more: not a product, a draft or any kept version of a page.
+   * Deletes photos nothing uses any more: not a product, a post, a draft or any kept version of a page.
    * New ones get a week, because a form may still be open.
    */
   async removeUnused(): Promise<number> {
@@ -75,6 +90,7 @@ export class MediaService {
       SELECT m.id, m.key FROM media m
       WHERE m."createdAt" < now() AT TIME ZONE 'utc' - interval '7 days'
         AND m."productId" IS NULL
+        AND NOT EXISTS (SELECT 1 FROM posts o WHERE o."shopId" = m."shopId" AND m.id = ANY(o."imageIds"))
         AND NOT EXISTS (SELECT 1 FROM pages p WHERE p."shopId" = m."shopId" AND p.draft::text LIKE '%"' || m.id || '"%')
         AND NOT EXISTS (SELECT 1 FROM page_versions v WHERE v."shopId" = m."shopId" AND v.spec::text LIKE '%"' || m.id || '"%')
       LIMIT 500`;

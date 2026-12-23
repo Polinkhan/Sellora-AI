@@ -25,7 +25,22 @@ const envSchema = z
     /** Encrypts courier, Facebook and WhatsApp credentials. Losing it means every seller reconnects. */
     ENCRYPTION_KEY: z.string().min(16).default(DEV_ENCRYPTION_KEY),
     SMS_PROVIDER: z.enum(['console']).default('console'),
+    /** Where storefronts live: <shop>.<this>. */
+    STOREFRONT_ROOT_DOMAIN: z.string().min(1).default('localhost:3001'),
+    /** claude = the real AI (needs ANTHROPIC_API_KEY). sample = made-up answers for development. off = AI hidden. */
+    AI_PROVIDER: z.enum(['claude', 'sample', 'off']).default('sample'),
+    /** local = free, plain backgrounds only. photoroom needs PHOTOROOM_API_KEY. */
+    IMAGE_PROVIDER: z.enum(['local', 'photoroom']).default('local'),
+    PHOTOROOM_API_KEY: z.string().default(''),
+    /** Safety stops, far above normal use: what one shop may cost in 30 days, and everyone together in a day. */
+    AI_SHOP_MONTHLY_USD: z.coerce.number().positive().default(25),
+    AI_DAILY_USD: z.coerce.number().positive().default(100),
   })
+  .refine((env) => env.NODE_ENV !== 'production' || env.AI_PROVIDER !== 'sample', {
+    path: ['AI_PROVIDER'],
+    message: 'Set claude or off in production',
+  })
+  .refine((env) => env.IMAGE_PROVIDER !== 'photoroom' || env.PHOTOROOM_API_KEY, { path: ['PHOTOROOM_API_KEY'], message: 'Required with IMAGE_PROVIDER=photoroom' })
   .refine((env) => env.NODE_ENV !== 'production' || env.PHONE_HASH_SECRET !== DEV_PHONE_SECRET, {
     path: ['PHONE_HASH_SECRET'],
     message: 'Required in production',
@@ -49,6 +64,12 @@ export function config(): AppConfig {
   }
   cached = parsed.data;
   return cached;
+}
+
+/** A shop's public address. */
+export function shopUrl(subdomain: string): string {
+  const root = config().STOREFRONT_ROOT_DOMAIN;
+  return `${/^(localhost|127\.0\.0\.1)(:|$)/.test(root) ? 'http' : 'https'}://${subdomain}.${root}`;
 }
 
 export const SESSION_COOKIE = 'sellora_session';

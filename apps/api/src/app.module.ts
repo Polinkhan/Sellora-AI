@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AiModule } from './ai/ai.module';
 import { AuthModule } from './auth/auth.module';
 import { ChecksModule } from './checks/checks.module';
 import { CodesModule } from './codes/codes.service';
 import { CouriersModule } from './couriers/couriers.module';
+import { CreditsModule } from './credits/credits.service';
 import { HealthController } from './health/health.controller';
 import { JobsModule } from './jobs/jobs.service';
 import { MediaModule } from './media/media.module';
@@ -12,6 +14,7 @@ import { OrdersModule } from './orders/orders.module';
 import { PagesModule } from './pages/pages.module';
 import { PeopleModule } from './people/people.module';
 import { PlansModule } from './plans/plans.service';
+import { PostsModule } from './posts/posts.module';
 import { PrismaModule } from './prisma/prisma.service';
 import { ProductsModule } from './products/products.module';
 import { ShopsModule } from './shops/shops.module';
@@ -24,6 +27,7 @@ import { SmsModule } from './sms/sms';
     SmsModule,
     CodesModule,
     PlansModule,
+    CreditsModule,
     JobsModule,
     PeopleModule,
     AuthModule,
@@ -34,6 +38,8 @@ import { SmsModule } from './sms/sms';
     CouriersModule,
     OrdersModule,
     PagesModule,
+    AiModule,
+    PostsModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

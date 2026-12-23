@@ -49,13 +49,19 @@ export class PagesService {
   /** Everything the editor needs: the page and the data its preview shows. */
   async forEditor(shopId: string, key: string) {
     const target = await this.target(shopId, key);
-    const [page, shop, live] = await Promise.all([
+    const [page, shop, live, job] = await Promise.all([
       this.prisma.page.findUnique({
         where: { shopId_key: { shopId, key } },
         include: { publishedVersion: true },
       }),
       this.shops.publicById(shopId),
       this.products.publicList(target.subdomain),
+      // A page the AI is writing, or finished while the seller was away.
+      this.prisma.aiJob.findFirst({
+        where: { shopId, type: 'page', target: key, usedAt: null, status: { not: 'failed' }, createdAt: { gt: new Date(Date.now() - 7 * 24 * 60 * 60_000) } },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true },
+      }),
     ]);
     const published = readSpec(page?.publishedVersion?.spec);
     const spec = readSpec(page?.draft) ?? published ?? standardPage(target.kind, shop.language);
@@ -65,6 +71,7 @@ export class PagesService {
       hasDraft: page?.draft != null,
       publishedAt: page?.publishedVersion?.createdAt ?? null,
       images: await this.images(shopId, [spec]),
+      aiJobId: job?.id ?? null,
       preview: {
         shop,
         products: live,
@@ -170,7 +177,7 @@ export class PagesService {
     }
   }
 
-  private async images(shopId: string, specs: PageSpec[]): Promise<Record<string, ImageView>> {
+  async images(shopId: string, specs: PageSpec[]): Promise<Record<string, ImageView>> {
     const ids = specs.flatMap(pageImageIds);
     if (!ids.length) return {};
     const media = await this.prisma.media.findMany({ where: { shopId, id: { in: ids } } });

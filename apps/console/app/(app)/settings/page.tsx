@@ -3,6 +3,7 @@
 import { EXPORTS, paisaToTaka, takaToPaisa, type ExportKind, type Language } from '@sellora/shared';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
+import { CreditsCard } from '@/components/credits';
 import { Button, Card, ErrorNote, Field, PageHeader, TakaInput, buttonClass, inputClass } from '@/components/ui';
 import { useLanguage, useT } from '@/lib/i18n';
 import { ApiError, api, downloadFrom, errorMessage, storefrontUrl, type ShopSettings } from '@/lib/api';
@@ -106,6 +107,7 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
       </fieldset>
       {canEdit && <Button type="submit" disabled={busy} className="self-start">{busy ? 'Saving…' : 'Save settings'}</Button>}
     </form>
+      {canEdit && <CreditsCard />}
       <Account />
       {isOwner && (
         <Card title={t('Staff')}>

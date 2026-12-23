@@ -1,10 +1,14 @@
 'use client';
 
 import { MAX_IMAGES, MAX_UPLOAD_BYTES, paisaToTaka, takaToPaisa, toAsciiDigits, type ProductStatus } from '@sellora/shared';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { ApiError, api, errorMessage, storefrontUrl, type Category, type Image, type Product } from '@/lib/api';
+import { ApiError, api, errorMessage, storefrontUrl, type Category, type Image, type Product, type ShopSettings } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
+import { useAi } from './ai';
+import { PhotoTools, WriteDescription } from './product-ai';
 import { Button, Card, ErrorNote, Field, PageHeader, TakaInput, buttonClass, inputClass } from './ui';
 
 type VariantRow = { key: string; id?: string; name: string; price: string; stock: string; savedStock?: string };
@@ -27,6 +31,11 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
   const { data: categories } = useShopData<Category[]>('/categories');
   const [images, setImages] = useState<Image[]>(product?.images ?? []);
   const [variants, setVariants] = useState<VariantRow[]>(toRows(product));
+  const t = useT();
+  const ai = useAi();
+  const { data: settings } = useShopData<ShopSettings>('/settings');
+  const [tools, setTools] = useState(false);
+  const [photoNote, setPhotoNote] = useState('');
   const [uploading, setUploading] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
@@ -35,6 +44,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
 
   async function upload(files: File[]) {
     setError('');
+    setPhotoNote('');
     const chosen = files.slice(0, MAX_IMAGES - images.length);
     if (chosen.length < files.length) setError(`A product can have up to ${MAX_IMAGES} photos.`);
     for (const file of chosen) {
@@ -46,7 +56,8 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
       try {
         const body = new FormData();
         body.append('file', file);
-        const image = await api<Image>(`/shops/${shop.id}/media`, { method: 'POST', body });
+        const image = await api<Image & { warning: string | null }>(`/shops/${shop.id}/media`, { method: 'POST', body });
+        if (image.warning) setPhotoNote(image.warning);
         setImages((list) => [...list, image]);
       } catch (e) {
         setError(errorMessage(e));
@@ -128,6 +139,8 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
         title={product ? product.name : 'Add product'}
         note={product && { active: 'Live in your shop', draft: 'Hidden from buyers', archived: 'Archived' }[product.status]}
       >
+        {product && canEdit && product.status !== 'archived' && <Link href={`/posts/new?product=${product.id}`} className={buttonClass('secondary')}>{t('Make a post')}</Link>}
+        {product && canEdit && product.status !== 'archived' && <Link href={`/design/${product.id}`} className={buttonClass('secondary')}>{t('Design the page')}</Link>}
         {product?.status === 'active' && (
           <a href={link} target="_blank" rel="noreferrer" className={buttonClass('secondary')}>View in shop</a>
         )}
@@ -183,6 +196,13 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
             )}
           </div>
           <p className="text-sm text-muted">Up to {MAX_IMAGES} photos. The main photo shows in your shop and in shared links.</p>
+          {photoNote && <p role="status" className="rounded-xl bg-paper px-4 py-3 text-sm">{t(photoNote)}</p>}
+          {canEdit && ai?.on && images.length > 0 && images.length < MAX_IMAGES &&
+            (tools ? (
+              <PhotoTools ai={ai} images={images} onClose={() => setTools(false)} onImage={(image, from) => setImages((list) => list.flatMap((x) => (x.id === from ? [x, image] : [x])))} />
+            ) : (
+              <Button kind="secondary" className="self-start" onClick={() => setTools(true)}>{t('Change a background with AI')}</Button>
+            ))}
         </Card>
 
         <Card title="Details">
@@ -200,6 +220,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
           <Field label="Description" hint="Material, size, what's in the box. Buyers see this below the price." error={errors.description}>
             <textarea rows={5} className={`${inputClass} h-auto py-3`} value={description} onChange={(e) => setDescription(e.target.value)} />
           </Field>
+          {canEdit && <WriteDescription ai={ai} name={name} text={description} imageIds={images.map((i) => i.id)} language={settings?.language ?? 'bn'} onText={setDescription} />}
         </Card>
 
         <Card title="Price and stock">
