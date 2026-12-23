@@ -102,12 +102,18 @@ describe('Phase 0 gate: a new seller signs up and gets a live subdomain', () => 
     await http.get('/v1/auth/me').expect(401);
   });
 
-  it('refuses a second shop on a taken subdomain', async () => {
+  it('refuses a taken subdomain, and a second shop when the plan includes one', async () => {
     const http = request.agent(app.getHttpServer());
-    await http.post('/v1/auth/otp/request').send({ phone: PHONE }).expect(200);
-    await http.post('/v1/auth/otp/verify').send({ phone: PHONE, code: lastCode() }).expect(200);
+    const signIn = async (phone: string) => {
+      await http.post('/v1/auth/otp/request').send({ phone }).expect(200);
+      await http.post('/v1/auth/otp/verify').send({ phone, code: lastCode() }).expect(200);
+    };
     const body = { name: 'Rupkotha', subdomain: 'rupkotha', category: 'clothing', sellerType: 'existing' };
+    await signIn(PHONE);
     await http.post('/v1/shops').send(body).expect(201);
+    const second = await http.post('/v1/shops').send({ ...body, subdomain: 'rupkotha-two' }).expect(403);
+    expect(second.body.error).toBe('plan_limit');
+    await signIn('01799999999');
     const again = await http.post('/v1/shops').send(body).expect(409);
     expect(again.body.error).toBe('subdomain_taken');
   });

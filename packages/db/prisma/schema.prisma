@@ -137,6 +137,7 @@ model Shop {
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
   members         ShopMember[]
+  invites         ShopInvite[]
   subscription    Subscription?
   credits         CreditLedger[]
   auditLogs       AuditLog[]
@@ -163,6 +164,22 @@ model ShopMember {
 
   @@unique([shopId, userId])
   @@map("shop_members")
+}
+
+/// Someone asked to join a shop. Turns into a ShopMember when they accept.
+model ShopInvite {
+  id          String     @id @default(cuid())
+  shopId      String
+  phone       String
+  role        MemberRole
+  invitedById String
+  expiresAt   DateTime
+  createdAt   DateTime   @default(now())
+  shop        Shop       @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, phone])
+  @@index([phone])
+  @@map("shop_invites")
 }
 
 model Subscription {

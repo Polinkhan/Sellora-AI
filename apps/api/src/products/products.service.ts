@@ -11,6 +11,7 @@ import {
 import { randomBytes } from 'node:crypto';
 import { lockShop } from '../common/lock';
 import { imageView } from '../media/media.service';
+import { PlansService } from '../plans/plans.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ensureCategories } from './categories.service';
 
@@ -28,7 +29,10 @@ type FullProduct = Product & {
 
 @Injectable()
 export class ProductsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly plans: PlansService,
+  ) {}
 
   async list(shopId: string, status?: ProductStatus) {
     const products = await this.prisma.product.findMany({
@@ -51,6 +55,7 @@ export class ProductsService {
     checkComparePrice(fields.price, fields.comparePrice);
     return this.prisma.$transaction(async (tx) => {
       await lockShop(tx, shopId);
+      await this.requireRoom(tx, shopId, 1);
       await checkCategory(tx, shopId, fields.categoryId);
       const product = await tx.product.create({
         data: {
@@ -83,6 +88,7 @@ export class ProductsService {
       await lockShop(tx, shopId);
       const current = await tx.product.findFirst({ where: { id, shopId }, include: { variants: true } });
       if (!current) throw productNotFound();
+      if (current.status === 'archived' && fields.status && fields.status !== 'archived') await this.requireRoom(tx, shopId, 1);
       checkComparePrice(
         fields.price ?? current.price,
         fields.comparePrice === undefined ? current.comparePrice : fields.comparePrice,
@@ -123,11 +129,17 @@ export class ProductsService {
     });
   }
 
+  private async requireRoom(tx: Prisma.TransactionClient, shopId: string, adding: number) {
+    const current = await tx.product.count({ where: { shopId, status: { not: 'archived' } } });
+    await this.plans.requireRoom(shopId, 'products', current + adding, tx);
+  }
+
   /** Adds many products at once. Either all of them are added or none. */
   async importMany(shopId: string, user: User, { products, show }: ImportProductsInput) {
     return this.prisma.$transaction(
       async (tx) => {
         await lockShop(tx, shopId);
+        await this.requireRoom(tx, shopId, products.length);
         const categories = await ensureCategories(tx, shopId, products.flatMap((p) => p.category ?? []));
         for (const { category, variants, ...fields } of products) {
           await tx.product.create({

@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { Prisma, type Shop, type User } from '@sellora/db';
 import {
   DEFAULT_THEME,
+  PLAN_FEATURES,
   SUBDOMAIN_MESSAGES,
   TRIAL_CREDITS,
   TRIAL_DAYS,
@@ -10,6 +11,7 @@ import {
   type CreateShopInput,
   type ShopSettingsInput,
 } from '@sellora/shared';
+import { planError } from '../plans/plans.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -31,6 +33,16 @@ export class ShopsService {
     const now = new Date();
     try {
       return await this.prisma.$transaction(async (tx) => {
+        // Two requests at once must not both see room for one more shop.
+        await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.id} FOR UPDATE`;
+        const owned = await tx.shopMember.findMany({
+          where: { userId: user.id, role: 'owner' },
+          include: { shop: { include: { subscription: true } } },
+        });
+        const allowed = Math.max(1, ...owned.map((m) => PLAN_FEATURES[m.shop.subscription?.plan ?? 'basic'].shops));
+        if (owned.length >= allowed) {
+          throw planError(`Your plan includes ${allowed} ${allowed === 1 ? 'shop' : 'shops'}. Move to Growth or Pro to open more.`);
+        }
         const shop = await tx.shop.create({
           data: {
             name: input.name,

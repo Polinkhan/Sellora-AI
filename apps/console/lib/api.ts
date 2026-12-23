@@ -1,4 +1,5 @@
-import type { BlockKind, Language, OrderRules, OrderStatus, PageKind, PageSpec, ProductStatus, RiskLevel } from '@sellora/shared';
+import { downloadBlob } from './download';
+import type { BlockKind, Language, OrderRules, OrderStatus, PageKind, PageSpec, ProductStatus, RiskLevel, StaffRole } from '@sellora/shared';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
@@ -105,6 +106,32 @@ export type Overview = {
   incomplete: number;
 };
 
+export type CustomerPage = {
+  customers: { id: string; name: string; phone: string; orders: number; delivered: number; returned: number; spent: number; lastOrderAt: string }[];
+  total: number;
+  page: number;
+  pages: number;
+};
+
+export type CustomerDetail = {
+  id: string;
+  name: string;
+  phone: string;
+  since: string;
+  delivered: number;
+  returned: number;
+  spent: number;
+  address: { address: string; area: string; district: string } | null;
+  orders: { id: string; number: number; status: OrderStatus; total: number; createdAt: string; items: string }[];
+};
+
+export type Staff = {
+  members: { id: string; name: string | null; phone: string; role: string }[];
+  invites: { id: string; phone: string; role: StaffRole; expiresAt: string }[];
+};
+
+export type Invite = { id: string; shopName: string; role: string };
+
 export type PageState = { key: string; hasDraft: boolean; publishedAt: string | null };
 
 export type PageList = {
@@ -156,6 +183,16 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new ApiError(res.status, typeof message === 'string' ? message : 'Something went wrong.', fields);
   }
   return body as T;
+}
+
+/** Fetches a file the API makes and saves it on the seller's device. */
+export async function downloadFrom(path: string, name: string): Promise<void> {
+  const res = await fetch(`${API}/v1${path}`, { credentials: 'include' });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, body.message ?? 'Something went wrong. Try again.');
+  }
+  downloadBlob(name, await res.blob());
 }
 
 export function storefrontUrl(subdomain: string): string {

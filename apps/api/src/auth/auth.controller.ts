@@ -1,9 +1,11 @@
-import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { User } from '@sellora/db';
 import {
+  profileSchema,
   requestOtpSchema,
   verifyOtpSchema,
+  type ProfileInput,
   type RequestOtpInput,
   type VerifyOtpInput,
 } from '@sellora/shared';
@@ -51,6 +53,12 @@ export class AuthController {
   @UseGuards(SessionGuard)
   async me(@CurrentUser() user: User) {
     return { user: this.publicUser(user), shops: await this.shopsFor(user.id) };
+  }
+
+  @Patch('me')
+  @UseGuards(SessionGuard)
+  async updateMe(@CurrentUser() user: User, @Body(new ZodPipe(profileSchema)) body: ProfileInput) {
+    return this.publicUser(await this.prisma.user.update({ where: { id: user.id }, data: body }));
   }
 
   @Post('logout')

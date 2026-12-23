@@ -8,6 +8,10 @@ Goal: a seller can run a shop end to end without AI. Scope comes from the [maste
 
 - [x] Products: name, description, price, old price, photos, options with their own price and stock; live, hidden and archived
 - [x] Categories buyers can browse, and product import from a spreadsheet (pasted cells or CSV, Bangla headings and digits too)
+- [x] Customer list with order history, delivered and returned counts and money spent
+- [x] Staff invited by phone number, as manager or order handler; one person can work in several shops
+- [x] CSV download of orders, customers and products
+- [x] Plan limits on products, staff and shops, all checked in one place (`PlansService`)
 - [x] Photo upload: checked, resized, metadata (GPS) removed
 - [x] Storefront in English or Bangla: product grid, product page, link previews; a shop with one product opens on it
 - [x] Order form with cash on delivery, no account needed
@@ -36,7 +40,6 @@ Goal: a seller can run a shop end to end without AI. Scope comes from the [maste
 - [ ] Limit what one shop can add to the shared delivery history, before launch (see Decisions)
 - [ ] Couriers: Steadfast, Pathao, RedX; booking and status sync
 - [ ] Bulk actions, invoices and packing slips
-- [ ] Customer list and staff invitations
 - [ ] Console in Bangla
 - [ ] Row-level security in PostgreSQL, before pilot sellers join
 - [ ] Image storage on R2, an SMS gateway and a staging server (all need accounts)

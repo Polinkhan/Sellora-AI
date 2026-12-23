@@ -3,6 +3,8 @@
 import { SHOP_CATEGORIES, suggestSubdomain, type SellerType, type ShopCategory } from '@sellora/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
+import { Invites } from '@/components/invites';
+import { useLanguage } from '@/lib/i18n';
 import { ApiError, api, storefrontUrl } from '@/lib/api';
 
 type Step = 'phone' | 'code' | 'type' | 'shop';
@@ -20,6 +22,7 @@ const STEPS: Step[] = ['phone', 'code', 'type', 'shop'];
 
 export default function SignupPage() {
   const router = useRouter();
+  const { language, setLanguage } = useLanguage();
   const [step, setStep] = useState<Step>('phone');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
@@ -35,7 +38,7 @@ export default function SignupPage() {
   // Already signed in? Skip ahead.
   useEffect(() => {
     api<{ shops: unknown[] }>('/auth/me')
-      .then((me) => (me.shops.length ? router.replace('/dashboard') : setStep('type')))
+      .then((me) => (me.shops.length && !new URLSearchParams(location.search).has('new') ? router.replace('/dashboard') : setStep('type')))
       .catch(() => undefined);
   }, [router]);
 
@@ -90,7 +93,7 @@ export default function SignupPage() {
     void run(async () => {
       await api('/shops', {
         method: 'POST',
-        body: JSON.stringify({ name, subdomain, category, sellerType, language: 'en' }),
+        body: JSON.stringify({ name, subdomain, category, sellerType, language }),
       });
       // People who already sell have a product list; the others start with one product.
       router.replace(sellerType === 'existing' ? '/products/import' : '/products/new');
@@ -108,6 +111,9 @@ export default function SignupPage() {
           </span>
           <span className="text-xl font-bold tracking-tight">sellora</span>
         </div>
+        <button type="button" onClick={() => setLanguage(language === 'bn' ? 'en' : 'bn')} className="ml-auto mr-4 h-11 px-2 text-sm font-semibold text-brand hover:underline">
+          {language === 'bn' ? 'English' : 'বাংলা'}
+        </button>
         <span className="text-sm font-medium text-muted">Step {stepIndex + 1} of {STEPS.length}</span>
       </header>
 
@@ -172,6 +178,7 @@ export default function SignupPage() {
 
       {step === 'type' && (
         <div className="mt-8 flex flex-1 flex-col gap-4">
+          <Invites onJoined={() => router.replace('/dashboard')} />
           <h1 className="text-3xl font-bold tracking-tight">Where is your business today?</h1>
           {(
             [

@@ -14,3 +14,5 @@ export * from './templates';
 export const TRIAL_DAYS = 14;
 export const TRIAL_CREDITS = 30;
 export * from './risk';
+export * from './plans';
+export * from './people';

@@ -2,12 +2,13 @@
 
 import { formatTaka } from '@sellora/shared';
 import Link from 'next/link';
+import { Invites } from '@/components/invites';
 import { ErrorNote, PageHeader, buttonClass } from '@/components/ui';
 import { storefrontUrl, type Overview } from '@/lib/api';
 import { useShop, useShopData } from '@/lib/shop';
 
 export default function DashboardPage() {
-  const { shop, canEdit } = useShop();
+  const { shop, canEdit, refresh } = useShop();
   const { data, error } = useShopData<Overview>('/overview');
   const url = storefrontUrl(shop.subdomain);
   const trialEnds =
@@ -22,6 +23,7 @@ export default function DashboardPage() {
         {canEdit && <Link href="/products/new" className={buttonClass()}>Add product</Link>}
       </PageHeader>
       <ErrorNote>{error}</ErrorNote>
+      <Invites onJoined={refresh} />
 
       <section className="rounded-2xl bg-brand p-6 text-white">
         <p className="text-sm text-white/80">{data?.activeProducts === 0 ? 'Your shop needs its first product' : 'Your shop is live'}</p>
