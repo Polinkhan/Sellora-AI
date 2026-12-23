@@ -6,6 +6,7 @@ import {
   TRIAL_DAYS,
   checkSubdomain,
   type CreateShopInput,
+  type ShopSettingsInput,
 } from '@sellora/shared';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -89,10 +90,51 @@ export class ShopsService {
     }));
   }
 
+  async settings(shopId: string) {
+    const shop = await this.prisma.shop.findUniqueOrThrow({ where: { id: shopId } });
+    return {
+      name: shop.name,
+      language: shop.defaultLanguage,
+      contactPhone: shop.contactPhone,
+      deliveryInside: shop.deliveryInside,
+      deliveryOutside: shop.deliveryOutside,
+      freeDeliveryMin: shop.freeDeliveryMin,
+    };
+  }
+
+  async updateSettings(shopId: string, user: User, input: ShopSettingsInput) {
+    const { language, ...fields } = input;
+    await this.prisma.$transaction([
+      this.prisma.shop.update({ where: { id: shopId }, data: { ...fields, defaultLanguage: language } }),
+      this.prisma.auditLog.create({
+        data: {
+          shopId,
+          actorId: user.id,
+          action: 'shop.settings_changed',
+          entity: 'shop',
+          entityId: shopId,
+          data: input,
+        },
+      }),
+    ]);
+    return this.settings(shopId);
+  }
+
   /** What a storefront may show about a shop. No member or billing details. */
   async publicBySubdomain(subdomain: string) {
     const shop = await this.prisma.shop.findUnique({ where: { subdomain: subdomain.toLowerCase() } });
     if (!shop || shop.status !== 'active') throw new NotFoundException({ error: 'shop_not_found' });
-    return { name: shop.name, subdomain: shop.subdomain, category: shop.category, language: shop.defaultLanguage };
+    return {
+      name: shop.name,
+      subdomain: shop.subdomain,
+      category: shop.category,
+      language: shop.defaultLanguage,
+      contactPhone: shop.contactPhone,
+      delivery: {
+        deliveryInside: shop.deliveryInside,
+        deliveryOutside: shop.deliveryOutside,
+        freeDeliveryMin: shop.freeDeliveryMin,
+      },
+    };
   }
 }

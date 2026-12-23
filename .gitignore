@@ -3,6 +3,7 @@ dist
 .next
 .turbo
 coverage
+.data
 *.tsbuildinfo
 .env
 .env.local

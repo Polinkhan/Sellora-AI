@@ -1,3 +1,6 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 // Runs before every test file. The e2e tests delete rows, so they must only ever
 // touch a database whose name ends in "_test".
 if (process.env.TEST_DATABASE_URL) process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
@@ -11,5 +14,6 @@ if (!dbName.endsWith('_test')) {
 }
 
 process.env.NODE_ENV = 'test';
+process.env.MEDIA_DIR = join(tmpdir(), 'sellora-test-media');
 process.env.OTP_SECRET ??= 'test-otp-secret-0123456789';
 process.env.SESSION_SECRET ??= 'test-session-secret-0123456789';

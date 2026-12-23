@@ -7,6 +7,10 @@ const envSchema = z.object({
   CONSOLE_URL: z.string().url().default('http://localhost:3000'),
   OTP_SECRET: z.string().min(16),
   SESSION_SECRET: z.string().min(16),
+  /** Folder for uploaded images, relative to apps/api. */
+  MEDIA_DIR: z.string().min(1).default('.data/media'),
+  /** Public address of that folder. */
+  MEDIA_PUBLIC_URL: z.string().url().default('http://localhost:4000/v1/media'),
   SMS_PROVIDER: z.enum(['console']).default('console'),
 });
 

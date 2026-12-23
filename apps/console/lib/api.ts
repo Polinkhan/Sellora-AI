@@ -1,3 +1,5 @@
+import type { Language, OrderStatus, ProductStatus } from '@sellora/shared';
+
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
 export type ShopSummary = {
@@ -11,6 +13,75 @@ export type ShopSummary = {
   trialEndsAt: string | null;
   credits: number;
 };
+
+export type ShopSettings = {
+  name: string;
+  language: Language;
+  contactPhone: string | null;
+  deliveryInside: number;
+  deliveryOutside: number;
+  freeDeliveryMin: number | null;
+};
+
+export type Image = { id: string; url: string; thumbUrl: string; width: number; height: number };
+
+export type Product = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  price: number;
+  comparePrice: number | null;
+  stock: number | null;
+  status: ProductStatus;
+  images: Image[];
+  variants: { id: string; name: string; price: number | null; stock: number | null }[];
+};
+
+export type OrderRow = {
+  id: string;
+  number: number;
+  status: OrderStatus;
+  source: 'storefront' | 'manual';
+  name: string;
+  phone: string;
+  district: string;
+  total: number;
+  riskFlags: string[];
+  createdAt: string;
+  summary: { name: string; variantName: string | null; quantity: number }[];
+};
+
+export type OrderPage = {
+  orders: OrderRow[];
+  total: number;
+  page: number;
+  pages: number;
+  counts: Partial<Record<OrderStatus, number>>;
+};
+
+export type OrderDetail = Omit<OrderRow, 'summary'> & {
+  address: string;
+  area: string;
+  note: string;
+  subtotal: number;
+  deliveryCharge: number;
+  items: { id: string; name: string; variantName: string | null; unitPrice: number; quantity: number }[];
+  events: { id: string; status: OrderStatus; note: string; createdAt: string }[];
+  customer: { otherOrders: number; delivered: number; returned: number; cancelled: number };
+};
+
+export type Overview = {
+  newOrders: number;
+  toShip: number;
+  ordersToday: number;
+  salesToday: number;
+  activeProducts: number;
+};
+
+export function errorMessage(e: unknown): string {
+  return e instanceof ApiError ? e.message : 'Could not reach Sellora AI. Check your connection.';
+}
 
 export class ApiError extends Error {
   constructor(
@@ -27,7 +98,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API}/v1${path}`, {
     ...init,
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...init.headers },
+    // The browser sets the right header itself for file uploads.
+    headers: init.body instanceof FormData ? init.headers : { 'Content-Type': 'application/json', ...init.headers },
   });
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => ({}));

@@ -1,0 +1,80 @@
+import { Body, Controller, Get, Module, Param, Patch, Post, Query } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
+import type { User } from '@sellora/db';
+import {
+  PRODUCT_STATUSES,
+  createProductSchema,
+  updateProductSchema,
+  type CreateProductInput,
+  type ProductStatus,
+  type UpdateProductInput,
+} from '@sellora/shared';
+import { z } from 'zod';
+import { CurrentUser } from '../auth/auth.guard';
+import { AuthModule } from '../auth/auth.module';
+import { ZodPipe } from '../common/zod.pipe';
+import { Roles, ShopId, ShopMemberOnly } from '../shops/shop.guard';
+import { ProductsService } from './products.service';
+
+const listSchema = z.object({ status: z.enum(PRODUCT_STATUSES).optional() });
+
+@Controller('shops/:shopId/products')
+@ShopMemberOnly()
+export class ProductsController {
+  constructor(private readonly products: ProductsService) {}
+
+  @Get()
+  list(@ShopId() shopId: string, @Query(new ZodPipe(listSchema)) query: { status?: ProductStatus }) {
+    return this.products.list(shopId, query.status);
+  }
+
+  @Get(':id')
+  get(@ShopId() shopId: string, @Param('id') id: string) {
+    return this.products.get(shopId, id);
+  }
+
+  @Post()
+  @Roles('owner', 'manager')
+  create(
+    @ShopId() shopId: string,
+    @CurrentUser() user: User,
+    @Body(new ZodPipe(createProductSchema)) body: CreateProductInput,
+  ) {
+    return this.products.create(shopId, user, body);
+  }
+
+  @Patch(':id')
+  @Roles('owner', 'manager')
+  update(
+    @ShopId() shopId: string,
+    @CurrentUser() user: User,
+    @Param('id') id: string,
+    @Body(new ZodPipe(updateProductSchema)) body: UpdateProductInput,
+  ) {
+    return this.products.update(shopId, user, id, body);
+  }
+}
+
+/** Read by the storefront server on behalf of every buyer, so the per-IP limit doesn't apply. */
+@Controller('public/shops/:subdomain/products')
+@SkipThrottle()
+export class PublicProductsController {
+  constructor(private readonly products: ProductsService) {}
+
+  @Get()
+  list(@Param('subdomain') subdomain: string) {
+    return this.products.publicList(subdomain);
+  }
+
+  @Get(':slug')
+  get(@Param('subdomain') subdomain: string, @Param('slug') slug: string) {
+    return this.products.publicGet(subdomain, slug);
+  }
+}
+
+@Module({
+  imports: [AuthModule],
+  controllers: [ProductsController, PublicProductsController],
+  providers: [ProductsService],
+})
+export class ProductsModule {}

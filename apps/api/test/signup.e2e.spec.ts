@@ -85,7 +85,14 @@ describe('Phase 0 gate: a new seller signs up and gets a live subdomain', () => 
     expect(taken.body.available).toBe(false);
 
     const storefront = await request(app.getHttpServer()).get('/v1/public/shops/rupkotha').expect(200);
-    expect(storefront.body).toEqual({ name: 'Rupkotha', subdomain: 'rupkotha', category: 'clothing', language: 'en' });
+    expect(storefront.body).toEqual({
+      name: 'Rupkotha',
+      subdomain: 'rupkotha',
+      category: 'clothing',
+      language: 'en',
+      contactPhone: null,
+      delivery: { deliveryInside: 6000, deliveryOutside: 12000, freeDeliveryMin: null },
+    });
 
     await http.post('/v1/auth/logout').expect(204);
     await http.get('/v1/auth/me').expect(401);

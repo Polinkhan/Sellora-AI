@@ -2,18 +2,18 @@
 
 One product photo in, a working online shop out: AI storefronts, Facebook posts, orders and courier booking for sellers in Bangladesh. The full plan is in [docs/MASTERPLAN.md](docs/MASTERPLAN.md).
 
-**Current status: Phase 0, Foundation.** A seller can sign up with their phone number, create a shop, and see it live at its own subdomain.
+**Current status: Phase 1, Commerce core, in progress.** A seller can sign up, add products and take cash-on-delivery orders from their own subdomain. What's built and what's left is in [docs/PHASE-1.md](docs/PHASE-1.md).
 
 ## What's here
 
 | Path | What it is |
 | --- | --- |
-| `apps/api` | NestJS API at `/v1`: phone OTP login, sessions, shops, health |
-| `apps/console` | Next.js seller console: sign-up flow and dashboard (port 3000) |
-| `apps/storefront` | Next.js storefronts, served at `<shop>.<root domain>` (port 3001) |
+| `apps/api` | NestJS API at `/v1`: phone OTP login, shops, products, photos, orders |
+| `apps/console` | Next.js seller console: sign-up, products, orders, settings (port 3000) |
+| `apps/storefront` | Next.js storefronts with the order form, served at `<shop>.<root domain>` (port 3001) |
 | `apps/worker` | BullMQ background worker (one `system` queue for now) |
 | `packages/db` | Prisma schema and migrations (PostgreSQL) |
-| `packages/shared` | Rules shared by API and console: phone numbers, subdomains, input schemas |
+| `packages/shared` | Rules shared by API and console: phone numbers, money, districts, delivery charges, order steps, input schemas |
 | `packages/ui` | Design tokens (Tailwind v4 theme) |
 
 ## Run it locally
@@ -49,6 +49,15 @@ The API tests delete rows, so they refuse to run unless the database name ends i
 4. `POST /v1/shops` creates the shop, makes the user its owner, starts a 14-day Starter trial and grants 30 AI credits, in one transaction.
 5. The storefront reads the Host header, looks the shop up with `GET /v1/public/shops/:subdomain`, and renders it.
 
+## How orders work
+
+1. The buyer's browser posts to `POST /v1/public/shops/:subdomain/orders`. Only `/v1/public` accepts calls from other sites, and it never reads the session cookie.
+2. The API locks the shop row, works out prices and delivery from the database, takes stock, and gives the order the shop's next number, in one transaction.
+3. Each form sends a random `idempotencyKey`, so a double tap or a retry returns the first order.
+4. Sellers move orders with `POST /v1/shops/:shopId/orders/:id/status`. The allowed steps are `ORDER_MOVES` in `@sellora/shared`. Cancelled and returned orders put stock back.
+
+Uploaded photos are stored in `apps/api/.data/media` (`MEDIA_DIR`). That suits one machine only; staging and production need shared storage.
+
 ## Deploy images
 
 ```bash
@@ -58,5 +67,5 @@ docker build --build-arg APP=api -t sellora-api .     # also: worker, console, s
 ## Conventions
 
 - TypeScript everywhere; validate input with the zod schemas in `@sellora/shared`.
-- Every shop-owned table has `shopId`; services always filter by it.
+- Every shop-owned table has `shopId`; services always filter by it. Routes under `shops/:shopId` use `@ShopMemberOnly()`, and new ones go in the isolation test in `apps/api/test/commerce.e2e.spec.ts`.
 - Money in integer paisa; times stored in UTC, shown in Asia/Dhaka.

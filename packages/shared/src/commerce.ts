@@ -1,0 +1,180 @@
+import { z } from 'zod';
+import { INSIDE_DHAKA, isDistrict } from './districts';
+import { LANGUAGES, phoneSchema } from './schemas';
+
+/** ৳5,00,000. Keeps every order total well inside a 32-bit integer of paisa. */
+export const MAX_PRICE = 50_000_000;
+export const MAX_ORDER_TOTAL = 2_000_000_000;
+export const MAX_QUANTITY = 20;
+export const MAX_IMAGES = 8;
+export const MAX_VARIANTS = 50;
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+export const PRODUCT_STATUSES = ['draft', 'active', 'archived'] as const;
+export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
+
+export const ORDER_STATUSES = [
+  'new',
+  'confirmed',
+  'packed',
+  'shipped',
+  'delivered',
+  'returned',
+  'cancelled',
+] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+/** The steps a seller can take from each status. */
+export const ORDER_MOVES: Record<OrderStatus, readonly OrderStatus[]> = {
+  new: ['confirmed', 'cancelled'],
+  confirmed: ['packed', 'cancelled'],
+  packed: ['shipped', 'cancelled'],
+  shipped: ['delivered', 'returned'],
+  delivered: ['returned'],
+  returned: [],
+  cancelled: [],
+};
+
+export function canMoveOrder(from: OrderStatus, to: OrderStatus): boolean {
+  return ORDER_MOVES[from].includes(to);
+}
+
+// Products
+
+const price = z
+  .number()
+  .int()
+  .min(100, 'Enter a price of at least ৳1.')
+  .max(MAX_PRICE, 'The highest price is ৳5,00,000.');
+const stock = z
+  .number()
+  .int()
+  .min(0, "Stock can't be below 0.")
+  .max(1_000_000, 'Stock is too large.')
+  .nullable();
+
+const variantSchema = z.object({
+  /** Set for a variant that already exists; left out for a new one. */
+  id: z.string().optional(),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Name each option, like "Red, L".')
+    .max(60, 'Option name is too long.'),
+  price: price.nullable().default(null),
+  /** Left out = keep the current stock, so an edit can't undo sales made meanwhile. */
+  stock: stock.optional(),
+});
+
+const productFields = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Product name is too short.')
+    .max(120, 'Product name is too long.'),
+  description: z.string().trim().max(5000, 'Description is too long.'),
+  price,
+  comparePrice: price.nullable(),
+  stock,
+  status: z.enum(PRODUCT_STATUSES),
+  imageIds: z.array(z.string()).max(MAX_IMAGES, `Add up to ${MAX_IMAGES} photos.`),
+  variants: z
+    .array(variantSchema)
+    .max(MAX_VARIANTS, `Add up to ${MAX_VARIANTS} options.`)
+    .refine(
+      (v) => new Set(v.map((x) => x.name.toLowerCase())).size === v.length,
+      'Two options have the same name.',
+    ),
+});
+
+export const createProductSchema = productFields.extend({
+  description: productFields.shape.description.default(''),
+  comparePrice: productFields.shape.comparePrice.default(null),
+  stock: productFields.shape.stock.default(null),
+  status: productFields.shape.status.default('draft'),
+  imageIds: productFields.shape.imageIds.default([]),
+  variants: productFields.shape.variants.default([]),
+});
+/** Every field is optional; only the ones sent change. */
+export const updateProductSchema = productFields.partial();
+
+export type CreateProductInput = z.infer<typeof createProductSchema>;
+export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+
+// Delivery and shop settings
+
+export type DeliveryRules = {
+  deliveryInside: number;
+  deliveryOutside: number;
+  freeDeliveryMin: number | null;
+};
+
+export function deliveryCharge(rules: DeliveryRules, district: string, subtotal: number): number {
+  if (rules.freeDeliveryMin != null && subtotal >= rules.freeDeliveryMin) return 0;
+  return district === INSIDE_DHAKA ? rules.deliveryInside : rules.deliveryOutside;
+}
+
+const charge = z.number().int().min(0).max(100_000, 'The highest delivery charge is ৳1,000.');
+
+export const shopSettingsSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Shop name is too short.').max(60, 'Shop name is too long.'),
+    language: z.enum(LANGUAGES),
+    contactPhone: phoneSchema.nullable(),
+    deliveryInside: charge,
+    deliveryOutside: charge,
+    freeDeliveryMin: z.number().int().min(100).max(MAX_PRICE).nullable(),
+  })
+  .partial();
+export type ShopSettingsInput = z.infer<typeof shopSettingsSchema>;
+
+// Orders
+
+const orderFields = z.object({
+  name: z.string().trim().min(2, 'Enter your full name.').max(80, 'Name is too long.'),
+  phone: phoneSchema,
+  address: z
+    .string()
+    .trim()
+    .min(5, 'Enter the house, road or village.')
+    .max(300, 'Address is too long.'),
+  area: z.string().trim().min(2, 'Enter the area or thana.').max(80, 'Area is too long.'),
+  district: z.string().refine(isDistrict, 'Choose a district.'),
+  note: z.string().trim().max(500, 'Note is too long.').default(''),
+  items: z
+    .array(
+      z.object({
+        productId: z.string().min(1),
+        variantId: z.string().min(1).nullable().default(null),
+        quantity: z
+          .number()
+          .int()
+          .min(1)
+          .max(MAX_QUANTITY, `Order up to ${MAX_QUANTITY} of one item.`),
+      }),
+    )
+    .min(1, 'Add at least one product.')
+    .max(20, 'Order up to 20 different items.'),
+  /** Random per form. Sending the same key again returns the first order. */
+  idempotencyKey: z.string().min(16).max(64),
+});
+
+export const placeOrderSchema = orderFields;
+/** Orders the seller types in from a call or Messenger. The charge can be agreed by hand. */
+export const manualOrderSchema = orderFields.extend({ deliveryCharge: charge.optional() });
+
+export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
+export type ManualOrderInput = z.infer<typeof manualOrderSchema>;
+
+export const moveOrderSchema = z.object({
+  status: z.enum(ORDER_STATUSES),
+  note: z.string().trim().max(300).default(''),
+});
+export type MoveOrderInput = z.infer<typeof moveOrderSchema>;
+
+export const listOrdersSchema = z.object({
+  status: z.enum(ORDER_STATUSES).optional(),
+  search: z.string().trim().max(80).default(''),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+});
+export type ListOrdersInput = z.infer<typeof listOrdersSchema>;

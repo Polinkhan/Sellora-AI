@@ -1,0 +1,127 @@
+'use client';
+
+import { ORDER_MOVES, districtName, formatTaka, type OrderStatus } from '@sellora/shared';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { useState } from 'react';
+import { Button, Card, ErrorNote, ORDER_LABELS, OrderBadge, PageHeader, dateTime } from '@/components/ui';
+import { api, errorMessage, type OrderDetail } from '@/lib/api';
+import { useShop, useShopData } from '@/lib/shop';
+
+const ACTIONS: Record<OrderStatus, string> = {
+  new: 'New',
+  confirmed: 'Confirm order',
+  packed: 'Mark packed',
+  shipped: 'Handed to courier',
+  delivered: 'Mark delivered',
+  returned: 'Mark returned',
+  cancelled: 'Cancel order',
+};
+
+export default function OrderPage() {
+  const { id } = useParams<{ id: string }>();
+  const { shop } = useShop();
+  const { data: order, setData, error: loadError } = useShopData<OrderDetail>(`/orders/${id}`);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  /** Cancel and return can't be undone, so they ask once more. */
+  const [asking, setAsking] = useState<OrderStatus | null>(null);
+
+  async function move(status: OrderStatus) {
+    setBusy(true);
+    setError('');
+    try {
+      setData(await api<OrderDetail>(`/shops/${shop.id}/orders/${id}/status`, { method: 'POST', body: JSON.stringify({ status }) }));
+      setAsking(null);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (loadError) return <ErrorNote>{loadError}</ErrorNote>;
+  if (!order) return <p className="text-slate">Loading order…</p>;
+  const { customer } = order;
+  const final = (s: OrderStatus) => s === 'cancelled' || s === 'returned';
+
+  return (
+    <>
+      <Link href="/orders" className="self-start text-sm font-semibold text-brand hover:underline">Back to orders</Link>
+      <PageHeader title={`Order #${order.number}`} note={`${dateTime(order.createdAt)}, ${order.source === 'manual' ? 'added by hand' : 'from your shop'}`}>
+        <OrderBadge status={order.status} />
+      </PageHeader>
+      <ErrorNote>{error}</ErrorNote>
+      {order.riskFlags.includes('duplicate') && (
+        <ErrorNote>This buyer ordered the same product in the 24 hours before this order. Call to check before you ship.</ErrorNote>
+      )}
+
+      {ORDER_MOVES[order.status].length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {asking ? (
+            <>
+              <p className="w-full text-sm text-slate">
+                {asking === 'cancelled' ? 'Cancel this order?' : 'Mark this order returned?'} Its items go back into stock, and this can&apos;t be undone.
+              </p>
+              <Button kind="danger" disabled={busy} onClick={() => move(asking)}>{ACTIONS[asking]}</Button>
+              <Button kind="secondary" disabled={busy} onClick={() => setAsking(null)}>Keep as is</Button>
+            </>
+          ) : (
+            ORDER_MOVES[order.status].map((s) => (
+              <Button key={s} kind={final(s) ? 'danger' : 'primary'} disabled={busy} onClick={() => (final(s) ? setAsking(s) : move(s))}>
+                {ACTIONS[s]}
+              </Button>
+            ))
+          )}
+        </div>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr] lg:items-start">
+        <Card title="Items">
+          <ul className="flex flex-col gap-3">
+            {order.items.map((i) => (
+              <li key={i.id} className="flex justify-between gap-4">
+                <span>
+                  <span className="block font-medium">{i.name}</span>
+                  <span className="block text-sm text-muted">{i.variantName && `${i.variantName}, `}{i.quantity} × {formatTaka(i.unitPrice)}</span>
+                </span>
+                <span className="font-medium tabular-nums">{formatTaka(i.unitPrice * i.quantity)}</span>
+              </li>
+            ))}
+          </ul>
+          <dl className="grid grid-cols-[1fr_auto] gap-y-1.5 border-t border-line pt-4 text-sm tabular-nums">
+            <dt className="text-slate">Subtotal</dt><dd className="text-right">{formatTaka(order.subtotal)}</dd>
+            <dt className="text-slate">Delivery</dt><dd className="text-right">{order.deliveryCharge ? formatTaka(order.deliveryCharge) : 'Free'}</dd>
+            <dt className="pt-1 text-base font-bold">Collect on delivery</dt><dd className="pt-1 text-right text-base font-bold">{formatTaka(order.total)}</dd>
+          </dl>
+        </Card>
+
+        <div className="flex flex-col gap-4">
+          <Card title="Buyer">
+            <div>
+              <p className="font-medium">{order.name}</p>
+              <a href={`tel:${order.phone}`} className="font-semibold text-brand hover:underline">{order.phone}</a>
+              <p className="mt-2 text-sm text-slate">{order.address}, {order.area}, {districtName(order.district)}</p>
+              {order.note && <p className="mt-3 rounded-xl bg-paper p-3 text-sm">{order.note}</p>}
+            </div>
+            <p className="border-t border-line pt-4 text-sm text-slate">
+              {customer.otherOrders === 0
+                ? 'First order from this buyer.'
+                : `${customer.otherOrders} other ${customer.otherOrders === 1 ? 'order' : 'orders'}: ${customer.delivered} delivered, ${customer.returned} returned, ${customer.cancelled} cancelled.`}
+            </p>
+          </Card>
+          <Card title="History">
+            <ol className="flex flex-col gap-2.5 text-sm">
+              {order.events.map((e) => (
+                <li key={e.id} className="flex justify-between gap-4">
+                  <span className="font-medium">{ORDER_LABELS[e.status]}</span>
+                  <span className="text-muted">{dateTime(e.createdAt)}</span>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
+}

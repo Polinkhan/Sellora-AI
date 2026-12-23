@@ -1,0 +1,240 @@
+'use client';
+
+import { MAX_IMAGES, MAX_UPLOAD_BYTES, paisaToTaka, takaToPaisa, toAsciiDigits, type ProductStatus } from '@sellora/shared';
+import { useRouter } from 'next/navigation';
+import { useState, type FormEvent } from 'react';
+import { ApiError, api, errorMessage, storefrontUrl, type Image, type Product } from '@/lib/api';
+import { useShop } from '@/lib/shop';
+import { Button, Card, ErrorNote, Field, PageHeader, TakaInput, buttonClass, inputClass } from './ui';
+
+type VariantRow = { key: string; id?: string; name: string; price: string; stock: string; savedStock?: string };
+
+const stockValue = (s: string) => (s.trim() === '' ? null : Number(toAsciiDigits(s.trim())));
+const stockString = (n: number | null) => (n === null ? '' : String(n));
+const validStock = (s: string) => /^\d*$/.test(toAsciiDigits(s.trim()));
+const toRows = (p?: Product): VariantRow[] =>
+  p?.variants.map((v) => ({ key: v.id, id: v.id, name: v.name, price: paisaToTaka(v.price), stock: stockString(v.stock), savedStock: stockString(v.stock) })) ?? [];
+
+export function ProductForm({ product, onSaved }: { product?: Product; onSaved?: (p: Product) => void }) {
+  const router = useRouter();
+  const { shop, canEdit } = useShop();
+  const [name, setName] = useState(product?.name ?? '');
+  const [description, setDescription] = useState(product?.description ?? '');
+  const [price, setPrice] = useState(paisaToTaka(product?.price));
+  const [comparePrice, setComparePrice] = useState(paisaToTaka(product?.comparePrice));
+  const [stock, setStock] = useState(stockString(product?.stock ?? null));
+  const [images, setImages] = useState<Image[]>(product?.images ?? []);
+  const [variants, setVariants] = useState<VariantRow[]>(toRows(product));
+  const [uploading, setUploading] = useState(0);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function upload(files: File[]) {
+    setError('');
+    const chosen = files.slice(0, MAX_IMAGES - images.length);
+    if (chosen.length < files.length) setError(`A product can have up to ${MAX_IMAGES} photos.`);
+    for (const file of chosen) {
+      if (file.size > MAX_UPLOAD_BYTES) {
+        setError(`${file.name} is larger than 10 MB.`);
+        continue;
+      }
+      setUploading((n) => n + 1);
+      try {
+        const body = new FormData();
+        body.append('file', file);
+        const image = await api<Image>(`/shops/${shop.id}/media`, { method: 'POST', body });
+        setImages((list) => [...list, image]);
+      } catch (e) {
+        setError(errorMessage(e));
+      } finally {
+        setUploading((n) => n - 1);
+      }
+    }
+  }
+
+  function setVariant(key: string, change: Partial<VariantRow>) {
+    setVariants((rows) => rows.map((r) => (r.key === key ? { ...r, ...change } : r)));
+  }
+
+  async function save(status: ProductStatus) {
+    const found: Record<string, string> = {};
+    const paisa = takaToPaisa(price);
+    const compare = comparePrice.trim() ? takaToPaisa(comparePrice) : null;
+    if (name.trim().length < 2) found.name = 'Enter a product name.';
+    if (!paisa) found.price = 'Enter the price in taka, like 1250.';
+    if (comparePrice.trim() && !compare) found.comparePrice = 'Enter an amount in taka, or leave it empty.';
+    if (!variants.length && !validStock(stock)) found.stock = 'Enter a whole number, or leave it empty.';
+    for (const v of variants) {
+      if (!v.name.trim()) found.variants = 'Name each option, like "Red, L".';
+      else if ((v.price.trim() && !takaToPaisa(v.price)) || !validStock(v.stock)) found.variants = `Check the price and stock of ${v.name}.`;
+    }
+    setErrors(found);
+    setNotice('');
+    setError('');
+    if (Object.keys(found).length) return;
+
+    setBusy(true);
+    try {
+      const body = {
+        name,
+        description,
+        price: paisa,
+        comparePrice: compare,
+        status,
+        imageIds: images.map((i) => i.id),
+        // Unchanged stock is left out, so saving can't undo a sale made while this page was open.
+        ...(!variants.length && (!product || stock !== stockString(product.stock)) ? { stock: stockValue(stock) } : {}),
+        variants: variants.map((v) => ({
+          id: v.id,
+          name: v.name,
+          price: v.price.trim() ? takaToPaisa(v.price) : null,
+          ...(v.stock !== v.savedStock ? { stock: stockValue(v.stock) } : {}),
+        })),
+      };
+      const saved = await api<Product>(`/shops/${shop.id}/products${product ? `/${product.id}` : ''}`, {
+        method: product ? 'PATCH' : 'POST',
+        body: JSON.stringify(body),
+      });
+      if (!product) return router.replace(`/products/${saved.id}`);
+      setStock(stockString(saved.stock));
+      setVariants(toRows(saved));
+      setNotice(status === 'archived' ? 'Archived. Buyers can no longer see it.' : 'Saved.');
+      onSaved?.(saved);
+    } catch (e) {
+      if (e instanceof ApiError && e.fields.length) {
+        setErrors(Object.fromEntries(e.fields.map((f) => [f.field.split('.')[0], f.message])));
+      } else setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void save(product && product.status !== 'archived' ? product.status : 'active');
+  };
+
+  const link = product && `${storefrontUrl(shop.subdomain)}/p/${product.slug}`;
+  const waiting = busy || uploading > 0;
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-6">
+      <PageHeader
+        title={product ? product.name : 'Add product'}
+        note={product && { active: 'Live in your shop', draft: 'Hidden from buyers', archived: 'Archived' }[product.status]}
+      >
+        {product?.status === 'active' && (
+          <a href={link} target="_blank" rel="noreferrer" className={buttonClass('secondary')}>View in shop</a>
+        )}
+      </PageHeader>
+      <ErrorNote>{error}</ErrorNote>
+      {Object.keys(errors).length > 0 && !error && <ErrorNote>Check the highlighted fields.</ErrorNote>}
+      {notice && <p role="status" className="rounded-xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand">{notice}</p>}
+
+      <fieldset disabled={!canEdit} className="contents">
+        <Card title="Photos">
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+            {images.map((image, i) => (
+              <div key={image.id} className="relative aspect-square overflow-hidden rounded-xl bg-paper">
+                {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
+                <img src={image.thumbUrl} alt={`Photo ${i + 1}`} className="size-full object-cover" />
+                <button
+                  type="button"
+                  aria-label={`Remove photo ${i + 1}`}
+                  onClick={() => setImages(images.filter((x) => x.id !== image.id))}
+                  className="absolute right-1.5 top-1.5 flex size-8 items-center justify-center rounded-full bg-white text-lg leading-none text-ink hover:text-danger"
+                >
+                  ×
+                </button>
+                {i === 0 ? (
+                  <span className="absolute bottom-1.5 left-1.5 rounded-full bg-white px-2 py-0.5 text-xs font-semibold">Main</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setImages([image, ...images.filter((x) => x.id !== image.id)])}
+                    className="absolute bottom-1.5 left-1.5 rounded-full bg-white px-2 py-0.5 text-xs font-semibold hover:text-brand"
+                  >
+                    Make main
+                  </button>
+                )}
+              </div>
+            ))}
+            {images.length < MAX_IMAGES && (
+              <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-muted text-center text-sm font-semibold text-slate focus-within:border-brand hover:border-brand hover:text-brand">
+                {uploading ? 'Uploading…' : 'Add photos'}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  className="sr-only"
+                  disabled={uploading > 0}
+                  onChange={(e) => {
+                    const files = [...(e.target.files ?? [])];
+                    e.target.value = '';
+                    void upload(files);
+                  }}
+                />
+              </label>
+            )}
+          </div>
+          <p className="text-sm text-muted">Up to {MAX_IMAGES} photos. The main photo shows in your shop and in shared links.</p>
+        </Card>
+
+        <Card title="Details">
+          <Field label="Product name" error={errors.name}>
+            <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label="Description" hint="Material, size, what's in the box. Buyers see this below the price." error={errors.description}>
+            <textarea rows={5} className={`${inputClass} h-auto py-3`} value={description} onChange={(e) => setDescription(e.target.value)} />
+          </Field>
+        </Card>
+
+        <Card title="Price and stock">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Price" error={errors.price}>
+              <TakaInput value={price} onChange={(e) => setPrice(e.target.value)} />
+            </Field>
+            <Field label="Old price" hint="Optional. Shown crossed out." error={errors.comparePrice}>
+              <TakaInput value={comparePrice} onChange={(e) => setComparePrice(e.target.value)} />
+            </Field>
+            {!variants.length && (
+              <Field label="Stock" hint="Leave empty if you don't count it." error={errors.stock}>
+                <input inputMode="numeric" className={inputClass} value={stock} onChange={(e) => setStock(e.target.value)} />
+              </Field>
+            )}
+          </div>
+        </Card>
+
+        <Card title="Options">
+          <p className="text-sm text-slate">For sizes or colours. Buyers pick one when they order. Leave the price empty to use the main price.</p>
+          {errors.variants && <p className="text-sm font-medium text-danger">{errors.variants}</p>}
+          {variants.map((v) => (
+            <div key={v.key} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]">
+              <input aria-label="Option name" placeholder="Red, L" className={`${inputClass} col-span-3 sm:col-span-1`} value={v.name} onChange={(e) => setVariant(v.key, { name: e.target.value })} />
+              <TakaInput aria-label="Option price" placeholder={price || 'Price'} value={v.price} onChange={(e) => setVariant(v.key, { price: e.target.value })} />
+              <input aria-label="Option stock" placeholder="Stock" inputMode="numeric" className={inputClass} value={v.stock} onChange={(e) => setVariant(v.key, { stock: e.target.value })} />
+              <button type="button" aria-label={`Remove ${v.name || 'option'}`} onClick={() => setVariants(variants.filter((x) => x.key !== v.key))} className="flex size-11 items-center justify-center rounded-xl text-xl text-muted hover:text-danger">×</button>
+            </div>
+          ))}
+          <Button kind="secondary" className="self-start" onClick={() => setVariants([...variants, { key: crypto.randomUUID(), name: '', price: '', stock: '' }])}>
+            Add option
+          </Button>
+        </Card>
+      </fieldset>
+
+      {canEdit && (
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={waiting}>
+            {busy ? 'Saving…' : !product ? 'Add to shop' : product.status === 'archived' ? 'Bring back to shop' : 'Save changes'}
+          </Button>
+          {!product && <Button kind="secondary" disabled={waiting} onClick={() => save('draft')}>Save hidden</Button>}
+          {product?.status === 'draft' && <Button kind="secondary" disabled={waiting} onClick={() => save('active')}>Show in shop</Button>}
+          {product?.status === 'active' && <Button kind="secondary" disabled={waiting} onClick={() => save('draft')}>Hide from shop</Button>}
+          {product && product.status !== 'archived' && <Button kind="danger" disabled={waiting} onClick={() => save('archived')}>Archive</Button>}
+        </div>
+      )}
+    </form>
+  );
+}

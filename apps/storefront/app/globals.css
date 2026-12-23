@@ -1,2 +1,18 @@
 @import 'tailwindcss';
 @import '@sellora/ui/theme.css';
+
+/* Figtree has no Bangla letters, so those fall through to Noto Sans Bengali. */
+body {
+  font-family: var(--font-figtree), var(--font-bengali), system-ui, sans-serif;
+  color: var(--color-ink);
+  background: #fff;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

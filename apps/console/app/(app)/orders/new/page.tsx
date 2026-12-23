@@ -1,0 +1,118 @@
+'use client';
+
+import { DISTRICTS, MAX_QUANTITY, deliveryCharge, formatTaka, takaToPaisa } from '@sellora/shared';
+import { useRouter } from 'next/navigation';
+import { useRef, useState, type FormEvent } from 'react';
+import { Button, Card, Empty, ErrorNote, Field, PageHeader, TakaInput, inputClass } from '@/components/ui';
+import { ApiError, api, errorMessage, type OrderDetail, type Product, type ShopSettings } from '@/lib/api';
+import { useShop, useShopData } from '@/lib/shop';
+
+type Line = { key: string; productId: string; variantId: string; quantity: number };
+const emptyLine = (): Line => ({ key: crypto.randomUUID(), productId: '', variantId: '', quantity: 1 });
+
+export default function NewOrderPage() {
+  const router = useRouter();
+  const { shop } = useShop();
+  const products = useShopData<Product[]>('/products?status=active');
+  const settings = useShopData<ShopSettings>('/settings');
+  const [lines, setLines] = useState<Line[]>(() => [emptyLine()]);
+  const [form, setForm] = useState({ name: '', phone: '', address: '', area: '', district: 'dhaka-city', note: '' });
+  const [charge, setCharge] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const attempt = useRef({ content: '', key: '' });
+
+  if (!products.data || !settings.data) {
+    const failed = products.error || settings.error;
+    return failed ? <ErrorNote>{failed}</ErrorNote> : <p className="text-slate">Loading…</p>;
+  }
+  const catalog = products.data;
+  if (!catalog.length) return <Empty title="Add a product first" text="Orders are made from the products live in your shop." />;
+
+  const find = (l: Line) => catalog.find((p) => p.id === l.productId);
+  const unit = (l: Line) => find(l)?.variants.find((v) => v.id === l.variantId)?.price ?? find(l)?.price ?? 0;
+  const subtotal = lines.reduce((n, l) => n + unit(l) * l.quantity, 0);
+  const usual = deliveryCharge(settings.data, form.district, subtotal);
+  const agreed = charge.trim() ? takaToPaisa(charge) : usual;
+  const setLine = (key: string, change: Partial<Line>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...change } : l)));
+  const text = (field: keyof typeof form) => ({
+    value: form[field],
+    onChange: (e: { target: { value: string } }) => setForm({ ...form, [field]: e.target.value }),
+  });
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setErrors({});
+    setError('');
+    if (lines.some((l) => !l.productId || (find(l)?.variants.length && !l.variantId))) return setError('Choose a product and option on every line.');
+    if (agreed === null) return setErrors({ deliveryCharge: 'Enter an amount in taka.' });
+    const content = {
+      ...form,
+      items: lines.map((l) => ({ productId: l.productId, variantId: l.variantId || null, quantity: l.quantity })),
+      ...(charge.trim() ? { deliveryCharge: agreed } : {}),
+    };
+    // The same order sent again keeps its key, so a retry can't create a second one.
+    const json = JSON.stringify(content);
+    if (attempt.current.content !== json) attempt.current = { content: json, key: crypto.randomUUID() };
+    setBusy(true);
+    try {
+      const order = await api<OrderDetail>(`/shops/${shop.id}/orders`, {
+        method: 'POST',
+        body: JSON.stringify({ ...content, idempotencyKey: attempt.current.key }),
+      });
+      router.replace(`/orders/${order.id}`);
+    } catch (err) {
+      if (err instanceof ApiError && err.fields.length) setErrors(Object.fromEntries(err.fields.map((f) => [f.field, f.message])));
+      else setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-6">
+      <PageHeader title="Add order" note="For orders you take by phone, Messenger or WhatsApp." />
+      <ErrorNote>{error}</ErrorNote>
+      <Card title="Items">
+        {lines.map((l) => (
+          <div key={l.key} className="grid grid-cols-[1fr_88px_auto] items-center gap-2 sm:grid-cols-[2fr_1.2fr_88px_auto]">
+            <select aria-label="Product" className={`${inputClass} col-span-3 sm:col-span-1`} value={l.productId} onChange={(e) => setLine(l.key, { productId: e.target.value, variantId: '' })}>
+              <option value="">Choose a product</option>
+              {catalog.map((p) => <option key={p.id} value={p.id}>{p.name}, {formatTaka(p.price)}</option>)}
+            </select>
+            <select aria-label="Option" className={inputClass} disabled={!find(l)?.variants.length} value={l.variantId} onChange={(e) => setLine(l.key, { variantId: e.target.value })}>
+              <option value="">{find(l)?.variants.length ? 'Choose an option' : 'No options'}</option>
+              {find(l)?.variants.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+            </select>
+            <input aria-label="Quantity" type="number" min={1} max={MAX_QUANTITY} className={inputClass} value={l.quantity || ''} onChange={(e) => setLine(l.key, { quantity: Number(e.target.value) })} required />
+            <button type="button" aria-label="Remove line" disabled={lines.length === 1} onClick={() => setLines(lines.filter((x) => x.key !== l.key))} className="flex size-11 items-center justify-center rounded-xl text-xl text-muted hover:text-danger disabled:opacity-30">×</button>
+          </div>
+        ))}
+        <Button kind="secondary" className="self-start" onClick={() => setLines([...lines, emptyLine()])}>Add another item</Button>
+      </Card>
+      <Card title="Buyer">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Name" error={errors.name}><input className={inputClass} {...text('name')} required /></Field>
+          <Field label="Mobile number" error={errors.phone}><input type="tel" className={inputClass} placeholder="01XXXXXXXXX" {...text('phone')} required /></Field>
+          <Field label="District" error={errors.district}>
+            <select className={inputClass} {...text('district')}>
+              {DISTRICTS.map((d) => <option key={d.id} value={d.id}>{d.en}</option>)}
+            </select>
+          </Field>
+          <Field label="Area or thana" error={errors.area}><input className={inputClass} {...text('area')} required /></Field>
+        </div>
+        <Field label="Address" error={errors.address}><input className={inputClass} {...text('address')} required /></Field>
+        <Field label="Note" error={errors.note}><input className={inputClass} {...text('note')} /></Field>
+      </Card>
+      <Card title="Total">
+        <div className="sm:max-w-60">
+          <Field label="Delivery charge" hint={`Usual charge: ${usual ? formatTaka(usual) : 'free'}`} error={errors.deliveryCharge}>
+            <TakaInput value={charge} placeholder={String(usual / 100)} onChange={(e) => setCharge(e.target.value)} />
+          </Field>
+        </div>
+        <p className="text-lg font-bold tabular-nums">Collect on delivery: {formatTaka(subtotal + (agreed ?? 0))}</p>
+      </Card>
+      <Button type="submit" disabled={busy} className="self-start">{busy ? 'Saving…' : 'Create order'}</Button>
+    </form>
+  );
+}

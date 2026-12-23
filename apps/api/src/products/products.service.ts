@@ -1,0 +1,216 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Media, Prisma, Product, ProductVariant, User } from '@sellora/db';
+import {
+  MAX_QUANTITY,
+  suggestSubdomain,
+  type CreateProductInput,
+  type ProductStatus,
+  type UpdateProductInput,
+} from '@sellora/shared';
+import { randomBytes } from 'node:crypto';
+import { lockShop } from '../common/lock';
+import { imageView } from '../media/media.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+const include = {
+  variants: { orderBy: { position: 'asc' } },
+  images: { orderBy: { position: 'asc' } },
+} satisfies Prisma.ProductInclude;
+
+type FullProduct = Product & { variants: ProductVariant[]; images: Media[] };
+
+@Injectable()
+export class ProductsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async list(shopId: string, status?: ProductStatus) {
+    const products = await this.prisma.product.findMany({
+      where: { shopId, status: status ?? { not: 'archived' } },
+      include,
+      orderBy: { createdAt: 'desc' },
+      take: 500,
+    });
+    return products.map(sellerView);
+  }
+
+  async get(shopId: string, id: string) {
+    const product = await this.prisma.product.findFirst({ where: { id, shopId }, include });
+    if (!product) throw productNotFound();
+    return sellerView(product);
+  }
+
+  async create(shopId: string, user: User, input: CreateProductInput) {
+    const { imageIds, variants, ...fields } = input;
+    checkComparePrice(fields.price, fields.comparePrice);
+    return this.prisma.$transaction(async (tx) => {
+      await lockShop(tx, shopId);
+      const product = await tx.product.create({
+        data: {
+          ...fields,
+          shopId,
+          slug: await freeSlug(tx, shopId, fields.name),
+          variants: {
+            create: variants.map((v, position) => ({
+              shopId,
+              name: v.name,
+              price: v.price,
+              stock: v.stock ?? null,
+              position,
+            })),
+          },
+        },
+      });
+      await setImages(tx, shopId, product.id, imageIds);
+      await tx.auditLog.create({
+        data: { shopId, actorId: user.id, action: 'product.created', entity: 'product', entityId: product.id },
+      });
+      return sellerView(await tx.product.findUniqueOrThrow({ where: { id: product.id }, include }));
+    });
+  }
+
+  async update(shopId: string, user: User, id: string, input: UpdateProductInput) {
+    const { imageIds, variants, ...fields } = input;
+    return this.prisma.$transaction(async (tx) => {
+      // Orders take the same lock, so stock can't change halfway through this edit.
+      await lockShop(tx, shopId);
+      const current = await tx.product.findFirst({ where: { id, shopId }, include: { variants: true } });
+      if (!current) throw productNotFound();
+      checkComparePrice(
+        fields.price ?? current.price,
+        fields.comparePrice === undefined ? current.comparePrice : fields.comparePrice,
+      );
+      await tx.product.update({ where: { id }, data: fields });
+
+      if (variants) {
+        const known = new Set(current.variants.map((v) => v.id));
+        if (variants.some((v) => v.id && !known.has(v.id))) {
+          throw new BadRequestException({
+            error: 'unknown_variant',
+            message: 'These options changed somewhere else. Reload the page and try again.',
+          });
+        }
+        const keep = variants.flatMap((v) => (v.id ? [v.id] : []));
+        await tx.productVariant.deleteMany({ where: { productId: id, id: { notIn: keep } } });
+        for (const [position, v] of variants.entries()) {
+          const data = { name: v.name, price: v.price, stock: v.stock, position };
+          if (v.id) await tx.productVariant.update({ where: { id: v.id }, data });
+          else await tx.productVariant.create({ data: { ...data, shopId, productId: id } });
+        }
+      }
+      if (imageIds) await setImages(tx, shopId, id, imageIds);
+      if (fields.status && fields.status !== current.status) {
+        await tx.auditLog.create({
+          data: {
+            shopId,
+            actorId: user.id,
+            action: 'product.status_changed',
+            entity: 'product',
+            entityId: id,
+            data: { from: current.status, to: fields.status },
+          },
+        });
+      }
+      return sellerView(await tx.product.findUniqueOrThrow({ where: { id }, include }));
+    });
+  }
+
+  /** What buyers see. Only active products of active shops. */
+  async publicList(subdomain: string) {
+    const products = await this.prisma.product.findMany({
+      where: { status: 'active', shop: { subdomain: subdomain.toLowerCase(), status: 'active' } },
+      include,
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+    return products.map(buyerView);
+  }
+
+  async publicGet(subdomain: string, slug: string) {
+    const product = await this.prisma.product.findFirst({
+      where: { slug, status: 'active', shop: { subdomain: subdomain.toLowerCase(), status: 'active' } },
+      include,
+    });
+    if (!product) throw productNotFound();
+    return buyerView(product);
+  }
+}
+
+function sellerView(p: FullProduct) {
+  return {
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    description: p.description,
+    price: p.price,
+    comparePrice: p.comparePrice,
+    stock: p.stock,
+    status: p.status,
+    images: p.images.map(imageView),
+    variants: p.variants.map((v) => ({ id: v.id, name: v.name, price: v.price, stock: v.stock })),
+    createdAt: p.createdAt,
+  };
+}
+
+/** Exact stock stays private: buyers only learn how many they can order. */
+function buyerView(p: FullProduct) {
+  const orderable = (stock: number | null) => Math.min(stock ?? MAX_QUANTITY, MAX_QUANTITY);
+  const variants = p.variants.map((v) => ({
+    id: v.id,
+    name: v.name,
+    price: v.price ?? p.price,
+    maxQuantity: orderable(v.stock),
+  }));
+  return {
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    description: p.description,
+    price: p.price,
+    comparePrice: p.comparePrice,
+    images: p.images.map(imageView),
+    variants,
+    maxQuantity: variants.length ? Math.max(...variants.map((v) => v.maxQuantity)) : orderable(p.stock),
+  };
+}
+
+function productNotFound() {
+  return new NotFoundException({ error: 'product_not_found', message: 'Product not found.' });
+}
+
+function checkComparePrice(price: number, comparePrice: number | null) {
+  if (comparePrice != null && comparePrice <= price) {
+    throw new BadRequestException({
+      error: 'invalid_input',
+      fields: [{ field: 'comparePrice', message: 'The old price must be higher than the selling price.' }],
+    });
+  }
+}
+
+/** "Red Saree" → "red-saree", then "red-saree-2". Names with no Latin letters get a short random slug. */
+async function freeSlug(tx: Prisma.TransactionClient, shopId: string, name: string): Promise<string> {
+  const base = suggestSubdomain(name) || `item-${randomBytes(3).toString('hex')}`;
+  const taken = new Set(
+    (await tx.product.findMany({ where: { shopId, slug: { startsWith: base } }, select: { slug: true } })).map(
+      (p) => p.slug,
+    ),
+  );
+  if (!taken.has(base)) return base;
+  let n = 2;
+  while (taken.has(`${base}-${n}`)) n++;
+  return `${base}-${n}`;
+}
+
+/** Makes the product's photos exactly these, in this order. Only the shop's own free photos can be used. */
+async function setImages(tx: Prisma.TransactionClient, shopId: string, productId: string, imageIds: string[]) {
+  const ids = [...new Set(imageIds)];
+  const usable = await tx.media.count({
+    where: { id: { in: ids }, shopId, OR: [{ productId: null }, { productId }] },
+  });
+  if (usable !== ids.length) {
+    throw new BadRequestException({ error: 'unknown_image', message: 'A photo is missing. Upload it again.' });
+  }
+  await tx.media.updateMany({ where: { productId, id: { notIn: ids } }, data: { productId: null } });
+  for (const [position, id] of ids.entries()) {
+    await tx.media.update({ where: { id }, data: { productId, position } });
+  }
+}

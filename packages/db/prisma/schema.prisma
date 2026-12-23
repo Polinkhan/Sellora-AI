@@ -1,4 +1,5 @@
-// Sellora AI database. Phase 0 covers accounts, sessions, shops and trial subscriptions.
+// Sellora AI database: accounts, shops and trials (Phase 0), catalog and orders (Phase 1).
+// Money is stored as integer paisa. Times are UTC.
 // Every table a shop owns carries shopId. See docs/MASTERPLAN.md, Core data model.
 
 generator client {
@@ -95,12 +96,25 @@ model Shop {
   category        String
   defaultLanguage Language       @default(en)
   status          ShopStatus     @default(active)
+  /// Shown on the storefront so buyers can call or message the seller.
+  contactPhone    String?
+  /// Delivery charges in paisa. "Inside Dhaka" means Dhaka city, not the whole district.
+  deliveryInside  Int            @default(6000)
+  deliveryOutside Int            @default(12000)
+  /// Orders with a subtotal at or above this ship free. Null = never free.
+  freeDeliveryMin Int?
+  /// Last order number given out. Order numbers count up per shop.
+  lastOrderNumber Int            @default(1000)
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
   members         ShopMember[]
   subscription    Subscription?
   credits         CreditLedger[]
   auditLogs       AuditLog[]
+  products        Product[]
+  media           Media[]
+  customers       Customer[]
+  orders          Order[]
 
   @@map("shops")
 }
@@ -159,4 +173,172 @@ model AuditLog {
 
   @@index([shopId, createdAt])
   @@map("audit_log")
+}
+
+enum ProductStatus {
+  draft
+  active
+  archived
+}
+
+model Product {
+  id           String           @id @default(cuid())
+  shopId       String
+  /// Part of the public link, so it never changes after creation.
+  slug         String
+  name         String
+  description  String           @default("")
+  price        Int
+  comparePrice Int?
+  /// Null = stock is not tracked. Ignored when the product has variants.
+  stock        Int?
+  status       ProductStatus    @default(draft)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  shop         Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  variants     ProductVariant[]
+  images       Media[]
+  orderItems   OrderItem[]
+
+  @@unique([shopId, slug])
+  @@index([shopId, status, createdAt])
+  @@map("products")
+}
+
+model ProductVariant {
+  id         String      @id @default(cuid())
+  shopId     String
+  productId  String
+  /// What the buyer picks, e.g. "Red, L".
+  name       String
+  /// Null = same price as the product.
+  price      Int?
+  stock      Int?
+  position   Int         @default(0)
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+
+  @@index([productId, position])
+  @@map("product_variants")
+}
+
+/// An uploaded image. It belongs to the shop, and to a product once that product is saved.
+model Media {
+  id        String   @id @default(cuid())
+  shopId    String
+  productId String?
+  /// Storage path without the size suffix, e.g. "<shopId>/<random>".
+  key       String   @unique
+  width     Int
+  height    Int
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([shopId, createdAt])
+  @@index([productId, position])
+  @@map("media")
+}
+
+/// A buyer, per shop. Shops never see each other's customers.
+model Customer {
+  id        String   @id @default(cuid())
+  shopId    String
+  phone     String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  orders    Order[]
+
+  @@unique([shopId, phone])
+  @@map("customers")
+}
+
+enum OrderStatus {
+  new
+  confirmed
+  packed
+  shipped
+  delivered
+  returned
+  cancelled
+}
+
+enum OrderSource {
+  storefront
+  manual
+}
+
+model Order {
+  id             String       @id @default(cuid())
+  shopId         String
+  number         Int
+  customerId     String
+  status         OrderStatus  @default(new)
+  source         OrderSource
+  /// Name, phone and address as given for this order.
+  name           String
+  phone          String
+  address        String
+  area           String
+  /// Id from DISTRICTS in @sellora/shared.
+  district       String
+  note           String       @default("")
+  subtotal       Int
+  deliveryCharge Int
+  total          Int
+  /// Reasons to double-check the order, e.g. "duplicate".
+  riskFlags      String[]     @default([])
+  /// Random key from the order form, so a double tap or retry creates one order.
+  idempotencyKey String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  shop           Shop         @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  customer       Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  items          OrderItem[]
+  events         OrderEvent[]
+
+  @@unique([shopId, number])
+  @@unique([shopId, idempotencyKey])
+  @@index([shopId, status, createdAt])
+  @@index([shopId, createdAt])
+  @@index([customerId])
+  @@map("orders")
+}
+
+/// Product name and price are copied, so later edits never change past orders.
+model OrderItem {
+  id          String          @id @default(cuid())
+  shopId      String
+  orderId     String
+  productId   String?
+  variantId   String?
+  name        String
+  variantName String?
+  unitPrice   Int
+  quantity    Int
+  order       Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product     Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variant     ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+/// Status history. actorId is null when the buyer or the system did it.
+model OrderEvent {
+  id        String      @id @default(cuid())
+  shopId    String
+  orderId   String
+  status    OrderStatus
+  note      String      @default("")
+  actorId   String?
+  createdAt DateTime    @default(now())
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@map("order_events")
 }

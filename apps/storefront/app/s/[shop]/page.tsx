@@ -1,38 +1,71 @@
+import { formatTaka } from '@sellora/shared';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-
-type PublicShop = { name: string; subdomain: string; category: string; language: string };
-
-const API = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';
-
-async function getShop(subdomain: string): Promise<PublicShop | null> {
-  const res = await fetch(`${API}/v1/public/shops/${encodeURIComponent(subdomain)}`, { cache: 'no-store' });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`Shop lookup failed with ${res.status}`);
-  return res.json();
-}
+import { ProductView } from '@/components/product-view';
+import { ShopFrame } from '@/components/shop-frame';
+import { getProducts, getShop } from '@/lib/api';
+import { textFor } from '@/lib/text';
 
 type Props = { params: Promise<{ shop: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const shop = await getShop((await params).shop);
+  const { shop: subdomain } = await params;
+  const [shop, products] = await Promise.all([getShop(subdomain), getProducts(subdomain)]);
   if (!shop) return { title: 'Shop not found' };
-  return { title: shop.name, openGraph: { title: shop.name, description: `Shop ${shop.name} online, cash on delivery.` } };
+  const image = products.find((p) => p.images[0])?.images[0];
+  const description = `${shop.name}, ${textFor(shop.language).cod}`;
+  return { title: shop.name, description, openGraph: { title: shop.name, description, images: image && [image.url] } };
 }
 
-/** Phase 0 storefront: proves the subdomain is live. Product pages arrive in Phase 1. */
+/** A shop with one product opens straight on that product. */
 export default async function ShopPage({ params }: Props) {
-  const shop = await getShop((await params).shop);
+  const { shop: subdomain } = await params;
+  const [shop, products] = await Promise.all([getShop(subdomain), getProducts(subdomain)]);
   if (!shop) notFound();
+  const t = textFor(shop.language);
+
+  if (!products.length) {
+    return (
+      <ShopFrame shop={shop}>
+        <div className="flex flex-col items-center py-24 text-center">
+          <h1 className="text-4xl font-bold tracking-tight">{t.openingSoon}</h1>
+          <p className="mt-4 max-w-md text-lg text-slate">{t.openingText}</p>
+        </div>
+      </ShopFrame>
+    );
+  }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-paper px-6 text-center">
-      <p className="text-sm font-semibold text-brand">Opening soon</p>
-      <h1 className="mt-2 text-5xl font-bold tracking-tight text-ink">{shop.name}</h1>
-      <p className="mt-4 max-w-md text-lg text-slate">
-        Our online shop is getting ready. Products and ordering with cash on delivery are coming here.
-      </p>
-      <p className="mt-10 text-xs text-muted">Made with Sellora AI</p>
-    </main>
+    <ShopFrame shop={shop}>
+      {products.length === 1 ? (
+        <ProductView shop={shop} product={products[0]!} />
+      ) : (
+        <>
+          <h1 className="text-2xl font-bold tracking-tight">{t.allProducts}</h1>
+          <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
+            {products.map((p) => (
+              <li key={p.id}>
+                <a href={`/p/${p.slug}`} className="group block">
+                  <span className="flex aspect-square items-center justify-center overflow-hidden rounded-2xl bg-paper text-5xl font-bold text-line">
+                    {p.images[0] ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- already resized by the API
+                      <img src={p.images[0].thumbUrl} alt="" loading="lazy" className="size-full object-cover" />
+                    ) : (
+                      p.name[0]
+                    )}
+                  </span>
+                  <span className="mt-3 line-clamp-2 block font-semibold group-hover:underline">{p.name}</span>
+                  <span className="mt-1 flex flex-wrap gap-x-2 tabular-nums">
+                    <span className="font-bold text-brand">{formatTaka(p.price, shop.language)}</span>
+                    {p.comparePrice && <s className="text-muted">{formatTaka(p.comparePrice, shop.language)}</s>}
+                    {p.maxQuantity < 1 && <span className="text-sm font-medium text-danger">{t.soldOut}</span>}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </ShopFrame>
   );
 }

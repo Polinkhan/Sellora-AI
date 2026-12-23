@@ -3,7 +3,10 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
 import { HealthController } from './health/health.controller';
+import { MediaModule } from './media/media.module';
+import { OrdersModule } from './orders/orders.module';
 import { PrismaModule } from './prisma/prisma.service';
+import { ProductsModule } from './products/products.module';
 import { ShopsModule } from './shops/shops.module';
 import { SmsModule } from './sms/sms';
 
@@ -14,6 +17,9 @@ import { SmsModule } from './sms/sms';
     SmsModule,
     AuthModule,
     ShopsModule,
+    MediaModule,
+    ProductsModule,
+    OrdersModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

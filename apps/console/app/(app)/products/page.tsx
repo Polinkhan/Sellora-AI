@@ -1,0 +1,63 @@
+'use client';
+
+import { formatTaka, type ProductStatus } from '@sellora/shared';
+import Link from 'next/link';
+import { useState } from 'react';
+import { Badge, Empty, ErrorNote, PageHeader, buttonClass } from '@/components/ui';
+import type { Product } from '@/lib/api';
+import { useShop, useShopData } from '@/lib/shop';
+
+const LABELS: Record<ProductStatus, string> = { active: 'Live', draft: 'Hidden', archived: 'Archived' };
+
+export default function ProductsPage() {
+  const { canEdit } = useShop();
+  const [archived, setArchived] = useState(false);
+  const { data, error } = useShopData<Product[]>(archived ? '/products?status=archived' : '/products');
+
+  return (
+    <>
+      <PageHeader title="Products">
+        {canEdit && <Link href="/products/new" className={buttonClass()}>Add product</Link>}
+      </PageHeader>
+      <ErrorNote>{error}</ErrorNote>
+      {!data && !error && <p className="text-slate">Loading products…</p>}
+      {data?.length === 0 &&
+        (archived ? (
+          <Empty title="Nothing archived" text="Products you archive appear here. You can bring them back at any time." />
+        ) : (
+          <Empty title="Add your first product" text="A photo, a name and a price are enough to start taking orders." />
+        ))}
+      {!!data?.length && (
+        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+          {data.map((p) => (
+            <li key={p.id}>
+              <Link href={`/products/${p.id}`} className="flex items-center gap-4 p-3 hover:bg-paper">
+                <span className="size-14 shrink-0 overflow-hidden rounded-xl bg-paper">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
+                  {p.images[0] && <img src={p.images[0].thumbUrl} alt="" className="size-full object-cover" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{p.name}</span>
+                  <span className="block text-sm text-muted">{stockText(p)}</span>
+                </span>
+                <span className="hidden sm:block"><Badge tone={p.status === 'active' ? 'brand' : 'neutral'}>{LABELS[p.status]}</Badge></span>
+                <span className="w-24 text-right font-semibold tabular-nums">{formatTaka(p.price)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button type="button" onClick={() => setArchived(!archived)} className="self-start text-sm font-semibold text-brand hover:underline">
+        {archived ? 'Back to products' : 'Show archived products'}
+      </button>
+    </>
+  );
+}
+
+function stockText(p: Product): string {
+  const stocks = p.variants.length ? p.variants.map((v) => v.stock) : [p.stock];
+  const options = p.variants.length ? `${p.variants.length} options, ` : '';
+  if (stocks.some((s) => s === null)) return `${options}stock not tracked`;
+  const total = stocks.reduce<number>((n, s) => n + (s ?? 0), 0);
+  return options + (total ? `${total} in stock` : 'out of stock');
+}

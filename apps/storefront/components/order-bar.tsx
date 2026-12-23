@@ -1,0 +1,24 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+/** Phone-only button that jumps to the order form, and gets out of the way once the form is on screen. */
+export function OrderBar({ label }: { label: string }) {
+  const [show, setShow] = useState(true);
+
+  useEffect(() => {
+    const form = document.getElementById('order');
+    if (!form) return;
+    // Counts as reached once the form is a quarter of the way up the screen.
+    const observer = new IntersectionObserver(([entry]) => setShow(!entry?.isIntersecting), { rootMargin: '0px 0px -25% 0px' });
+    observer.observe(form);
+    return () => observer.disconnect();
+  }, []);
+
+  if (!show) return null;
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+      <a href="#order" className="flex h-12 items-center justify-center rounded-xl bg-brand font-bold text-white">{label}</a>
+    </div>
+  );
+}

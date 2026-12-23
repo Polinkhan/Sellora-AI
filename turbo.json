@@ -26,6 +26,8 @@
         "OTP_SECRET",
         "SESSION_SECRET",
         "SMS_PROVIDER",
+        "MEDIA_DIR",
+        "MEDIA_PUBLIC_URL",
         "NEXT_PUBLIC_*",
         "STOREFRONT_ROOT_DOMAIN",
         "API_INTERNAL_URL"
