@@ -212,7 +212,7 @@ function Messages({ data, busy, onSave }: { data: Channels; busy: boolean; onSav
         {data.ordersLastMonth > 0
           ? t('With your {n} orders in the last 30 days, Meta would charge you about ${cost} a month.', { n: data.ordersLastMonth, cost: cost(settings).toFixed(2) })
           : t('Meta charges about ${rate} for each of these messages.', { rate: WHATSAPP_RATES.utility })}{' '}
-        {t('Your own replies are free up to {n} a month. Meta changes prices now and then, so check WhatsApp Manager for the exact amount.', { n: FREE_REPLIES.toLocaleString('en') })}
+        {t('Your own replies are free up to {n} a month. Meta changes prices now and then, so check WhatsApp Manager for the exact amount.', { n: FREE_REPLIES })}
       </p>
     </Card>
   );

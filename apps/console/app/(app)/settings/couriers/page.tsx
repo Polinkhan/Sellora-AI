@@ -36,7 +36,7 @@ export default function CouriersPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="flex items-center gap-2 text-base font-bold">
-                  {COURIER_NAMES[provider]}
+                  {t(COURIER_NAMES[provider])}
                   {account && !account.problem && <Badge tone="brand">{t('Connected')}</Badge>}
                   {account?.isDefault && data.accounts.length > 1 && <Badge>{t('Used first')}</Badge>}
                 </h2>

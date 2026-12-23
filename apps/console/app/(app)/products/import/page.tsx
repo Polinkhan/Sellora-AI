@@ -1,13 +1,13 @@
 'use client';
 
-import { IMPORT_COLUMNS, formatTaka, readProductSheet, toCsv } from '@sellora/shared';
+import { IMPORT_COLUMNS, readProductSheet, toCsv } from '@sellora/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { Button, Card, ErrorNote, PageHeader, inputClass } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { downloadText } from '@/lib/download';
-import { useT } from '@/lib/i18n';
+import { useT, formatTaka } from '@/lib/i18n';
 import { useShop } from '@/lib/shop';
 
 const EXAMPLE = [

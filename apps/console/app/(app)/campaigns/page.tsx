@@ -1,12 +1,12 @@
 'use client';
 
-import { CAMPAIGN_NAMES, formatTaka, inCampaignHours, type CampaignStatus, type CampaignView, type Campaigns } from '@sellora/shared';
+import { CAMPAIGN_NAMES, inCampaignHours, type CampaignStatus, type CampaignView, type Campaigns } from '@sellora/shared';
 import Link from 'next/link';
 import { useState } from 'react';
 import { usePolled } from '@/components/messages';
 import { Badge, Button, Empty, ErrorNote, PageHeader, buttonClass, dateTime } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
-import { useT } from '@/lib/i18n';
+import { useT, formatNumber, formatTaka } from '@/lib/i18n';
 import { useShop } from '@/lib/shop';
 
 const STATUS: Record<CampaignStatus, { label: string; tone: 'brand' | 'neutral' | 'danger' | 'strong' }> = {
@@ -55,7 +55,7 @@ export default function CampaignsPage() {
         <>
           <div className="rounded-2xl border border-line bg-white p-5">
             <p className="text-sm font-medium text-muted">{t('Buyers who want your offers')}</p>
-            <p className="mt-1 text-2xl font-bold tracking-tight">{data.wanting.toLocaleString('en-IN')}</p>
+            <p className="mt-1 text-2xl font-bold tracking-tight">{formatNumber(data.wanting)}</p>
             <p className="mt-1 text-sm text-slate">{t('Your order form asks every buyer. Only those who tick the box count.')}</p>
           </div>
           {data.campaigns.length > 0 && <ul className="flex flex-col gap-3">{data.campaigns.map((c) => <Campaign key={c.id} c={c} onCancel={() => void cancel(c.id)} />)}</ul>}
@@ -67,7 +67,7 @@ export default function CampaignsPage() {
 
 function Campaign({ c, onCancel }: { c: CampaignView; onCancel: () => void }) {
   const t = useT();
-  const number = (n: number) => n.toLocaleString('en-IN');
+  const number = formatNumber;
   const started = c.recipients > 0;
   const facts = [
     [t('Arrived'), number(c.delivered)],

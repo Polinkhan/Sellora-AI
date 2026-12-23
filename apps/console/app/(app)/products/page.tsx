@@ -1,12 +1,12 @@
 'use client';
 
-import { formatTaka, type ProductStatus } from '@sellora/shared';
+import { type ProductStatus } from '@sellora/shared';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Badge, Empty, ErrorNote, PageHeader, buttonClass } from '@/components/ui';
 import type { Product } from '@/lib/api';
 import { useShop, useShopData } from '@/lib/shop';
-import { useT } from '@/lib/i18n';
+import { useT, formatTaka, type Translate } from '@/lib/i18n';
 
 const LABELS: Record<ProductStatus, string> = { active: 'Live', draft: 'Hidden', archived: 'Archived' };
 
@@ -42,7 +42,7 @@ export default function ProductsPage() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{p.name}</span>
-                  <span className="block text-sm text-muted">{p.category && `${p.category}, `}{stockText(p)}</span>
+                  <span className="block text-sm text-muted">{p.category && `${p.category}, `}{stockText(p, t)}</span>
                 </span>
                 <span className="hidden sm:block"><Badge tone={p.status === 'active' ? 'brand' : 'neutral'}>{t(LABELS[p.status])}</Badge></span>
                 <span className="w-24 text-right font-semibold tabular-nums">{formatTaka(p.price)}</span>
@@ -58,10 +58,9 @@ export default function ProductsPage() {
   );
 }
 
-function stockText(p: Product): string {
+function stockText(p: Product, t: Translate): string {
   const stocks = p.variants.length ? p.variants.map((v) => v.stock) : [p.stock];
-  const options = p.variants.length ? `${p.variants.length} options, ` : '';
-  if (stocks.some((s) => s === null)) return `${options}stock not tracked`;
   const total = stocks.reduce<number>((n, s) => n + (s ?? 0), 0);
-  return options + (total ? `${total} in stock` : 'out of stock');
+  const stock = stocks.some((s) => s === null) ? t('Stock not counted') : total ? t('In stock: {n}', { n: total }) : t('Sold out');
+  return p.variants.length ? `${stock}. ${t('Options: {n}', { n: p.variants.length })}` : stock;
 }

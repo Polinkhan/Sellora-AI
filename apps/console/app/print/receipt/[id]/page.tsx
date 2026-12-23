@@ -1,10 +1,10 @@
 'use client';
 
-import { formatTaka } from '@sellora/shared';
+
 import { useParams } from 'next/navigation';
 import { Button, ErrorNote, longDay } from '@/components/ui';
 import type { Payment } from '@/lib/api';
-import { useT } from '@/lib/i18n';
+import { useT, formatTaka } from '@/lib/i18n';
 import { ShopProvider, useShopData } from '@/lib/shop';
 
 export default function ReceiptPage() {

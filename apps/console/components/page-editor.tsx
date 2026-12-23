@@ -236,7 +236,7 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-white px-4 py-2.5">
         <Link href="/design" className="text-sm font-semibold text-brand hover:underline">{t('Back')}</Link>
         <h1 className="min-w-0 truncate font-bold">{preview.product?.name ?? t('Home page')}</h1>
-        <span role="status" className={`text-sm ${saving === 'failed' ? 'font-semibold text-danger' : 'text-muted'}`}>{status}</span>
+        <span role="status" className={`text-sm ${saving === 'failed' ? 'font-semibold text-danger' : 'text-muted'}`}>{t(status)}</span>
         {saving === 'failed' && <button type="button" onClick={() => void saveNow()} className="text-sm font-semibold text-brand">{t('Try again')}</button>}
         <div className="ml-auto flex items-center gap-2">
           <Button kind="secondary" className="lg:hidden" onClick={() => setShowPreview(!showPreview)}>{showPreview ? t('Edit') : t('Preview')}</Button>
@@ -250,13 +250,13 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
           <div role="tablist" className="flex border-b border-line px-2">
             {TABS.map(([id, label]) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`h-11 flex-1 border-b-2 text-sm font-semibold ${tab === id ? 'border-brand text-brand' : 'border-transparent text-slate hover:text-ink'}`}>
-                {label}
+                {t(label)}
               </button>
             ))}
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
             <ErrorNote>{error}</ErrorNote>
-            {notice && <p role="status" className="rounded-xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand">{notice}</p>}
+            {notice && <p role="status" className="rounded-xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand">{t(notice)}</p>}
             {tab === 'sections' && (
               <>
                 <Warnings items={warnings} />
@@ -352,7 +352,7 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
 
         <div className={`min-h-0 flex-col items-center gap-3 bg-paper p-3 lg:p-5 ${showPreview ? 'flex' : 'hidden lg:flex'}`}>
           <div className="hidden items-center gap-4 lg:flex">
-            <Choice options={[['phone', 'Phone'], ['computer', 'Computer']]} value={phone ? 'phone' : 'computer'} onChange={(v) => setPhone(v === 'phone')} />
+            <Choice options={[['phone', t('Phone')], ['computer', t('Computer')]]} value={phone ? 'phone' : 'computer'} onChange={(v) => setPhone(v === 'phone')} />
             {publishedAt && <a href={shop.url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-brand hover:underline">{t('Open my shop')}</a>}
           </div>
           <PreviewFrame spec={spec} images={images} data={preview} focus={open} phone={phone} src={`${storefrontUrl(shop.subdomain)}/preview`} />
@@ -368,7 +368,7 @@ function IconButton({ label, children, ...props }: { label: string; disabled: bo
 
 function Choice({ label, options, value, onChange }: { label?: string; options: [string, string][]; value: string; onChange: (v: string) => void }) {
   return (
-    <div role="group" aria-label={label ?? options.map((o) => o[1]).join(' or ')} className="flex flex-col gap-1.5">
+    <div role="group" aria-label={label ?? options.map((o) => o[1]).join(' / ')} className="flex flex-col gap-1.5">
       {label && <p className="text-sm font-semibold">{label}</p>}
       <div className="flex flex-wrap gap-1.5">
         {options.map(([id, name]) => (

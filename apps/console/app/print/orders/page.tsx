@@ -1,11 +1,11 @@
 'use client';
 
-import { cashToCollect, formatTaka } from '@sellora/shared';
+import { cashToCollect } from '@sellora/shared';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { Button, ErrorNote, dateTime } from '@/components/ui';
 import type { PrintData } from '@/lib/api';
-import { useT, placeName } from '@/lib/i18n';
+import { useT, placeName, formatTaka } from '@/lib/i18n';
 import { ShopProvider, useShopData } from '@/lib/shop';
 
 /** Invoices (one per page) and packing slips (four per A4 page). The browser prints them or saves a PDF. */

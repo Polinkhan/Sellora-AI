@@ -1,12 +1,12 @@
 'use client';
 
-import { formatTaka } from '@sellora/shared';
+
 import Link from 'next/link';
 import { useState } from 'react';
 import { Badge, Button, Empty, ErrorNote, PageHeader, buttonClass, dateTime } from '@/components/ui';
 import { api, errorMessage, type IncompleteOrder } from '@/lib/api';
 import { useShop, useShopData } from '@/lib/shop';
-import { useT } from '@/lib/i18n';
+import { useT, formatTaka } from '@/lib/i18n';
 
 export default function IncompletePage() {
   const t = useT();

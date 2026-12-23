@@ -1,12 +1,12 @@
 'use client';
 
-import { DISTRICTS, MAX_QUANTITY, deliveryCharge, formatTaka, takaToPaisa } from '@sellora/shared';
+import { DISTRICTS, MAX_QUANTITY, deliveryCharge, takaToPaisa } from '@sellora/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useRef, useState, type FormEvent } from 'react';
 import { Button, Card, Empty, ErrorNote, Field, PageHeader, TakaInput, inputClass } from '@/components/ui';
 import { ApiError, api, errorMessage, type IncompleteOrder, type OrderDetail, type Product, type ShopSettings } from '@/lib/api';
 import { useShop, useShopData } from '@/lib/shop';
-import { useT, placeName } from '@/lib/i18n';
+import { useT, placeName, formatTaka } from '@/lib/i18n';
 
 type Line = { key: string; productId: string; variantId: string; quantity: number };
 const emptyLine = (): Line => ({ key: crypto.randomUUID(), productId: '', variantId: '', quantity: 1 });

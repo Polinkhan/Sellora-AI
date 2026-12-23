@@ -1,11 +1,11 @@
 'use client';
 
-import { formatTaka } from '@sellora/shared';
+
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Button, Card, ErrorNote, OrderBadge, PageHeader, dateTime } from '@/components/ui';
 import { api, type CustomerDetail } from '@/lib/api';
-import { useT, placeName } from '@/lib/i18n';
+import { useT, placeName, formatTaka } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
 
 export default function CustomerPage() {

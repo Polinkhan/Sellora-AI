@@ -1,7 +1,6 @@
 'use client';
 
-import {
-  BACK_TEXT,
+import { BACK_TEXT,
   CAMPAIGN_KINDS,
   CAMPAIGN_NAMES,
   MAX_SCHEDULE_DAYS,
@@ -10,16 +9,14 @@ import {
   STOP_BUTTON,
   WHATSAPP_RATES,
   campaignMessage,
-  formatTaka,
   type CampaignKind,
-  type Campaigns,
-} from '@sellora/shared';
+  type Campaigns, formatTaka as takaIn } from '@sellora/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import { Button, Card, ErrorNote, Field, PageHeader, inputClass } from '@/components/ui';
 import { api, errorMessage, type Product } from '@/lib/api';
-import { useT } from '@/lib/i18n';
+import { useT, formatNumber } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
 import { dhaka, next } from '@/lib/time';
 
@@ -55,7 +52,7 @@ export default function NewCampaignPage() {
   const onSale = products?.filter((p) => p.status === 'active') ?? [];
   const product = onSale.find((p) => p.id === productId);
   const bn = data.language === 'bn';
-  const about = kind === 'new' ? (product ? `${product.name}, ${formatTaka(product.price, data.language)}` : '…') : text.trim().replace(/[.।!\s]+$/, '') || (kind === 'back' ? BACK_TEXT[data.language] : '…');
+  const about = kind === 'new' ? (product ? `${product.name}, ${takaIn(product.price, data.language)}` : '…') : text.trim().replace(/[.।!\s]+$/, '') || (kind === 'back' ? BACK_TEXT[data.language] : '…');
   const message = campaignMessage(kind, data.language, [bn ? 'নাদিয়া' : 'Nadia', data.shopName, about, `${shop.url}${product ? `/p/${product.slug}` : '/'}…`]);
   const approved = data.approved.includes(kind);
 
@@ -140,7 +137,7 @@ export default function NewCampaignPage() {
               <p lang={data.language} className="mt-1.5 rounded-xl bg-white p-2.5 text-center text-sm font-semibold text-brand">{STOP_BUTTON[data.language]}</p>
             </div>
             <dl className="grid grid-cols-[1fr_auto] gap-y-2 text-sm">
-              <dt className="text-slate">{t('Buyers who get it')}</dt><dd className="text-right font-bold tabular-nums">{count?.toLocaleString('en-IN') ?? '–'}</dd>
+              <dt className="text-slate">{t('Buyers who get it')}</dt><dd className="text-right font-bold tabular-nums">{count === null || count === undefined ? '–' : formatNumber(count)}</dd>
               <dt className="text-slate">{t('Meta charges you about')}</dt><dd className="text-right font-bold tabular-nums">${((count ?? 0) * WHATSAPP_RATES.marketing).toFixed(2)}</dd>
             </dl>
             <p className="text-sm text-slate">{t('You pay Meta directly, only for messages that arrive.')}</p>

@@ -1,11 +1,11 @@
 'use client';
 
-import { boostPlan, formatTaka, takaToPaisa } from '@sellora/shared';
+import { boostPlan, takaToPaisa } from '@sellora/shared';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Card, Field, PageHeader, TakaInput } from '@/components/ui';
-import { useT } from '@/lib/i18n';
+import { useT, formatTaka } from '@/lib/i18n';
 
 const STEPS = [
   ['Pick a post people already like', 'Publish two or three posts first. Boost the one that gets the most comments and messages within a day.'],

@@ -1,6 +1,6 @@
 'use client';
 
-import { MAX_BULK, ORDER_STATUSES, formatTaka, type BulkResult, type OrderStatus } from '@sellora/shared';
+import { MAX_BULK, ORDER_STATUSES, type BulkResult, type OrderStatus } from '@sellora/shared';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -8,7 +8,7 @@ import { BulkBook, ShipmentBadge } from '@/components/courier';
 import { RiskBadge } from '@/components/risk';
 import { Button, Empty, ErrorNote, ORDER_LABELS, OrderBadge, PageHeader, buttonClass, dateTime, inputClass } from '@/components/ui';
 import { api, downloadFrom, errorMessage, type OrderPage } from '@/lib/api';
-import { useT, placeName } from '@/lib/i18n';
+import { useT, placeName, formatTaka, formatNumber } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
 
 export default function OrdersPage() {
@@ -100,7 +100,7 @@ function Orders() {
             className={`h-10 shrink-0 rounded-full border px-4 text-sm font-semibold ${status === s ? 'border-ink bg-ink text-white' : 'border-line bg-white text-slate hover:border-ink'}`}
           >
             {s === 'check' ? t('To check') : s === 'failed' ? t('Not booked') : s ? t(ORDER_LABELS[s]) : t('All')}{' '}
-            <span className="font-normal tabular-nums">{s === 'check' ? (data?.toCheck ?? 0) : s === 'failed' ? (data?.notBooked ?? 0) : s ? (data?.counts[s] ?? 0) : all}</span>
+            <span className="font-normal tabular-nums">{formatNumber(s === 'check' ? (data?.toCheck ?? 0) : s === 'failed' ? (data?.notBooked ?? 0) : s ? (data?.counts[s] ?? 0) : all)}</span>
           </button>
         ))}
       </div>
@@ -148,7 +148,7 @@ function Orders() {
               <label className="flex w-12 shrink-0 cursor-pointer items-center justify-center pl-2">
                 <input
                   type="checkbox"
-                  aria-label={t('Choose order {n}', { n: o.number })}
+                  aria-label={t('Choose order {n}', { n: String(o.number) })}
                   className="size-5 accent-brand"
                   checked={picked.includes(o.id)}
                   disabled={!picked.includes(o.id) && picked.length >= MAX_BULK}

@@ -32,7 +32,7 @@ export function RiskPanel({ order }: { order: OrderDetail }) {
     try {
       await api(`/shops/${shop.id}/checks/blocklist`, {
         method: 'POST',
-        body: JSON.stringify({ kind: 'phone', value: order.phone, note: `From order #${order.number}` }),
+        body: JSON.stringify({ kind: 'phone', value: order.phone, note: t('From order #{n}', { n: String(order.number) }) }),
       });
       setState('blocked');
     } catch (e) {

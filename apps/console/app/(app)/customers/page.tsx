@@ -1,11 +1,11 @@
 'use client';
 
-import { formatTaka } from '@sellora/shared';
+
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Badge, Button, Empty, ErrorNote, PageHeader, dateTime, inputClass } from '@/components/ui';
 import type { CustomerPage } from '@/lib/api';
-import { useT } from '@/lib/i18n';
+import { useT, formatTaka } from '@/lib/i18n';
 import { useShopData } from '@/lib/shop';
 
 const SORTS = { recent: 'Newest order', orders: 'Most orders', spent: 'Highest spending' };

@@ -1,6 +1,6 @@
 'use client';
 
-import { ORDER_MOVES, cashToCollect, formatTaka, type OrderStatus } from '@sellora/shared';
+import { ORDER_MOVES, cashToCollect, type OrderStatus } from '@sellora/shared';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
@@ -10,7 +10,7 @@ import { OrderMessages } from '@/components/messages';
 import { RiskPanel } from '@/components/risk';
 import { Badge, Button, Card, ErrorNote, ORDER_LABELS, OrderBadge, PageHeader, buttonClass, dateTime } from '@/components/ui';
 import { api, errorMessage, type OrderDetail } from '@/lib/api';
-import { useT, placeName } from '@/lib/i18n';
+import { useT, placeName, formatTaka } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
 
 const ACTIONS: Record<OrderStatus, string> = {
@@ -56,7 +56,7 @@ export default function OrderPage() {
   return (
     <>
       <Link href="/orders" className="self-start text-sm font-semibold text-brand hover:underline">{t('Back to orders')}</Link>
-      <PageHeader title={t('Order #{n}', { n: order.number })} note={`${dateTime(order.createdAt)}, ${order.source === 'manual' ? t('added by hand') : t('from your shop')}`}>
+      <PageHeader title={t('Order #{n}', { n: String(order.number) })} note={`${dateTime(order.createdAt)}, ${order.source === 'manual' ? t('added by hand') : t('from your shop')}`}>
         <OrderBadge status={order.status} />
         <a href={`/print/orders?ids=${order.id}`} target="_blank" className={buttonClass('secondary')}>{t('Print')}</a>
       </PageHeader>

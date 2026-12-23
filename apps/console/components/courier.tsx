@@ -144,7 +144,7 @@ function BookForm({ district, area, busy, onBook, onManual }: {
       {data.accounts.length > 0 && (
         <Field label={t('Book with')}>
           <select className={inputClass} value={provider} onChange={(e) => setChosen(e.target.value as ConnectableCourier)}>
-            {data.accounts.map((a) => <option key={a.provider} value={a.provider}>{COURIER_NAMES[a.provider]}</option>)}
+            {data.accounts.map((a) => <option key={a.provider} value={a.provider}>{t(COURIER_NAMES[a.provider])}</option>)}
             <option value="manual">{t(COURIER_NAMES.manual)}</option>
           </select>
         </Field>
@@ -199,7 +199,7 @@ export function BulkBook({ count, busy, onBook, onClose }: { count: number; busy
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t('Book with')}>
           <select className={inputClass} value={value} onChange={(e) => setProvider(e.target.value)}>
-            {data.accounts.map((a) => <option key={a.provider} value={a.provider}>{COURIER_NAMES[a.provider]}</option>)}
+            {data.accounts.map((a) => <option key={a.provider} value={a.provider}>{t(COURIER_NAMES[a.provider])}</option>)}
           </select>
         </Field>
         <Field label={t('Weight of each, in kg')}><input type="number" min="0.05" max="10" step="0.05" className={inputClass} value={weight} onChange={(e) => setWeight(e.target.value)} /></Field>

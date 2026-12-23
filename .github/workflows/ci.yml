@@ -39,5 +39,6 @@ jobs:
       - run: pnpm audit --prod --audit-level high
       - run: pnpm db:deploy
       - run: pnpm typecheck
+      - run: pnpm --filter @sellora/console i18n
       - run: pnpm test
       - run: pnpm build

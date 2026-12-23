@@ -1,11 +1,11 @@
 'use client';
 
-import { formatTaka } from '@sellora/shared';
+
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, errorMessage } from '@/lib/api';
 import type { Inbox, Thread } from '@/lib/channels';
-import { useT } from '@/lib/i18n';
+import { useT, formatTaka } from '@/lib/i18n';
 import { useShop } from '@/lib/shop';
 import { Bubble, INBOX_READ, usePolled } from './messages';
 import { Badge, Button, Empty, ErrorNote, OrderBadge, PageHeader, buttonClass, dateTime, inputClass } from './ui';
@@ -119,7 +119,7 @@ function Conversation({ id, onRead }: { id: string; onRead: () => void }) {
           <Link href="/inbox" className="text-sm font-semibold text-brand hover:underline md:hidden">{t('Back')}</Link>
           <div className="min-w-0 flex-1">
             <h2 className="truncate font-bold">{data.name || data.contact}</h2>
-            {data.kind === 'messenger' ? <p className="text-sm text-muted">Messenger</p> : /^\d+$/.test(data.contact) && <a href={`tel:${data.contact}`} className="text-sm text-brand hover:underline">{data.contact}</a>}
+            {data.kind === 'messenger' ? <p className="text-sm text-muted">{t('Messenger')}</p> : /^\d+$/.test(data.contact) && <a href={`tel:${data.contact}`} className="text-sm text-brand hover:underline">{data.contact}</a>}
           </div>
         </div>
         {data.bot && (

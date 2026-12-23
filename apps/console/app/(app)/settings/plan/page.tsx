@@ -1,12 +1,12 @@
 'use client';
 
-import { CREDIT_TOPUP, PLANS, PLAN_FEATURES, PLAN_NAMES, PLAN_POINTS, SMS_TOPUP, formatTaka, type BillingCycle, type Plan } from '@sellora/shared';
+import { CREDIT_TOPUP, PLANS, PLAN_FEATURES, PLAN_NAMES, PLAN_POINTS, SMS_TOPUP, type BillingCycle, type Plan } from '@sellora/shared';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Badge, Button, Card, ErrorNote, PageHeader } from '@/components/ui';
 import { api, errorMessage, type Billing, type Payment, type Quote } from '@/lib/api';
-import { useLanguage, useT } from '@/lib/i18n';
+import { useLanguage, useT, formatNumber, formatTaka } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
 
 const day = (iso: string, bn: boolean) => new Date(iso).toLocaleDateString(bn ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' });
@@ -103,7 +103,7 @@ function Owner() {
                     <li key={p} className={`flex flex-col gap-4 rounded-2xl border bg-white p-5 ${mine ? 'border-brand' : 'border-line'}`}>
                       <div>
                         <h2 className="flex items-center justify-between font-bold">{PLAN_NAMES[p]}{mine && <Badge tone="brand">{t('Your plan')}</Badge>}</h2>
-                        <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight">{formatTaka(PLAN_FEATURES[p][chosen], language)}</p>
+                        <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight">{formatTaka(PLAN_FEATURES[p][chosen])}</p>
                         <p className="text-sm text-muted">{chosen === 'monthly' ? t('a month') : t('a year')}</p>
                       </div>
                       <p className="text-sm font-medium">{PLAN_POINTS[p].intro[language]}</p>
@@ -118,11 +118,11 @@ function Owner() {
                 <Card title={t('Need a little more?')}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="text-sm"><span className="block font-semibold">{t('{n} AI credits', { n: CREDIT_TOPUP.quantity })}</span><span className="text-slate">{t('Work for {n} days, on top of your plan.', { n: CREDIT_TOPUP.days })}</span></p>
-                    <Button kind="secondary" disabled={busy || !data.ready} onClick={() => checkout({ kind: 'credits' })}>{t('Buy for {price}', { price: formatTaka(CREDIT_TOPUP.price, language) })}</Button>
+                    <Button kind="secondary" disabled={busy || !data.ready} onClick={() => checkout({ kind: 'credits' })}>{t('Buy for {price}', { price: formatTaka(CREDIT_TOPUP.price) })}</Button>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                     <p className="text-sm"><span className="block font-semibold">{t('{n} SMS codes', { n: SMS_TOPUP.quantity })}</span><span className="text-slate">{t('For checking buyers’ phones. They don’t run out with time.')}</span></p>
-                    <Button kind="secondary" disabled={busy || !data.ready} onClick={() => checkout({ kind: 'sms' })}>{t('Buy for {price}', { price: formatTaka(SMS_TOPUP.price, language) })}</Button>
+                    <Button kind="secondary" disabled={busy || !data.ready} onClick={() => checkout({ kind: 'sms' })}>{t('Buy for {price}', { price: formatTaka(SMS_TOPUP.price) })}</Button>
                   </div>
                 </Card>
               )}
@@ -142,7 +142,7 @@ function Owner() {
                     <span><span className="block font-semibold">{t(p.title)}</span><span className="text-muted">{day(p.paidAt ?? p.createdAt, bn)}{p.method && `, ${p.method}`}</span></span>
                     <span className="flex items-center gap-4">
                       {p.status !== 'paid' && <Badge>{t(p.status === 'review' ? 'Being checked' : 'Refunded')}</Badge>}
-                      <span className="font-semibold tabular-nums">{formatTaka(p.amount, language)}</span>
+                      <span className="font-semibold tabular-nums">{formatTaka(p.amount)}</span>
                       <a href={`/print/receipt/${p.id}`} target="_blank" rel="noreferrer" className="font-semibold text-brand hover:underline">{t('Receipt')}</a>
                     </span>
                   </li>
@@ -163,8 +163,8 @@ function PayButton({ q, busy, isNext, onPay, onLater }: { q: Quote; busy: boolea
   if (q.action === 'later') return isNext ? <p className="text-sm font-semibold text-brand">{t('Chosen for the next period')}</p> : <Button kind="secondary" disabled={busy} onClick={onLater}>{t('Choose for next period')}</Button>;
   return (
     <div className="flex flex-col gap-2">
-      <Button kind={q.action === 'renew' ? 'secondary' : 'primary'} disabled={busy} onClick={onPay}>{t({ start: 'Pay {price}', renew: 'Renew now', upgrade: 'Move up for {price}' }[q.action], { price: formatTaka(q.amount, language) })}</Button>
-      {q.discount > 0 && <p className="text-xs text-muted">{t('{amount} less, for the days left on your plan.', { amount: formatTaka(q.discount, language) })}</p>}
+      <Button kind={q.action === 'renew' ? 'secondary' : 'primary'} disabled={busy} onClick={onPay}>{t({ start: 'Pay {price}', renew: 'Renew now', upgrade: 'Move up for {price}' }[q.action], { price: formatTaka(q.amount) })}</Button>
+      {q.discount > 0 && <p className="text-xs text-muted">{t('{amount} less, for the days left on your plan.', { amount: formatTaka(q.discount) })}</p>}
     </div>
   );
 }
@@ -173,7 +173,7 @@ function Meter({ label, used, limit, more }: { label: string; used: number; limi
   const part = limit ? Math.min(1, used / limit) : 0;
   return (
     <div>
-      <dt className="flex justify-between text-sm font-medium"><span>{label}</span><span className="tabular-nums text-slate">{limit === null ? used.toLocaleString('en') : `${used.toLocaleString('en')} / ${limit.toLocaleString('en')}`} {more}</span></dt>
+      <dt className="flex justify-between text-sm font-medium"><span>{label}</span><span className="tabular-nums text-slate">{limit === null ? formatNumber(used) : `${formatNumber(used)} / ${formatNumber(limit)}`} {more}</span></dt>
       <dd className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper">{limit !== null && <div className={`h-full rounded-full ${part >= 0.8 ? 'bg-danger' : 'bg-brand'}`} style={{ width: `${part * 100}%` }} />}</dd>
     </div>
   );

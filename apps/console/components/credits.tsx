@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useT } from '@/lib/i18n';
+import { useT, formatNumber } from '@/lib/i18n';
 import { useAi } from './ai';
 import { Card, dateTime, longDay } from './ui';
 
@@ -26,7 +26,7 @@ export function CreditsCard() {
   return (
     <div id="credits" className="scroll-mt-6">
       <Card title={t('AI credits')}>
-        <p className="text-3xl font-bold tabular-nums tracking-tight">{ai.balance}</p>
+        <p className="text-3xl font-bold tabular-nums tracking-tight">{formatNumber(ai.balance)}</p>
         {!!ai.grants.length && (
           <ul className="flex flex-col gap-1.5 text-sm">
             {ai.grants.map((g, i) => (

@@ -1,6 +1,6 @@
 'use client';
 
-import { districtName, type Language } from '@sellora/shared';
+import { districtName, formatTaka as takaIn, type Language } from '@sellora/shared';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { bn } from './bn';
 
@@ -11,13 +11,15 @@ export type Translate = (text: string, values?: Record<string, string | number>)
  * the English, and `pnpm --filter @sellora/console i18n` lists every one that is missing.
  */
 export function translate(language: Language, text: string, values?: Record<string, string | number>): string {
-  if (language !== 'bn') return fill(text, values);
+  if (language !== 'bn') return fill('en', text, values);
   const found = bn[text];
-  if (found !== undefined || values) return fill(found ?? text, values);
+  if (found !== undefined || values) return fill(found === undefined ? 'en' : 'bn', found ?? text, values);
   return fromPattern(text) ?? text;
 }
 
-const fill = (text: string, values?: Record<string, string | number>) => (values ? text.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? '')) : text);
+const numberIn = (language: Language, n: number) => n.toLocaleString(language === 'bn' ? 'bn-BD' : 'en-IN');
+const fill = (language: Language, text: string, values?: Record<string, string | number>) =>
+  values ? text.replace(/\{(\w+)\}/g, (_, key: string) => (typeof values[key] === 'number' ? numberIn(language, values[key]) : (values[key] ?? ''))) : text;
 
 let patterns: { match: RegExp; to: string }[] | undefined;
 /** Messages from the API arrive with their numbers and names filled in: "Change {0}: {1}". */
@@ -30,7 +32,10 @@ function fromPattern(text: string): string | null {
     .map(([key, to]) => ({ match: new RegExp(`^${key.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\d\}/g, '(.+?)')}$`, 's'), to }));
   for (const { match, to } of patterns) {
     const parts = match.exec(text);
-    if (parts) return to.replace(/\{(\d)\}/g, (_, i: string) => translate('bn', parts[Number(i) + 1] ?? ''));
+    if (parts) return to.replace(/\{(\d)\}/g, (_, i: string) => {
+      const part = parts[Number(i) + 1] ?? '';
+      return /^\d{1,6}$/.test(part) ? numberIn('bn', Number(part)) : translate('bn', part);
+    });
   }
   return null;
 }
@@ -38,7 +43,18 @@ function fromPattern(text: string): string | null {
 /** The language on screen, for dates written outside a component. */
 let shown: Language = 'en';
 const date = (iso: string, options: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString(shown === 'bn' ? 'bn-BD' : 'en-GB', { timeZone: 'Asia/Dhaka', ...options });
-export const dateTime = (iso: string) => date(iso, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+/** 8:30 pm. Bangla names the part of the day instead: রাত ৮:৩০. */
+export function clock(iso: string): string {
+  if (shown !== 'bn') return date(iso, { hour: 'numeric', minute: '2-digit', hour12: true });
+  const hour = Number(new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', hour: '2-digit', hour12: false }));
+  const part = hour < 4 ? 'রাত' : hour < 6 ? 'ভোর' : hour < 12 ? 'সকাল' : hour < 15 ? 'দুপুর' : hour < 18 ? 'বিকেল' : hour < 20 ? 'সন্ধ্যা' : 'রাত';
+  return `${part} ${date(iso, { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s*[AP]M$/i, '')}`;
+}
+/** On the hour, from 0 to 23. */
+export const hourOfDay = (hour: number) => clock(`2027-01-01T${String(hour % 24).padStart(2, '0')}:00:00+06:00`);
+export const dateTime = (iso: string) => `${date(iso, { day: 'numeric', month: shown === 'bn' ? 'long' : 'short' })}, ${clock(iso)}`;
+export const formatTaka = (paisa: number) => takaIn(paisa, shown);
+export const formatNumber = (n: number) => numberIn(shown, n);
 export const placeName = (district: string) => districtName(district, shown);
 export const longDay = (iso: string) => date(iso, { day: 'numeric', month: 'long', year: 'numeric' });
 

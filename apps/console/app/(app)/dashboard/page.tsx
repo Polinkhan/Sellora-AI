@@ -1,11 +1,11 @@
 'use client';
 
-import { formatTaka } from '@sellora/shared';
+
 import Link from 'next/link';
 import { Invites } from '@/components/invites';
 import { ErrorNote, PageHeader, buttonClass, longDay } from '@/components/ui';
 import { type Overview } from '@/lib/api';
-import { useT } from '@/lib/i18n';
+import { useT, formatTaka, formatNumber } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
 
 export default function DashboardPage() {
@@ -50,9 +50,9 @@ export default function DashboardPage() {
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label={t('New orders')} value={data && String(data.newOrders)} href="/orders" />
-        <Stat label={t('To ship')} value={data && String(data.toShip)} href="/orders" />
-        <Stat label={t('Orders today')} value={data && String(data.ordersToday)} />
+        <Stat label={t('New orders')} value={data && formatNumber(data.newOrders)} href="/orders" />
+        <Stat label={t('To ship')} value={data && formatNumber(data.toShip)} href="/orders" />
+        <Stat label={t('Orders today')} value={data && formatNumber(data.ordersToday)} />
         <Stat label={t('Sales today')} value={data && formatTaka(data.salesToday)} />
       </div>
     </>

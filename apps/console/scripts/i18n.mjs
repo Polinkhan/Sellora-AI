@@ -20,14 +20,19 @@ const text = (n) => (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral
 const readable = (s) => /^[“"A-Z][^\n]*[a-z]/.test(s) && !/^[A-Z][a-zA-Z]*[A-Z][a-zA-Z]*$/.test(s) && !/[{}<>]=|^[A-Z]\d|https?:|\bvar\(--/.test(s.replace(/\{\w+\}/g, ''));
 
 /** The same in both languages, or not words at all. */
-const SAME = /^(Sellora AI|sellora|SA-|English|WhatsApp|Messenger|01X+|https:.*|rupkotha\.com|Confirmation code.*)$/;
+const SAME = /^(Sellora AI|sellora|SA-|English|WhatsApp|Starter|Steadfast|Pathao|RedX|Asia\/Dhaka|Content-Type|Enter|Photoroom answered.*|01X+|https:.*|rupkotha\.com|Confirmation code.*|Name\tPrice.*)$/;
 /** Put together from parts in the API. */
-const EXTRA = ['Sellora AI {0}, 1 year', 'Sellora AI {0}, 1 month', '{0} AI credits', '{0} SMS codes'];
+const EXTRA = [
+  'Sellora AI {0}, 1 year', 'Sellora AI {0}, 1 month', '{0} AI credits', '{0} SMS codes',
+  // "This order is shipped, so it can't be marked confirmed."
+  'new', 'confirmed', 'packed', 'shipped', 'delivered', 'returned', 'cancelled',
+];
 
-const needed = new Map(EXTRA.map((s) => [s, 'apps/api/src/billing/billing.service.ts']));
+const needed = new Map(EXTRA.map((s) => [s, 'EXTRA']));
 const loose = [];
 const outside = (s, where) => SAME.test(s.replace(/^'|'$/g, '')) || loose.push(`${where}  ${s}`);
-const add = (s, where) => needed.has(s) || needed.set(s, where);
+/** Longer texts are instructions for the AI. */
+const add = (s, where) => s.length > 400 || SAME.test(s) || needed.has(s) || needed.set(s, where);
 
 /** Attributes a person reads or hears. */
 const SPOKEN = new Set(['title', 'label', 'hint', 'placeholder', 'aria-label', 'alt', 'text', 'note', 'action', 'empty']);
@@ -45,6 +50,8 @@ for (const dir of ['app', 'components', 'lib']) {
       else if (ts.isConditionalExpression(n)) [n.whenTrue, n.whenFalse].forEach(literals);
       else if (ts.isBinaryExpression(n)) [n.left, n.right].forEach(literals);
       else if (ts.isParenthesizedExpression(n)) literals(n.expression);
+      // t({ trial: 'Free trial', active: 'Active' }[status])
+      else if (ts.isElementAccessExpression(n) && ts.isObjectLiteralExpression(n.expression)) n.expression.properties.forEach((p) => p.initializer && literals(p.initializer));
     };
     const walk = (n, table) => {
       if (ts.isCallExpression(n) && n.expression.getText() === 't' && n.arguments[0]) {
@@ -90,9 +97,11 @@ for (const dir of ['app', 'components', 'lib']) {
 
 /** Messages the API and the shared checks send to a seller. */
 const MESSAGES = new Set(['message', 'why', 'problem', 'error']);
+/** Word lists in the shared package that the console shows through t(). */
+const LISTS = new Set(['PALETTES', 'FONTS', 'CORNERS', 'COURIER_NAMES', 'COURIER_FIELDS', 'SHIPMENT_LABELS', 'CAMPAIGN_NAMES', 'SCENES', 'TONES', 'POST_DESIGNS', 'RISK_REASONS', 'SOURCE_NAMES', 'TEMPLATES']);
 for (const dir of ['apps/api/src', 'packages/shared/src']) {
   for (const file of files(join(repo, dir))) {
-    if (/\/(admin|eval|legal|site)\b|copy\.ts$|admin\.ts$/.test(file)) continue;
+    if (/\/(admin|eval|legal|site)\b|copy\.ts$|admin\.ts$|config\.ts$/.test(file)) continue;
     const source = parse(file);
     const where = relative(repo, file);
     const walk = (n) => {
@@ -104,12 +113,24 @@ for (const dir of ['apps/api/src', 'packages/shared/src']) {
         else if (ts.isBinaryExpression(x)) [x.left, x.right].forEach(take);
         else if (ts.isParenthesizedExpression(x)) take(x.expression);
       };
+      if (ts.isVariableDeclaration(n) && LISTS.has(n.name.getText())) {
+        const list = (x) => {
+          // A template also holds the words of the page itself, which have their own Bangla.
+          if (n.name.getText() === 'TEMPLATES' && ts.isPropertyAssignment(x) && x.name.getText() === 'sections') return;
+          const s = text(x);
+          if (s && readable(s)) add(s, where);
+          ts.forEachChild(x, list);
+        };
+        list(n.initializer);
+        return;
+      }
       if (ts.isPropertyAssignment(n) && MESSAGES.has(n.name.getText())) take(n.initializer);
       if (ts.isVariableDeclaration(n) && /^(problem|why|UNAVAILABLE|[A-Z_]+)$/.test(n.name.getText()) && n.initializer) take(n.initializer);
       if (ts.isCallExpression(n) || ts.isNewExpression(n)) {
         const name = n.expression.getText();
         // Zod checks, and our own ways to say no.
-        if (/\.(min|max|regex|refine|length|email|int|positive|nonnegative|uuid|url|superRefine)$/.test(name) || /(planError|AiError|requireOn|\.fail|\.settle|enabled)$/.test(name)) n.arguments?.forEach(take);
+        if (name === 'this.step' && where.includes('orders/')) n.arguments.forEach(take);
+        if (/\.(min|max|regex|refine|length|email|int|positive|nonnegative|uuid|url|superRefine)$/.test(name) || /^problem$|(planError|AiError|OutsideError|requireOn|\.fail|\.failed|\.settle|enabled)$/.test(name)) n.arguments?.forEach(take);
       }
       ts.forEachChild(n, walk);
     };

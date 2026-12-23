@@ -7,7 +7,7 @@ import { AiBox, useAi, useAiJob } from '@/components/ai';
 import { Button, Card, Empty, ErrorNote, Field, PageHeader, buttonClass, inputClass } from '@/components/ui';
 import { api, errorMessage, type Product, type ShopSettings } from '@/lib/api';
 import type { Channels } from '@/lib/channels';
-import { useLanguage, useT } from '@/lib/i18n';
+import { useLanguage, useT, clock, hourOfDay } from '@/lib/i18n';
 import { POST_STATUS, type Post } from '@/lib/posts';
 import { useShop, useShopData } from '@/lib/shop';
 
@@ -43,7 +43,6 @@ export default function CalendarPage() {
 
   const locale = language === 'bn' ? 'bn-BD' : 'en-GB';
   const say = (day: string, options: Intl.DateTimeFormatOptions) => new Date(`${day}T00:00:00Z`).toLocaleDateString(locale, { timeZone: 'UTC', ...options });
-  const hour = (iso: string) => new Date(iso).toLocaleTimeString(locale, { timeZone: 'Asia/Dhaka', hour: 'numeric', minute: '2-digit' });
   const first = `${month}-01`;
   const last = addDays(`${move(month, 1)}-01`, -1);
   const days = Array.from({ length: Number(last.slice(8)) }, (_, i) => addDays(first, i));
@@ -64,7 +63,7 @@ export default function CalendarPage() {
   return (
     <>
       <Link href="/posts" className="self-start text-sm font-semibold text-brand hover:underline">{t('Back to posts')}</Link>
-      <PageHeader title={t('Content calendar')} note={data && (data.best.known ? t('Your buyers order most around {time}, so posts are planned for then.', { time: hour(`2027-01-01T${String(data.best.hour).padStart(2, '0')}:00:00+06:00`) }) : t('Posts are planned for {time}. After 30 orders we use the hour your own buyers order most.', { time: hour(`2027-01-01T${String(data.best.hour).padStart(2, '0')}:00:00+06:00`) }))} />
+      <PageHeader title={t('Content calendar')} note={data && (data.best.known ? t('Your buyers order most around {time}, so posts are planned for then.', { time: hourOfDay(data.best.hour) }) : t('Posts are planned for {time}. After 30 orders we use the hour your own buyers order most.', { time: hourOfDay(data.best.hour) }))} />
       <ErrorNote>{error && t(error)}</ErrorNote>
       <ScheduleAll posts={posts} channels={channels} onDone={load} />
       <section aria-label={t('Calendar')} className="flex flex-col gap-4">
@@ -94,7 +93,7 @@ export default function CalendarPage() {
                     {p.images[0] && <img src={p.images[0].thumbUrl} alt="" className="h-10 w-8 shrink-0 rounded object-cover" />}
                     <span className="min-w-0 text-xs">
                       <span className="line-clamp-2 font-semibold leading-tight lg:line-clamp-1">{p.product?.name ?? p.caption}</span>
-                      <span className="block text-muted">{hour(timeOf(p))}<span className="lg:sr-only">, {t(POST_STATUS[p.status].label)}</span></span>
+                      <span className="block text-muted">{clock(timeOf(p))}<span className="lg:sr-only">, {t(POST_STATUS[p.status].label)}</span></span>
                     </span>
                   </Link>
                 ))}

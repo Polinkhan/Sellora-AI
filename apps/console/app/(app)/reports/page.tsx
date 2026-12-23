@@ -1,11 +1,11 @@
 'use client';
 
-import { DISTRICTS, REPORT_DAYS, SOURCE_NAMES, bestHour, formatTaka, type Report } from '@sellora/shared';
+import { DISTRICTS, REPORT_DAYS, SOURCE_NAMES, bestHour, type Report } from '@sellora/shared';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { Columns, Share } from '@/components/chart';
 import { Card, Empty, ErrorNote, PageHeader, buttonClass } from '@/components/ui';
-import { useLanguage, useT } from '@/lib/i18n';
+import { useLanguage, useT, formatNumber, formatTaka, hourOfDay } from '@/lib/i18n';
 import { useShopData } from '@/lib/shop';
 
 type Full = Extract<Report, { inPlan: true }>;
@@ -45,12 +45,12 @@ function Numbers({ r }: { r: Full }) {
   const t = useT();
   const { language } = useLanguage();
   const { now, before } = r;
-  const number = (n: number) => n.toLocaleString('en-IN');
+  const number = formatNumber;
   const day = (iso: string) => new Date(iso).toLocaleDateString(language === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const rate = (x: Full['now']) => (x.visitors ? Math.round((x.shopOrders / x.visitors) * 1000) / 10 : null);
   const visitors = r.sources.reduce((n, s) => n + s.visitors, 0);
   const best = bestHour(r.hours);
-  const hour = (h: number) => new Date(Date.UTC(2026, 0, 1, h % 24)).toLocaleTimeString(language === 'bn' ? 'bn-BD' : 'en-US', { hour: 'numeric', timeZone: 'UTC' });
+  const hour = hourOfDay;
   const since = Math.round((Date.parse(r.to) - Date.parse(r.from)) / DAY) + 1;
   return (
     <>

@@ -137,7 +137,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
     <form onSubmit={submit} className="flex flex-col gap-6">
       <PageHeader
         title={product ? product.name : t('Add product')}
-        note={product && { active: 'Live in your shop', draft: 'Hidden from buyers', archived: 'Archived' }[product.status]}
+        note={product && t({ active: 'Live in your shop', draft: 'Hidden from buyers', archived: 'Archived' }[product.status])}
       >
         {product && canEdit && product.status !== 'archived' && <Link href={`/posts/new?product=${product.id}`} className={buttonClass('secondary')}>{t('Make a post')}</Link>}
         {product && canEdit && product.status !== 'archived' && <Link href={`/design/${product.id}`} className={buttonClass('secondary')}>{t('Design the page')}</Link>}
@@ -147,7 +147,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
       </PageHeader>
       <ErrorNote>{error}</ErrorNote>
       {Object.keys(errors).length > 0 && !error && <ErrorNote>{t('Check the highlighted fields.')}</ErrorNote>}
-      {notice && <p role="status" className="rounded-xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand">{notice}</p>}
+      {notice && <p role="status" className="rounded-xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand">{t(notice)}</p>}
 
       <fieldset disabled={!canEdit} className="contents">
         <Card title={t('Photos')}>

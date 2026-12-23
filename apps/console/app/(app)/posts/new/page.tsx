@@ -1,13 +1,13 @@
 'use client';
 
-import { formatTaka, type Language } from '@sellora/shared';
+import { type Language } from '@sellora/shared';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { AiBox, useAi, useAiJob } from '@/components/ai';
 import { Button, Card, Empty, ErrorNote, Field, PageHeader, buttonClass, inputClass } from '@/components/ui';
 import { api, errorMessage, type Product, type ShopSettings } from '@/lib/api';
-import { useT } from '@/lib/i18n';
+import { useT, formatTaka } from '@/lib/i18n';
 import type { Post } from '@/lib/posts';
 import { useShop, useShopData } from '@/lib/shop';
 

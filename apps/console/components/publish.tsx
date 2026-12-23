@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { api, errorMessage } from '@/lib/api';
 import type { Channels } from '@/lib/channels';
-import { useT } from '@/lib/i18n';
+import { useT, formatNumber } from '@/lib/i18n';
 import type { Post } from '@/lib/posts';
 import { useShop, useShopData } from '@/lib/shop';
 import { dhaka, next } from '@/lib/time';
@@ -52,7 +52,7 @@ export function PublishCard({ post, onChange }: { post: Post; onChange: (p: Post
       <Card title={t('On Facebook')}>
         <p className="text-sm text-slate">{post.channel?.name}{post.publishedAt && `, ${dateTime(post.publishedAt)}`}</p>
         <dl className="flex gap-10">
-          <div><dt className="text-sm text-muted">{t('Orders from this post')}</dt><dd className="text-2xl font-bold tabular-nums">{post.orders}</dd></div>
+          <div><dt className="text-sm text-muted">{t('Orders from this post')}</dt><dd className="text-2xl font-bold tabular-nums">{formatNumber(post.orders)}</dd></div>
         </dl>
         <p className="text-sm text-muted">{t('Counted when a buyer orders within 7 days of opening the link in this post.')}</p>
         <div className="flex flex-wrap gap-2">
