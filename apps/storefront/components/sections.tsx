@@ -1,0 +1,343 @@
+import { formatTaka, isSectionEmpty, youtubeId, type PageSpec, type Section, type SectionOf } from '@sellora/shared';
+import type { ReactNode } from 'react';
+import type { Image, Images, Product, Shop } from '@/lib/api';
+import { localDigits, textFor } from '@/lib/text';
+import { Countdown } from './countdown';
+import { Gallery } from './gallery';
+import { OrderBar } from './order-bar';
+import { OrderForm } from './order-form';
+
+/** What sections can draw on. `product` is set on product pages only. */
+export type PageData = { shop: Shop; products: Product[]; product: Product | null; images: Images };
+
+type PartProps<T extends Section['type']> = { section: SectionOf<T>; data: PageData; main: boolean };
+
+/** Draws a page from its spec. Used for the live shop and for the editor's preview. */
+export function Sections({ spec, data }: { spec: PageSpec; data: PageData }) {
+  const { shop, product } = data;
+  const shown = spec.sections.filter((s) => !s.hidden && !isSectionEmpty(s, product?.images.length ?? 0));
+  // Exactly one h1 per page: the first section that names the shop or product.
+  const main = shown.find((s) => s.type === 'hero' || s.type === 'buy')?.id;
+  return (
+    <>
+      {!main && <h1 className="sr-only">{product?.name ?? shop.name}</h1>}
+      {shown.map((s) => (
+        <div key={s.id} data-section={s.id}>{draw(s, data, s.id === main)}</div>
+      ))}
+      {product && product.maxQuantity > 0 && <OrderBar label={textFor(shop.language).orderNow} />}
+    </>
+  );
+}
+
+function draw(s: Section, data: PageData, main: boolean): ReactNode {
+  const lang = data.shop.language;
+  switch (s.type) {
+    case 'hero':
+      return <Hero section={s} data={data} main={main} />;
+    case 'products':
+      return <Products section={s} data={data} main={main} />;
+    case 'buy':
+      return data.product && <Buy shop={data.shop} product={data.product} main={main} />;
+    case 'order':
+      return data.product && <Order section={s} data={data} main={main} />;
+    case 'benefits':
+      return <Benefits section={s} data={data} main={main} />;
+    case 'text':
+      return <TextBlock section={s} data={data} main={main} />;
+    case 'gallery':
+      return <Photos section={s} data={data} main={main} />;
+    case 'video':
+      return (
+        <Wrap heading={s.props.heading}>
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${youtubeId(s.props.url)}`}
+            title={s.props.heading || 'YouTube'}
+            loading="lazy"
+            allow="encrypted-media; picture-in-picture; fullscreen"
+            className="aspect-video w-full rounded-2xl bg-paper"
+          />
+        </Wrap>
+      );
+    case 'reviews':
+      return (
+        <Wrap heading={s.props.heading}>
+          <ul className="grid gap-4 md:grid-cols-3">
+            {s.props.items.filter((i) => i.text).map((i, n) => (
+              <li key={n}>
+                <figure className="flex h-full flex-col justify-between gap-4 rounded-2xl border border-line p-5">
+                  <blockquote className="leading-relaxed">{i.text}</blockquote>
+                  {i.name && <figcaption className="text-sm font-semibold text-slate">{i.name}</figcaption>}
+                </figure>
+              </li>
+            ))}
+          </ul>
+        </Wrap>
+      );
+    case 'faq':
+      return (
+        <Wrap heading={s.props.heading} narrow>
+          <div className="divide-y divide-line border-y border-line">
+            {s.props.items.filter((i) => i.question && i.answer).map((i, n) => (
+              <details key={n} className="group">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-semibold [&::-webkit-details-marker]:hidden">
+                  {i.question}
+                  <span aria-hidden className="text-xl font-normal text-muted transition-transform group-open:rotate-45 motion-reduce:transition-none">+</span>
+                </summary>
+                <p className="whitespace-pre-line pb-5 pr-8 leading-relaxed text-slate">{i.answer}</p>
+              </details>
+            ))}
+          </div>
+        </Wrap>
+      );
+    case 'promise': {
+      const card = s.variant === 'card';
+      const body = (
+        <>
+          {s.props.heading && <h2 className="text-2xl font-bold tracking-tight">{s.props.heading}</h2>}
+          {s.props.text && <p className={`mx-auto mt-2 max-w-2xl whitespace-pre-line leading-relaxed ${card ? 'text-slate' : 'text-white/90'}`}>{s.props.text}</p>}
+        </>
+      );
+      return card ? (
+        <Wrap narrow><div className="rounded-2xl bg-brand-tint p-8 text-center">{body}</div></Wrap>
+      ) : (
+        <section className="bg-brand px-4 py-12 text-center text-white">{body}</section>
+      );
+    }
+    case 'countdown':
+      return s.props.endsAt && <Countdown endsAt={s.props.endsAt} heading={s.props.heading} language={lang} />;
+  }
+}
+
+function Wrap({ heading, narrow, id, children }: { heading?: string; narrow?: boolean; id?: string; children: ReactNode }) {
+  return (
+    <section id={id} className={`mx-auto scroll-mt-4 px-4 py-8 sm:px-6 sm:py-12 ${narrow ? 'max-w-3xl' : 'max-w-6xl'}`}>
+      {heading && <h2 className="mb-6 text-2xl font-bold tracking-tight sm:text-3xl">{heading}</h2>}
+      {children}
+    </section>
+  );
+}
+
+/* eslint-disable @next/next/no-img-element -- images are already resized by the API */
+
+function Photo({ image, alt = '', className, eager }: { image: Image; alt?: string; className: string; eager?: boolean }) {
+  return (
+    <img
+      src={image.url}
+      width={image.width}
+      height={image.height}
+      alt={alt}
+      loading={eager ? undefined : 'lazy'}
+      fetchPriority={eager ? 'high' : undefined}
+      className={className}
+    />
+  );
+}
+
+function Price({ shop, product, large }: { shop: Shop; product: Product; large?: boolean }) {
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+      <span className={`font-bold text-brand ${large ? 'text-2xl' : ''}`}>{formatTaka(product.price, shop.language)}</span>
+      {product.comparePrice && <s className={`text-muted ${large ? 'text-lg' : ''}`}>{formatTaka(product.comparePrice, shop.language)}</s>}
+    </span>
+  );
+}
+
+function Hero({ section: { variant, props }, data, main }: PartProps<'hero'>) {
+  const { shop, product, products, images } = data;
+  const image = (props.imageId && images[props.imageId]) || (product ? product.images[0] : products.find((p) => p.images[0])?.images[0]);
+  const heading = props.heading || (product ? product.name : shop.name);
+  const Heading = main ? 'h1' : 'h2';
+  const href = product ? '#order' : '#products';
+
+  if (variant === 'cover') {
+    return (
+      <section className="relative flex min-h-[72vh] items-end overflow-hidden bg-ink text-white">
+        {image && <Photo image={image} eager className="absolute inset-0 size-full object-cover" />}
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10" />
+        <div className="relative mx-auto w-full max-w-6xl px-4 pb-12 pt-32 sm:px-6 sm:pb-16">
+          <Heading className="max-w-3xl text-balance text-4xl font-bold leading-tight tracking-tight sm:text-6xl">{heading}</Heading>
+          {props.text && <p className="mt-4 max-w-xl whitespace-pre-line text-lg text-white/90">{props.text}</p>}
+          {product && <p className="mt-4 text-2xl font-bold tabular-nums">{formatTaka(product.price, shop.language)}</p>}
+          {props.button && <a href={href} className="mt-8 inline-flex h-13 items-center rounded-xl bg-white px-7 font-bold text-ink hover:bg-white/90">{props.button}</a>}
+        </div>
+      </section>
+    );
+  }
+
+  const center = variant === 'center';
+  const words = (
+    <div className={center ? 'mx-auto flex max-w-2xl flex-col items-center text-center' : 'flex flex-col items-start'}>
+      <Heading className="text-balance text-4xl font-bold leading-tight tracking-tight sm:text-5xl">{heading}</Heading>
+      {props.text && <p className="mt-4 whitespace-pre-line text-lg leading-relaxed text-slate">{props.text}</p>}
+      {product && <div className="mt-5"><Price shop={shop} product={product} large /></div>}
+      {props.button && <a href={href} className="mt-7 inline-flex h-13 items-center rounded-xl bg-brand px-7 font-bold text-white hover:bg-brand-dark">{props.button}</a>}
+    </div>
+  );
+  if (center) {
+    return (
+      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-16">
+        {words}
+        {image && <Photo image={image} eager className="mt-10 aspect-[4/3] w-full rounded-2xl bg-paper object-cover sm:aspect-[21/9]" />}
+      </section>
+    );
+  }
+  return (
+    <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-8 sm:px-6 sm:py-14 md:grid-cols-2 md:gap-14">
+      {image && <Photo image={image} eager className="aspect-square w-full rounded-2xl bg-paper object-cover md:order-last" />}
+      {words}
+    </section>
+  );
+}
+
+function Products({ section: { variant, props }, data }: PartProps<'products'>) {
+  const { shop, products } = data;
+  const t = textFor(shop.language);
+  if (!products.length) {
+    return (
+      <Wrap id="products">
+        <p className="text-2xl font-bold">{t.openingSoon}</p>
+        <p className="mt-2 text-slate">{t.openingText}</p>
+      </Wrap>
+    );
+  }
+  const large = variant === 'large';
+  const columns = products.length === 1 ? 'max-w-md' : large ? 'sm:grid-cols-2' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4';
+  return (
+    <Wrap id="products" heading={props.heading}>
+      <ul className={`grid gap-x-4 gap-y-8 sm:gap-x-6 ${columns}`}>
+        {products.map((p) => (
+          <li key={p.id}>
+            <a href={`/p/${p.slug}`} className="group block">
+              <span className={`flex items-center justify-center overflow-hidden rounded-2xl bg-paper text-5xl font-bold text-line ${large ? 'aspect-[4/5]' : 'aspect-square'}`}>
+                {p.images[0] ? (
+                  <img src={large ? p.images[0].url : p.images[0].thumbUrl} alt="" loading="lazy" className="size-full object-cover" />
+                ) : (
+                  p.name[0]
+                )}
+              </span>
+              <span className={`mt-3 line-clamp-2 block font-semibold group-hover:underline ${large ? 'text-lg' : ''}`}>{p.name}</span>
+              <span className="mt-1 flex flex-wrap items-baseline gap-x-2">
+                <Price shop={shop} product={p} />
+                {p.maxQuantity < 1 && <span className="text-sm font-medium text-danger">{t.soldOut}</span>}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Wrap>
+  );
+}
+
+function Buy({ shop, product, main }: { shop: Shop; product: Product; main: boolean }) {
+  const t = textFor(shop.language);
+  const Heading = main ? 'h1' : 'h2';
+  return (
+    <section className="mx-auto grid max-w-6xl gap-8 px-4 py-6 sm:px-6 sm:py-10 md:grid-cols-2 md:gap-12">
+      <div className="md:sticky md:top-6 md:self-start">
+        <Gallery images={product.images} name={product.name} photoLabel={t.photo} />
+      </div>
+      <div className="flex flex-col gap-6">
+        <div>
+          <Heading className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{product.name}</Heading>
+          <div className="mt-3 flex flex-wrap items-baseline gap-x-3">
+            <Price shop={shop} product={product} large />
+            <span className="text-sm font-medium text-slate">{t.cod}</span>
+          </div>
+        </div>
+        {product.description && <p className="whitespace-pre-line leading-relaxed text-slate">{product.description}</p>}
+        <OrderForm key={product.id} shop={shop} product={product} />
+      </div>
+    </section>
+  );
+}
+
+function Order({ section: { props }, data }: PartProps<'order'>) {
+  const { shop } = data;
+  const product = data.product!;
+  return (
+    <section className="bg-paper px-4 py-10 sm:py-14">
+      <div className="mx-auto max-w-xl">
+        <div className="mb-5 flex items-center gap-4">
+          {product.images[0] && <img src={product.images[0].thumbUrl} alt="" className="size-20 rounded-xl object-cover" />}
+          <div>
+            <p className="text-lg font-bold">{product.name}</p>
+            <Price shop={shop} product={product} />
+          </div>
+        </div>
+        {product.description && <p className="mb-5 whitespace-pre-line leading-relaxed text-slate">{product.description}</p>}
+        <OrderForm key={product.id} shop={shop} product={product} title={props.heading} />
+      </div>
+    </section>
+  );
+}
+
+function Benefits({ section: { variant, props }, data }: PartProps<'benefits'>) {
+  const items = props.items.filter((i) => i.title || i.text);
+  if (variant === 'list') {
+    return (
+      <Wrap heading={props.heading}>
+        <ul className="divide-y divide-line border-y border-line">
+          {items.map((i, n) => (
+            <li key={n} className="grid gap-1 py-5 sm:grid-cols-[1fr_1.6fr] sm:gap-8">
+              <span className="text-lg font-semibold">{i.title}</span>
+              <span className="whitespace-pre-line leading-relaxed text-slate">{i.text}</span>
+            </li>
+          ))}
+        </ul>
+      </Wrap>
+    );
+  }
+  const steps = variant === 'steps';
+  const List = steps ? 'ol' : 'ul';
+  return (
+    <Wrap heading={props.heading}>
+      <List className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-10">
+        {items.map((i, n) => (
+          <li key={n} className={steps ? 'flex gap-4' : 'border-t-2 border-brand pt-4'}>
+            {steps && (
+              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-tint font-bold tabular-nums text-brand">
+                {localDigits(n + 1, data.shop.language)}
+              </span>
+            )}
+            <span>
+              <span className="block text-lg font-semibold">{i.title}</span>
+              <span className="mt-1 block whitespace-pre-line leading-relaxed text-slate">{i.text}</span>
+            </span>
+          </li>
+        ))}
+      </List>
+    </Wrap>
+  );
+}
+
+function TextBlock({ section: { variant, props }, data }: PartProps<'text'>) {
+  const image = variant === 'image' && props.imageId ? data.images[props.imageId] : undefined;
+  const body = <p className="max-w-prose whitespace-pre-line text-lg leading-relaxed text-slate">{props.text}</p>;
+  if (!image) return <Wrap heading={props.heading} narrow>{body}</Wrap>;
+  return (
+    <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-8 sm:px-6 sm:py-12 md:grid-cols-2 md:gap-14">
+      <Photo image={image} className="aspect-[4/5] w-full rounded-2xl bg-paper object-cover" />
+      <div>
+        {props.heading && <h2 className="mb-4 text-2xl font-bold tracking-tight sm:text-3xl">{props.heading}</h2>}
+        {body}
+      </div>
+    </section>
+  );
+}
+
+function Photos({ section: { variant, props }, data }: PartProps<'gallery'>) {
+  const chosen = props.imageIds.flatMap((id) => data.images[id] ?? []);
+  const photos = chosen.length ? chosen : (data.product?.images.slice(1) ?? []);
+  const strip = variant === 'strip';
+  return (
+    <Wrap heading={props.heading}>
+      <ul className={strip ? 'flex snap-x gap-4 overflow-x-auto pb-2' : 'grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3'}>
+        {photos.map((image) => (
+          <li key={image.id} className={strip ? 'w-64 shrink-0 snap-start sm:w-80' : ''}>
+            <Photo image={image} className={`w-full rounded-2xl bg-paper object-cover ${strip ? 'aspect-[4/5]' : 'aspect-square'}`} />
+          </li>
+        ))}
+      </ul>
+    </Wrap>
+  );
+}

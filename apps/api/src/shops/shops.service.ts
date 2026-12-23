@@ -1,10 +1,12 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, type User } from '@sellora/db';
+import { Prisma, type Shop, type User } from '@sellora/db';
 import {
+  DEFAULT_THEME,
   SUBDOMAIN_MESSAGES,
   TRIAL_CREDITS,
   TRIAL_DAYS,
   checkSubdomain,
+  pageSpecSchema,
   type CreateShopInput,
   type ShopSettingsInput,
 } from '@sellora/shared';
@@ -124,6 +126,22 @@ export class ShopsService {
   async publicBySubdomain(subdomain: string) {
     const shop = await this.prisma.shop.findUnique({ where: { subdomain: subdomain.toLowerCase() } });
     if (!shop || shop.status !== 'active') throw new NotFoundException({ error: 'shop_not_found' });
+    return this.publicView(shop);
+  }
+
+  async publicById(id: string) {
+    return this.publicView(await this.prisma.shop.findUniqueOrThrow({ where: { id } }));
+  }
+
+  private async publicView(shop: Shop) {
+    const [home, products] = await Promise.all([
+      this.prisma.page.findUnique({
+        where: { shopId_key: { shopId: shop.id, key: 'home' } },
+        select: { publishedVersion: { select: { spec: true } } },
+      }),
+      this.prisma.product.count({ where: { shopId: shop.id, status: 'active' } }),
+    ]);
+    const spec = pageSpecSchema.safeParse(home?.publishedVersion?.spec);
     return {
       name: shop.name,
       subdomain: shop.subdomain,
@@ -135,6 +153,10 @@ export class ShopsService {
         deliveryOutside: shop.deliveryOutside,
         freeDeliveryMin: shop.freeDeliveryMin,
       },
+      /** The home page's look is the look of the whole shop. */
+      theme: (spec.success && spec.data.theme) || DEFAULT_THEME,
+      /** One product is ordered straight from its page; several can go in a cart. */
+      hasCart: products > 1,
     };
   }
 }

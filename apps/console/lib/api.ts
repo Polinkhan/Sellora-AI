@@ -1,4 +1,4 @@
-import type { Language, OrderStatus, ProductStatus } from '@sellora/shared';
+import type { Language, OrderStatus, PageKind, PageSpec, ProductStatus } from '@sellora/shared';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
@@ -78,6 +78,27 @@ export type Overview = {
   salesToday: number;
   activeProducts: number;
 };
+
+export type PageState = { key: string; hasDraft: boolean; publishedAt: string | null };
+
+export type PageList = {
+  home: PageState;
+  products: (PageState & { name: string; status: ProductStatus; thumbUrl: string | null })[];
+};
+
+export type Images = Record<string, Image>;
+
+export type EditorPage = {
+  kind: PageKind;
+  spec: PageSpec;
+  hasDraft: boolean;
+  publishedAt: string | null;
+  images: Images;
+  /** Passed to the preview as it is. */
+  preview: { shop: unknown; products: unknown[]; product: { name: string; images: Image[] } | null };
+};
+
+export type PageVersion = { id: string; createdAt: string; live: boolean };
 
 export function errorMessage(e: unknown): string {
   return e instanceof ApiError ? e.message : 'Could not reach Sellora AI. Check your connection.';

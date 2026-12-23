@@ -6,24 +6,25 @@ import type { ReactNode } from 'react';
 import { api, storefrontUrl } from '@/lib/api';
 import { useShop } from '@/lib/shop';
 
-const NAV = [
+const NAV: { href: string; label: string; icon: string; editorsOnly?: boolean }[] = [
   { href: '/dashboard', label: 'Home', icon: 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z' },
   { href: '/orders', label: 'Orders', icon: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6' },
   { href: '/products', label: 'Products', icon: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9' },
+  { href: '/design', label: 'Design', icon: 'M4 4h16v16H4zM4 9h16M10 9v11', editorsOnly: true },
   { href: '/settings', label: 'Settings', icon: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 104 0 2 2 0 10-4 0M6 17a2 2 0 104 0 2 2 0 10-4 0' },
 ];
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const router = useRouter();
-  const { shop, phone } = useShop();
+  const { shop, phone, canEdit } = useShop();
 
   async function logout() {
     await api('/auth/logout', { method: 'POST' });
     router.replace('/signup');
   }
 
-  const links = NAV.map((item) => {
+  const links = NAV.filter((item) => canEdit || !item.editorsOnly).map((item) => {
     const active = path === item.href || path.startsWith(`${item.href}/`);
     return (
       <Link

@@ -13,12 +13,17 @@ Goal: a seller can run a shop end to end without AI. Scope comes from the [maste
 - [x] Delivery charges: inside and outside Dhaka city, free above an amount
 - [x] Orders: list, search, status steps, history, manual orders, stock taken and put back
 - [x] Repeat-order warning and the buyer's history in this shop
+- [x] Page templates: Simple, Launch, Boutique, Everyday, with wording in English and Bangla
+- [x] Page editor with live preview: 12 section types, colours, fonts, corners, undo, drafts, publish and version history
+- [x] Home page design, and a design per product
+- [x] Cart for shops with several products, with one order for everything in it
 - [x] Roles: order handlers can't change products or settings
 
 ## Left
 
-- [ ] Section library and ready-made templates (page specs, theme colours)
-- [ ] Cart for shops with several products (the API already takes several items per order)
+- [ ] Section types from the masterplan not built yet: comparison table
+- [ ] Page settings: Facebook Pixel ID, own title, description and share image
+- [ ] Clean-up of uploaded photos no product or page uses
 - [ ] Product categories and spreadsheet import
 - [ ] Fake-order checks: bot protection, phone code for risky orders, blocklist, platform-wide delivery history, risk score
 - [ ] Incomplete orders list
@@ -36,4 +41,9 @@ Goal: a seller can run a shop end to end without AI. Scope comes from the [maste
 - **The buyer's form never sets a price.** The API works out every amount from the database.
 - **Buyers never see exact stock**, only how many they can order, up to 20.
 - **Product links never change**, even after a rename, so shared posts keep working.
+- **Pages are data, not HTML** (`PageSpec` in `@sellora/shared`). Templates, the editor and, from Phase 2, the AI all write the same format, and the storefront draws it.
+- **The home page's look is the shop's look.** A product page follows it unless the seller gives it its own.
+- **Template wording makes no promises for the seller.** Return policies, delivery times and reviews start empty.
+- **Drafts never leave the console.** The preview is the real storefront in a frame; it draws what the console sends and accepts messages from the console's address only.
+- **A published page must be able to sell:** the home page needs its products, a product page needs exactly one order form.
 - **Product text has one language**, whichever the seller writes. The second language comes with AI in Phase 2.

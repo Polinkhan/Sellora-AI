@@ -68,6 +68,7 @@ export class OrdersService {
           throw new ConflictException({
             error: 'product_unavailable',
             message: 'This product is no longer available.',
+            productId: line.productId,
           });
         }
         const variant = product.variants.find((v) => v.id === line.variantId);
@@ -86,6 +87,7 @@ export class OrdersService {
               error: 'out_of_stock',
               message: stock > 0 ? `Only ${stock} left of ${product.name}.` : `${product.name} is out of stock.`,
               left: stock,
+              product: product.name,
             });
           }
         }

@@ -125,6 +125,13 @@ export class ProductsService {
     return products.map(buyerView);
   }
 
+  /** The buyer's view of any product, live or not, for the page editor's preview. */
+  async buyerPreview(shopId: string, id: string) {
+    const product = await this.prisma.product.findFirst({ where: { id, shopId }, include });
+    if (!product) throw productNotFound();
+    return buyerView(product);
+  }
+
   async publicGet(subdomain: string, slug: string) {
     const product = await this.prisma.product.findFirst({
       where: { slug, status: 'active', shop: { subdomain: subdomain.toLowerCase(), status: 'active' } },

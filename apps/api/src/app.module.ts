@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module';
 import { HealthController } from './health/health.controller';
 import { MediaModule } from './media/media.module';
 import { OrdersModule } from './orders/orders.module';
+import { PagesModule } from './pages/pages.module';
 import { PrismaModule } from './prisma/prisma.service';
 import { ProductsModule } from './products/products.module';
 import { ShopsModule } from './shops/shops.module';
@@ -20,6 +21,7 @@ import { SmsModule } from './sms/sms';
     MediaModule,
     ProductsModule,
     OrdersModule,
+    PagesModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

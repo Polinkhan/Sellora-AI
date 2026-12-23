@@ -1,13 +1,20 @@
-import { Figtree, Noto_Sans_Bengali } from 'next/font/google';
+import { Baloo_Da_2, Figtree, Newsreader, Noto_Sans_Bengali, Noto_Serif_Bengali } from 'next/font/google';
 import type { ReactNode } from 'react';
 import './globals.css';
 
+// One pair per font choice in @sellora/shared. Browsers download only the files a page uses,
+// so nothing but the default is preloaded.
 const figtree = Figtree({ subsets: ['latin'], variable: '--font-figtree' });
-const bengali = Noto_Sans_Bengali({ subsets: ['bengali'], variable: '--font-bengali', preload: false });
+const sansBengali = Noto_Sans_Bengali({ subsets: ['bengali'], variable: '--font-bengali', preload: false });
+const newsreader = Newsreader({ subsets: ['latin'], variable: '--font-newsreader', preload: false });
+const serifBengali = Noto_Serif_Bengali({ subsets: ['bengali'], variable: '--font-serif-bengali', preload: false });
+const baloo = Baloo_Da_2({ subsets: ['bengali', 'latin'], variable: '--font-baloo', preload: false });
+
+const fonts = [figtree, sansBengali, newsreader, serifBengali, baloo].map((f) => f.variable).join(' ');
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${figtree.variable} ${bengali.variable}`}>
+    <html lang="en" className={fonts}>
       <body className="antialiased">{children}</body>
     </html>
   );

@@ -7,5 +7,6 @@ import { ShopsService } from './shops.service';
   imports: [AuthModule],
   controllers: [ShopsController, ShopSettingsController, PublicShopsController],
   providers: [ShopsService],
+  exports: [ShopsService],
 })
 export class ShopsModule {}

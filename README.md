@@ -8,12 +8,12 @@ One product photo in, a working online shop out: AI storefronts, Facebook posts,
 
 | Path | What it is |
 | --- | --- |
-| `apps/api` | NestJS API at `/v1`: phone OTP login, shops, products, photos, orders |
-| `apps/console` | Next.js seller console: sign-up, products, orders, settings (port 3000) |
-| `apps/storefront` | Next.js storefronts with the order form, served at `<shop>.<root domain>` (port 3001) |
+| `apps/api` | NestJS API at `/v1`: phone OTP login, shops, products, photos, orders, page designs |
+| `apps/console` | Next.js seller console: sign-up, products, orders, page editor, settings (port 3000) |
+| `apps/storefront` | Next.js storefronts with the cart and order form, served at `<shop>.<root domain>` (port 3001) |
 | `apps/worker` | BullMQ background worker (one `system` queue for now) |
 | `packages/db` | Prisma schema and migrations (PostgreSQL) |
-| `packages/shared` | Rules shared by API and console: phone numbers, money, districts, delivery charges, order steps, input schemas |
+| `packages/shared` | Rules shared by API and console: phone numbers, money, districts, delivery charges, order steps, page format, themes, templates, input schemas |
 | `packages/ui` | Design tokens (Tailwind v4 theme) |
 
 ## Run it locally
@@ -57,6 +57,18 @@ The API tests delete rows, so they refuse to run unless the database name ends i
 4. Sellers move orders with `POST /v1/shops/:shopId/orders/:id/status`. The allowed steps are `ORDER_MOVES` in `@sellora/shared`. Cancelled and returned orders put stock back.
 
 Uploaded photos are stored in `apps/api/.data/media` (`MEDIA_DIR`). That suits one machine only; staging and production need shared storage.
+
+## How pages work
+
+A storefront page is a `PageSpec`: a theme and a list of sections, stored as JSON. Without one, buyers see `standardPage()`. Saving in the editor writes a draft; publishing adds a row to `page_versions` and points the page at it.
+
+To add a section type:
+
+1. Add its fields to `sectionSchema` and `SECTIONS_FOR` in `packages/shared/src/pages.ts`.
+2. Draw it in `apps/storefront/components/sections.tsx`.
+3. Add its name and form fields in `apps/console/components/section-fields.tsx`.
+
+TypeScript reports the places you miss. In production, set `NEXT_PUBLIC_CONSOLE_URL` when building the storefront, or the editor's preview stays blank.
 
 ## Deploy images
 

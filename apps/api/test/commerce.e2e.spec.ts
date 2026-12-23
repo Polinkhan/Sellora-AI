@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ThrottlerStorage } from '@nestjs/throttler';
+import { pageFromTemplate } from '@sellora/shared';
 import sharp from 'sharp';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -10,7 +11,7 @@ import { SESSION_COOKIE } from '../src/config';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { ConsoleSmsProvider } from '../src/sms/sms';
 
-type Method = 'get' | 'post' | 'patch';
+type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
 type Seller = { cookie: string; shopId: string; subdomain: string };
 
 describe('Phase 1: products and orders', () => {
@@ -125,6 +126,9 @@ describe('Phase 1: products and orders', () => {
       const product = await newProduct();
       await pub('post', '/orders').send(orderFor(product.id)).expect(201);
       const order = (await as(seller, 'get', '/orders')).body.orders[0];
+      const home = pageFromTemplate('launch', 'home', 'en');
+      await as(seller, 'post', '/pages/home/publish').send({ spec: home }).expect(201);
+      const version = (await as(seller, 'get', '/pages/home/versions')).body[0].id;
 
       const routes: [Method, string, object?][] = [
         ['get', '/settings'],
@@ -139,6 +143,13 @@ describe('Phase 1: products and orders', () => {
         ['post', '/orders', orderFor(product.id)],
         ['get', `/orders/${order.id}`],
         ['post', `/orders/${order.id}/status`, { status: 'cancelled' }],
+        ['get', '/pages'],
+        ['get', '/pages/home'],
+        ['put', '/pages/home/draft', { spec: home }],
+        ['post', '/pages/home/publish', { spec: home }],
+        ['delete', '/pages/home'],
+        ['get', '/pages/home/versions'],
+        ['get', `/pages/home/versions/${version}`],
       ];
       for (const [method, path, body] of routes) {
         // The rival asks for the seller's shop directly.
@@ -156,6 +167,10 @@ describe('Phase 1: products and orders', () => {
       await as(rival, 'post', '/orders').send(orderFor(product.id)).expect(409);
       await pub('post', '/orders', rival.subdomain).send(orderFor(product.id)).expect(409);
       const image = await as(seller, 'post', '/media').attach('file', await photo(), 'a.jpg').expect(201);
+      await as(rival, 'get', `/pages/${product.id}`).expect(404);
+      await as(rival, 'get', `/pages/home/versions/${version}`).expect(404);
+      const stolen = { ...home, sections: [{ id: 'g', type: 'gallery', variant: 'grid', props: { imageIds: [image.body.id] } }] };
+      await as(rival, 'put', '/pages/home/draft').send({ spec: stolen }).expect(400);
       await as(rival, 'post', '/products').send({ name: 'Copy', price: 1000, imageIds: [image.body.id] }).expect(400);
     });
 
@@ -303,6 +318,75 @@ describe('Phase 1: products and orders', () => {
       const res = await as(seller, 'post', '/orders').send(orderFor(product.id, { deliveryCharge: 3000 })).expect(201);
       expect(res.body).toMatchObject({ source: 'manual', deliveryCharge: 3000, total: 153000 });
     });
+  });
+
+  describe('pages', () => {
+    const boutique = pageFromTemplate('boutique', 'home', 'en');
+
+    it('shows buyers a page only after it is published', async () => {
+      await newProduct();
+      expect((await pub('get', '/pages/home').expect(200)).body).toEqual({ spec: null, images: {} });
+      const fresh = (await as(seller, 'get', '/pages/home').expect(200)).body;
+      expect(fresh).toMatchObject({ kind: 'home', hasDraft: false, publishedAt: null });
+      expect(fresh.spec.sections.map((s: { type: string }) => s.type)).toEqual(['products']);
+
+      await as(seller, 'put', '/pages/home/draft').send({ spec: boutique }).expect(200);
+      expect((await as(seller, 'get', '/pages/home')).body).toMatchObject({ hasDraft: true, spec: boutique });
+      expect((await pub('get', '/pages/home')).body.spec).toBeNull();
+      expect((await pub('get', '')).body.theme.palette).toBe('bottle');
+
+      await as(seller, 'post', '/pages/home/publish').send({ spec: boutique }).expect(201);
+      expect((await as(seller, 'get', '/pages/home')).body.hasDraft).toBe(false);
+      expect((await pub('get', '/pages/home')).body.spec).toEqual(boutique);
+      expect((await pub('get', '')).body.theme.palette).toBe('plum');
+    });
+
+    it('keeps every published version and can go back to the standard page', async () => {
+      const second = { ...boutique, sections: boutique.sections.slice(0, 2) };
+      await as(seller, 'post', '/pages/home/publish').send({ spec: boutique }).expect(201);
+      await as(seller, 'post', '/pages/home/publish').send({ spec: second }).expect(201);
+      const versions = (await as(seller, 'get', '/pages/home/versions').expect(200)).body;
+      expect(versions.map((v: { live: boolean }) => v.live)).toEqual([true, false]);
+      const first = await as(seller, 'get', `/pages/home/versions/${versions[1].id}`).expect(200);
+      expect(first.body.spec).toEqual(boutique);
+      await as(seller, 'delete', '/pages/home').expect(200);
+      expect((await pub('get', '/pages/home')).body.spec).toBeNull();
+      expect((await as(seller, 'get', '/pages/home/versions')).body).toHaveLength(2);
+    });
+
+    it('gives a product its own page with its photos, and refuses one without an order form', async () => {
+      const image = (await as(seller, 'post', '/media').attach('file', await photo(), 'a.jpg').expect(201)).body;
+      const product = await newProduct();
+      const launch = pageFromTemplate('launch', 'product', 'en');
+      const spec = {
+        ...launch,
+        sections: launch.sections.map((s) => (s.type === 'gallery' ? { ...s, props: { ...s.props, imageIds: [image.id] } } : s)),
+      };
+      const noForm = { ...spec, sections: spec.sections.filter((s) => s.type !== 'order') };
+      const refused = await as(seller, 'post', `/pages/${product.id}/publish`).send({ spec: noForm }).expect(400);
+      expect(refused.body.message).toMatch(/order section/);
+      await as(seller, 'post', `/pages/${product.id}/publish`).send({ spec }).expect(201);
+      const shown = (await pub('get', '/pages/products/red-saree').expect(200)).body;
+      expect(shown.spec).toEqual(spec);
+      expect(shown.images[image.id].url).toBe(image.url);
+      await as(seller, 'patch', `/products/${product.id}`).send({ status: 'draft' }).expect(200);
+      expect((await pub('get', '/pages/products/red-saree')).body.spec).toBeNull();
+      expect((await as(seller, 'get', `/pages/${product.id}`)).body.preview.product.name).toBe('Red Saree');
+    });
+  });
+
+  it('offers a cart only when there are several products, and takes them in one order', async () => {
+    const a = await newProduct({ stock: 5 });
+    expect((await pub('get', '')).body.hasCart).toBe(false);
+    const b = await newProduct({ name: 'Blue Saree', price: 100000, stock: 1 });
+    expect((await pub('get', '')).body.hasCart).toBe(true);
+    const items = [{ productId: a.id, quantity: 2 }, { productId: b.id, quantity: 1 }];
+    const placed = await pub('post', '/orders').send(orderFor(a.id, { items })).expect(201);
+    expect(placed.body).toMatchObject({ subtotal: 400000, total: 406000 });
+    // One item short: nothing is taken for the others.
+    const short = await pub('post', '/orders').send(orderFor(a.id, { items })).expect(409);
+    expect(short.body).toMatchObject({ error: 'out_of_stock', product: 'Blue Saree', left: 0 });
+    expect(await stockOf(a.id)).toBe(3);
   });
 
   it('applies new delivery settings and opens only public routes to other sites', async () => {

@@ -1,4 +1,4 @@
-import type { DeliveryRules, Language } from '@sellora/shared';
+import type { DeliveryRules, Language, PageSpec, Theme } from '@sellora/shared';
 import { cache } from 'react';
 
 export type Shop = {
@@ -8,7 +8,12 @@ export type Shop = {
   language: Language;
   contactPhone: string | null;
   delivery: DeliveryRules;
+  theme: Theme;
+  hasCart: boolean;
 };
+
+export type Image = { id: string; url: string; thumbUrl: string; width: number; height: number };
+export type Images = Record<string, Image>;
 
 export type Product = {
   id: string;
@@ -17,7 +22,7 @@ export type Product = {
   description: string;
   price: number;
   comparePrice: number | null;
-  images: { id: string; url: string; thumbUrl: string; width: number; height: number }[];
+  images: Image[];
   variants: { id: string; name: string; price: number; maxQuantity: number }[];
   maxQuantity: number;
 };
@@ -37,3 +42,10 @@ export const getProducts = cache(async (shop: string) => (await get<Product[]>(`
 export const getProduct = cache((shop: string, slug: string) =>
   get<Product>(`${encodeURIComponent(shop)}/products/${encodeURIComponent(slug)}`),
 );
+
+/** The seller's published page. A null spec means the standard page. Leave out the slug for the home page. */
+export const getPage = cache(async (shop: string, slug?: string) => {
+  const path = slug === undefined ? 'home' : `products/${encodeURIComponent(slug)}`;
+  const page = await get<{ spec: PageSpec | null; images: Images }>(`${encodeURIComponent(shop)}/pages/${path}`);
+  return page ?? { spec: null, images: {} };
+});

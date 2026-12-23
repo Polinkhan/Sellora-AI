@@ -115,6 +115,7 @@ model Shop {
   media           Media[]
   customers       Customer[]
   orders          Order[]
+  pages           Page[]
 
   @@map("shops")
 }
@@ -198,6 +199,7 @@ model Product {
   shop         Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
   variants     ProductVariant[]
   images       Media[]
+  page         Page?
   orderItems   OrderItem[]
 
   @@unique([shopId, slug])
@@ -341,4 +343,40 @@ model OrderEvent {
 
   @@index([orderId, createdAt])
   @@map("order_events")
+}
+
+/// A storefront page. Its content is a PageSpec (see @sellora/shared), never HTML.
+model Page {
+  id                 String        @id @default(cuid())
+  shopId             String
+  /// "home", or the product's id for that product's own page.
+  key                String
+  productId          String?       @unique
+  /// Unpublished edits. Null = nothing to publish.
+  draft              Json?
+  publishedVersionId String?       @unique
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  shop               Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  product            Product?      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  publishedVersion   PageVersion?  @relation("published", fields: [publishedVersionId], references: [id], onDelete: SetNull)
+  versions           PageVersion[] @relation("history")
+
+  @@unique([shopId, key])
+  @@map("pages")
+}
+
+/// One row per publish, so a seller can go back to an earlier page.
+model PageVersion {
+  id          String   @id @default(cuid())
+  shopId      String
+  pageId      String
+  spec        Json
+  createdById String?
+  createdAt   DateTime @default(now())
+  page        Page     @relation("history", fields: [pageId], references: [id], onDelete: Cascade)
+  publishedOn Page?    @relation("published")
+
+  @@index([pageId, createdAt])
+  @@map("page_versions")
 }

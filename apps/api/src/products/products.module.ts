@@ -76,5 +76,6 @@ export class PublicProductsController {
   imports: [AuthModule],
   controllers: [ProductsController, PublicProductsController],
   providers: [ProductsService],
+  exports: [ProductsService],
 })
 export class ProductsModule {}

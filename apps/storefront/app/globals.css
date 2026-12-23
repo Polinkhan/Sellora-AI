@@ -1,9 +1,19 @@
 @import 'tailwindcss';
 @import '@sellora/ui/theme.css';
 
-/* Figtree has no Bangla letters, so those fall through to Noto Sans Bengali. */
-body {
+/* Latin letters come from the first font, Bangla letters fall through to the second. */
+body,
+[data-font='modern'] {
   font-family: var(--font-figtree), var(--font-bengali), system-ui, sans-serif;
+}
+[data-font='elegant'] {
+  font-family: var(--font-newsreader), var(--font-serif-bengali), Georgia, serif;
+}
+[data-font='friendly'] {
+  font-family: var(--font-baloo), system-ui, sans-serif;
+}
+
+body {
   color: var(--color-ink);
   background: #fff;
 }

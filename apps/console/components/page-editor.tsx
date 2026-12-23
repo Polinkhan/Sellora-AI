@@ -1,0 +1,434 @@
+'use client';
+
+import {
+  CORNERS,
+  DEFAULT_THEME,
+  FONTS,
+  MAX_SECTIONS,
+  PALETTES,
+  SECTIONS_FOR,
+  TEMPLATES,
+  isSectionEmpty,
+  pageFromTemplate,
+  publishProblem,
+  sectionSchema,
+  type CornerId,
+  type FontId,
+  type Language,
+  type PageSpec,
+  type PaletteId,
+  type Section,
+  type SectionType,
+  type TemplateId,
+  type Theme,
+} from '@sellora/shared';
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { api, errorMessage, storefrontUrl, type EditorPage, type Image, type Images, type PageVersion } from '@/lib/api';
+import { useShop } from '@/lib/shop';
+import { SECTION_NAMES, SectionFields, VARIANT_NAMES } from './section-fields';
+import { Button, ErrorNote, buttonClass, dateTime, inputClass } from './ui';
+
+type Tab = 'sections' | 'template' | 'look' | 'history';
+type Saving = 'idle' | 'waiting' | 'saving' | 'failed';
+const TABS: [Tab, string][] = [['sections', 'Sections'], ['template', 'Templates'], ['look', 'Look'], ['history', 'History']];
+
+/** The layouts each section offers, read from the schema so the two can't drift apart. */
+const VARIANTS = Object.fromEntries(
+  sectionSchema.options.map((o) => [o.shape.type.value, o.shape.variant.options as string[]]),
+) as Record<SectionType, string[]>;
+
+export function PageEditor({ pageKey, initial }: { pageKey: string; initial: EditorPage }) {
+  const { shop } = useShop();
+  const base = `/shops/${shop.id}/pages/${pageKey}`;
+  const { kind, preview } = initial;
+  const language = (preview.shop as { language: Language }).language;
+
+  const [spec, setSpec] = useState(initial.spec);
+  const [images, setImages] = useState<Images>(initial.images);
+  const [past, setPast] = useState<PageSpec[]>([]);
+  const [open, setOpen] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>(initial.publishedAt || initial.hasDraft ? 'sections' : 'template');
+  const [showPreview, setShowPreview] = useState(false);
+  const [phone, setPhone] = useState(true);
+  const [saving, setSaving] = useState<Saving>('idle');
+  const [changed, setChanged] = useState(initial.hasDraft);
+  const [publishedAt, setPublishedAt] = useState(initial.publishedAt);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const lastEdit = useRef({ what: '', at: 0 });
+  /** Edits not yet stored as a draft. */
+  const pending = useRef<PageSpec | null>(null);
+  /** Saves run one after another, so an older draft can't land on top of a newer one. */
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+
+  const saveNow = useCallback(() => {
+    queue.current = queue.current.then(async () => {
+      const next = pending.current;
+      if (!next) return;
+      pending.current = null;
+      setSaving('saving');
+      try {
+        await api(`${base}/draft`, { method: 'PUT', body: JSON.stringify({ spec: next }) });
+        setSaving(pending.current ? 'waiting' : 'idle');
+      } catch (e) {
+        pending.current ??= next;
+        setSaving('failed');
+        setError(errorMessage(e));
+      }
+    });
+    return queue.current;
+  }, [base]);
+
+  /** Every change goes through here. Typing in one field counts as one step for Undo. */
+  function change(next: PageSpec, what = '') {
+    const now = Date.now();
+    const sameStep = what !== '' && lastEdit.current.what === what && now - lastEdit.current.at < 2000;
+    lastEdit.current = { what, at: now };
+    if (!sameStep) setPast((p) => [...p.slice(-49), spec]);
+    apply(next);
+  }
+
+  function apply(next: PageSpec) {
+    setSpec(next);
+    pending.current = next;
+    setSaving('waiting');
+    setChanged(true);
+    setNotice('');
+    setError('');
+  }
+
+  function undo() {
+    const previous = past.at(-1);
+    if (!previous) return;
+    setPast(past.slice(0, -1));
+    lastEdit.current = { what: '', at: 0 };
+    apply(previous);
+  }
+
+  useEffect(() => {
+    if (!pending.current) return;
+    const timer = setTimeout(() => void saveNow(), 800);
+    return () => clearTimeout(timer);
+  }, [spec, saveNow]);
+
+  // Leaving with the last edit unsaved: ask on closing the tab, save on moving within the console.
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => pending.current && e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      void saveNow();
+    };
+  }, [saveNow]);
+
+  const setSections = (sections: Section[], what?: string) => change({ ...spec, sections }, what);
+  const patch = (id: string, values: Partial<Section>, what?: string) =>
+    setSections(spec.sections.map((s) => (s.id === id ? ({ ...s, ...values } as Section) : s)), what);
+
+  function move(index: number, by: number) {
+    const sections = [...spec.sections];
+    const [section] = sections.splice(index, 1);
+    sections.splice(index + by, 0, section!);
+    setSections(sections);
+  }
+
+  function add(type: SectionType) {
+    const section = sectionSchema.parse({ id: crypto.randomUUID(), type, variant: VARIANTS[type][0], props: {} });
+    // New sections go above the order form, which works best last.
+    const last = spec.sections.at(-1);
+    const at = last?.type === 'order' ? spec.sections.length - 1 : spec.sections.length;
+    setSections([...spec.sections.slice(0, at), section, ...spec.sections.slice(at)]);
+    setOpen(section.id);
+  }
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await action();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const publish = () => {
+    const problem = publishProblem(kind, spec);
+    if (problem) return setError(problem);
+    // Publishing sends the page itself, so an unsaved edit isn't needed as a draft any more.
+    pending.current = null;
+    void run(async () => {
+      await queue.current;
+      const res = await api<{ publishedAt: string }>(`${base}/publish`, { method: 'POST', body: JSON.stringify({ spec }) });
+      setPublishedAt(res.publishedAt);
+      setChanged(false);
+      setSaving('idle');
+      setNotice('Published. Buyers see this page now.');
+    });
+  };
+
+  const standard = () =>
+    run(async () => {
+      pending.current = null;
+      await queue.current;
+      const page = await api<EditorPage>(base, { method: 'DELETE' });
+      setPast((p) => [...p, spec]);
+      setSpec(page.spec);
+      setPublishedAt(null);
+      setChanged(false);
+      setSaving('idle');
+      setNotice('Buyers see the standard page again.');
+    });
+
+  const restore = (id: string) =>
+    run(async () => {
+      const version = await api<{ spec: PageSpec; images: Images }>(`${base}/versions/${id}`);
+      setImages((i) => ({ ...i, ...version.images }));
+      change(version.spec);
+      setNotice('This is the earlier version. Publish to make it live.');
+    });
+
+  const status =
+    saving === 'failed' ? 'Not saved' : saving !== 'idle' ? 'Saving…' : changed ? 'Draft saved' : publishedAt ? 'Live' : 'Standard page';
+  const photos = preview.product?.images.length ?? 0;
+  const liveUrl = storefrontUrl(shop.subdomain);
+
+  return (
+    <div className="flex h-dvh flex-col">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-white px-4 py-2.5">
+        <Link href="/design" className="text-sm font-semibold text-brand hover:underline">Back</Link>
+        <h1 className="min-w-0 truncate font-bold">{preview.product?.name ?? 'Home page'}</h1>
+        <span role="status" className={`text-sm ${saving === 'failed' ? 'font-semibold text-danger' : 'text-muted'}`}>{status}</span>
+        {saving === 'failed' && <button type="button" onClick={() => void saveNow()} className="text-sm font-semibold text-brand">Try again</button>}
+        <div className="ml-auto flex items-center gap-2">
+          <Button kind="secondary" className="lg:hidden" onClick={() => setShowPreview(!showPreview)}>{showPreview ? 'Edit' : 'Preview'}</Button>
+          <Button kind="secondary" disabled={!past.length || busy} onClick={undo}>Undo</Button>
+          <Button disabled={busy || (!changed && !!publishedAt)} onClick={publish}>{busy ? 'Please wait…' : 'Publish'}</Button>
+        </div>
+      </header>
+
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[400px_1fr]">
+        <div className={`min-h-0 flex-col border-r border-line bg-white ${showPreview ? 'hidden lg:flex' : 'flex'}`}>
+          <div role="tablist" className="flex border-b border-line px-2">
+            {TABS.map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`h-11 flex-1 border-b-2 text-sm font-semibold ${tab === id ? 'border-brand text-brand' : 'border-transparent text-slate hover:text-ink'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+            <ErrorNote>{error}</ErrorNote>
+            {notice && <p role="status" className="rounded-xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand">{notice}</p>}
+            {tab === 'sections' && (
+              <>
+                <ol className="flex flex-col gap-2">
+                  {spec.sections.map((s, i) => (
+                    <li key={s.id} className={`rounded-xl border ${open === s.id ? 'border-ink' : 'border-line'}`}>
+                      <div className="flex items-center">
+                        <button type="button" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)} className="min-w-0 flex-1 px-3.5 py-3 text-left">
+                          <span className={`block text-sm font-semibold ${s.hidden ? 'text-muted' : ''}`}>{SECTION_NAMES[s.type]}</span>
+                          <span className="block truncate text-xs text-muted">
+                            {s.hidden ? 'Hidden' : isSectionEmpty(s, photos) ? 'Not shown until you fill it in' : ('heading' in s.props && s.props.heading) || VARIANT_NAMES[s.variant]}
+                          </span>
+                        </button>
+                        <IconButton label={`Move ${SECTION_NAMES[s.type]} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</IconButton>
+                        <IconButton label={`Move ${SECTION_NAMES[s.type]} down`} disabled={i === spec.sections.length - 1} onClick={() => move(i, 1)}>↓</IconButton>
+                      </div>
+                      {open === s.id && (
+                        <div className="flex flex-col gap-4 border-t border-line p-3.5">
+                          {VARIANTS[s.type].length > 1 && (
+                            <Choice label="Layout" options={VARIANTS[s.type].map((v) => [v, VARIANT_NAMES[v] ?? v])} value={s.variant} onChange={(variant) => patch(s.id, { variant } as Partial<Section>)} />
+                          )}
+                          <SectionFields
+                            section={s}
+                            images={images}
+                            onImage={(image: Image) => setImages((all) => ({ ...all, [image.id]: image }))}
+                            onChange={(props) => patch(s.id, { props } as Partial<Section>, s.id)}
+                          />
+                          <div className="flex gap-4 border-t border-line pt-3 text-sm font-semibold">
+                            <button type="button" className="text-slate hover:text-ink" onClick={() => patch(s.id, { hidden: !s.hidden })}>{s.hidden ? 'Show' : 'Hide'}</button>
+                            {spec.sections.length < MAX_SECTIONS && s.type !== 'buy' && s.type !== 'order' && (
+                              <button type="button" className="text-slate hover:text-ink" onClick={() => setSections([...spec.sections.slice(0, i + 1), { ...s, id: crypto.randomUUID() }, ...spec.sections.slice(i + 1)])}>Duplicate</button>
+                            )}
+                            <button type="button" className="ml-auto text-danger hover:underline" onClick={() => setSections(spec.sections.filter((x) => x.id !== s.id))}>Delete</button>
+                          </div>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+                {spec.sections.length < MAX_SECTIONS && (
+                  <select aria-label="Add a section" className={inputClass} value="" onChange={(e) => e.target.value && add(e.target.value as SectionType)}>
+                    <option value="">Add a section…</option>
+                    {SECTIONS_FOR[kind].map((type) => <option key={type} value={type}>{SECTION_NAMES[type]}</option>)}
+                  </select>
+                )}
+              </>
+            )}
+
+            {tab === 'template' && (
+              <>
+                <p className="text-sm text-slate">A template replaces the sections on this page. Undo brings your page back, and buyers see nothing until you publish.</p>
+                {(Object.keys(TEMPLATES) as TemplateId[]).map((id) => (
+                  <button key={id} type="button" onClick={() => { change(pageFromTemplate(id, kind, language)); setOpen(null); }} className="flex items-start gap-3.5 rounded-xl border border-line p-3.5 text-left hover:border-ink">
+                    <Sketch template={id} kind={kind} language={language} />
+                    <span>
+                      <span className="block font-semibold">{TEMPLATES[id].name}</span>
+                      <span className="mt-0.5 block text-sm text-slate">{TEMPLATES[id].description}</span>
+                    </span>
+                  </button>
+                ))}
+              </>
+            )}
+
+            {tab === 'look' && <Look spec={spec} own={kind === 'product'} shopTheme={(preview.shop as { theme: Theme }).theme} onChange={(theme) => change({ ...spec, theme })} />}
+
+            {tab === 'history' && <History base={base} publishedAt={publishedAt} busy={busy} onRestore={restore} onStandard={standard} />}
+          </div>
+        </div>
+
+        <div className={`min-h-0 flex-col items-center gap-3 bg-paper p-3 lg:p-5 ${showPreview ? 'flex' : 'hidden lg:flex'}`}>
+          <div className="hidden items-center gap-4 lg:flex">
+            <Choice options={[['phone', 'Phone'], ['computer', 'Computer']]} value={phone ? 'phone' : 'computer'} onChange={(v) => setPhone(v === 'phone')} />
+            {publishedAt && <a href={liveUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-brand hover:underline">Open my shop</a>}
+          </div>
+          <PreviewFrame spec={spec} images={images} data={preview} focus={open} phone={phone} src={`${liveUrl}/preview`} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function IconButton({ label, children, ...props }: { label: string; disabled: boolean; onClick: () => void; children: ReactNode }) {
+  return <button type="button" aria-label={label} {...props} className="flex size-11 items-center justify-center text-slate hover:text-ink disabled:text-line">{children}</button>;
+}
+
+function Choice({ label, options, value, onChange }: { label?: string; options: [string, string][]; value: string; onChange: (v: string) => void }) {
+  return (
+    <div role="group" aria-label={label ?? options.map((o) => o[1]).join(' or ')} className="flex flex-col gap-1.5">
+      {label && <p className="text-sm font-semibold">{label}</p>}
+      <div className="flex flex-wrap gap-1.5">
+        {options.map(([id, name]) => (
+          <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)} className={`h-9 rounded-lg border px-3 text-sm font-semibold ${value === id ? 'border-ink bg-ink text-white' : 'border-line bg-white text-slate hover:border-ink'}`}>{name}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Look({ spec, own, shopTheme, onChange }: { spec: PageSpec; own: boolean; shopTheme: Theme; onChange: (t: Theme | null) => void }) {
+  const theme = spec.theme ?? shopTheme ?? DEFAULT_THEME;
+  const set = (values: Partial<Theme>) => onChange({ ...theme, ...values });
+  return (
+    <div className="flex flex-col gap-5">
+      {own && (
+        <label className="flex items-center gap-3 text-sm font-semibold">
+          <input type="checkbox" className="size-5 accent-brand" checked={spec.theme === null} onChange={(e) => onChange(e.target.checked ? null : theme)} />
+          Same look as the home page
+        </label>
+      )}
+      {(!own || spec.theme) && (
+        <>
+          <div role="group" aria-label="Colour" className="flex flex-col gap-1.5">
+            <p className="text-sm font-semibold">Colour</p>
+            <div className="grid grid-cols-2 gap-2">
+              {(Object.keys(PALETTES) as PaletteId[]).map((id) => (
+                <button key={id} type="button" aria-pressed={theme.palette === id} onClick={() => set({ palette: id })} className={`flex h-12 items-center gap-3 rounded-xl border px-3 text-sm font-semibold ${theme.palette === id ? 'border-2 border-ink' : 'border-line hover:border-ink'}`}>
+                  <span aria-hidden className="size-6 rounded-full" style={{ background: PALETTES[id].accent }} />
+                  {PALETTES[id].name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <Choice label="Font" options={Object.entries(FONTS)} value={theme.font} onChange={(font) => set({ font: font as FontId })} />
+          <Choice label="Corners" options={Object.entries(CORNERS).map(([id, c]) => [id, c.name])} value={theme.corners} onChange={(corners) => set({ corners: corners as CornerId })} />
+        </>
+      )}
+      {!own && <p className="text-sm text-muted">Product pages use this look too, unless you give one its own.</p>}
+    </div>
+  );
+}
+
+function History({ base, publishedAt, busy, onRestore, onStandard }: { base: string; publishedAt: string | null; busy: boolean; onRestore: (id: string) => void; onStandard: () => void }) {
+  const [versions, setVersions] = useState<PageVersion[] | null>(null);
+  const [error, setError] = useState('');
+  const [asking, setAsking] = useState(false);
+  useEffect(() => {
+    api<PageVersion[]>(`${base}/versions`).then(setVersions).catch((e) => setError(errorMessage(e)));
+  }, [base, publishedAt]);
+
+  if (error) return <ErrorNote>{error}</ErrorNote>;
+  if (!versions) return <p className="text-sm text-slate">Loading history…</p>;
+  return (
+    <>
+      {!versions.length && <p className="text-sm text-slate">Each time you publish, the page is kept here so you can go back to it.</p>}
+      <ul className="divide-y divide-line">
+        {versions.map((v) => (
+          <li key={v.id} className="flex min-h-12 items-center justify-between gap-3 text-sm">
+            <span className="font-medium">{dateTime(v.createdAt)}</span>
+            {v.live ? <span className="font-semibold text-brand">Live now</span> : <button type="button" disabled={busy} onClick={() => onRestore(v.id)} className="font-semibold text-slate hover:text-ink">Open this version</button>}
+          </li>
+        ))}
+      </ul>
+      {publishedAt &&
+        (asking ? (
+          <div className="flex flex-col gap-2 rounded-xl border border-line p-3.5">
+            <p className="text-sm">Take your design off the shop and show the standard page? It stays in this history.</p>
+            <div className="flex gap-2">
+              <Button kind="danger" disabled={busy} onClick={() => { setAsking(false); onStandard(); }}>Use standard page</Button>
+              <Button kind="secondary" onClick={() => setAsking(false)}>Keep my design</Button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className={`${buttonClass('secondary')} self-start`} onClick={() => setAsking(true)}>Go back to the standard page</button>
+        ))}
+    </>
+  );
+}
+
+/** A small drawing of the template's own sections, so the picture always matches the page. */
+function Sketch({ template, kind, language }: { template: TemplateId; kind: EditorPage['kind']; language: Language }) {
+  const { accent, tint } = PALETTES[TEMPLATES[template].theme.palette];
+  return (
+    <span aria-hidden className="flex w-16 shrink-0 flex-col gap-1 rounded-md border border-line p-1">
+      {pageFromTemplate(template, kind, language).sections.map((s) => {
+        if (s.type === 'hero') return <span key={s.id} className="h-7 rounded-sm" style={{ background: accent }} />;
+        if (s.type === 'products' || s.type === 'gallery' || s.type === 'benefits') {
+          const n = s.variant === 'large' ? 2 : 3;
+          return <span key={s.id} className="flex gap-0.5">{Array.from({ length: n }, (_, i) => <span key={i} className={`flex-1 rounded-sm ${s.type === 'benefits' ? 'h-2' : 'h-4'}`} style={{ background: s.type === 'benefits' ? '#e5e8ec' : tint, border: s.type === 'benefits' ? undefined : `1px solid ${accent}33` }} />)}</span>;
+        }
+        if (s.type === 'buy') return <span key={s.id} className="flex gap-0.5"><span className="h-8 flex-1 rounded-sm" style={{ background: tint, border: `1px solid ${accent}33` }} /><span className="flex h-8 flex-1 flex-col justify-end"><span className="h-2 rounded-sm" style={{ background: accent }} /></span></span>;
+        if (s.type === 'order') return <span key={s.id} className="h-3 rounded-sm" style={{ background: accent }} />;
+        return <span key={s.id} className="h-1.5 rounded-sm bg-line" />;
+      })}
+    </span>
+  );
+}
+
+type FrameProps = { spec: PageSpec; images: Images; data: EditorPage['preview']; focus: string | null; phone: boolean; src: string };
+
+/** Shows the real storefront page and sends it the draft as the seller types. */
+function PreviewFrame({ spec, images, data, focus, phone, src }: FrameProps) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [ready, setReady] = useState(0);
+  const origin = new URL(src).origin;
+
+  useEffect(() => {
+    const receive = (e: MessageEvent) => {
+      if (e.origin === origin && e.source === frame.current?.contentWindow && e.data?.type === 'sellora:preview-ready') setReady((n) => n + 1);
+    };
+    window.addEventListener('message', receive);
+    return () => window.removeEventListener('message', receive);
+  }, [origin]);
+
+  useEffect(() => {
+    if (!ready) return;
+    frame.current?.contentWindow?.postMessage({ type: 'sellora:preview', spec, focus, data: { ...data, images } }, origin);
+  }, [ready, spec, images, data, focus, origin]);
+
+  return <iframe ref={frame} src={src} title="Page preview" className={`min-h-0 w-full flex-1 rounded-2xl border border-line bg-white ${phone ? 'max-w-[400px]' : ''}`} />;
+}

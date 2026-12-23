@@ -34,6 +34,20 @@ const en = {
   backToShop: 'Back to shop',
   photo: 'Photo',
   madeWith: 'Made with Sellora AI',
+  addToCart: 'Add to cart',
+  added: 'Added to your cart.',
+  viewCart: 'View cart',
+  cart: 'Cart',
+  cartEmpty: 'Your cart is empty',
+  cartEmptyText: 'Add something you like, then order everything together.',
+  remove: 'Remove',
+  cartChanged: 'Some items are sold out or no longer available, so we took them out or lowered the quantity.',
+  onlyLeft: '{product}: only {left} left. Choose fewer and try again.',
+  soldOutNow: '{product} is sold out. Remove it and try again.',
+  days: 'days',
+  hours: 'hours',
+  minutes: 'min',
+  seconds: 'sec',
   errors: {
     name: 'Enter your name.',
     phone: 'Enter an 11-digit mobile number, like 01712345678.',
@@ -42,7 +56,6 @@ const en = {
     address: 'Enter your house, road or village.',
     option: 'Choose an option first.',
     note: 'This note is too long.',
-    out_of_stock: 'Sorry, there is not enough stock for this order. Try a smaller quantity.',
     product_unavailable: 'Sorry, this product is no longer available.',
     busy: 'Too many tries. Wait a minute, then try again.',
     network: "The order didn't go through. Check your connection and try again.",
@@ -83,6 +96,20 @@ const bn: typeof en = {
   backToShop: 'শপে ফিরে যান',
   photo: 'ছবি',
   madeWith: 'Sellora AI দিয়ে তৈরি',
+  addToCart: 'কার্টে রাখুন',
+  added: 'কার্টে রাখা হয়েছে।',
+  viewCart: 'কার্ট দেখুন',
+  cart: 'কার্ট',
+  cartEmpty: 'আপনার কার্ট খালি',
+  cartEmptyText: 'পছন্দের পণ্য কার্টে রাখুন, তারপর একসাথে অর্ডার করুন।',
+  remove: 'বাদ দিন',
+  cartChanged: 'কিছু পণ্যের স্টক শেষ বা আর পাওয়া যাচ্ছে না, তাই সেগুলো বাদ দেওয়া বা পরিমাণ কমানো হয়েছে।',
+  onlyLeft: '{product}: আর মাত্র {left}টি আছে। পরিমাণ কমিয়ে আবার চেষ্টা করুন।',
+  soldOutNow: '{product} এর স্টক শেষ। এটি বাদ দিয়ে আবার চেষ্টা করুন।',
+  days: 'দিন',
+  hours: 'ঘণ্টা',
+  minutes: 'মিনিট',
+  seconds: 'সেকেন্ড',
   errors: {
     name: 'আপনার নাম লিখুন।',
     phone: '১১ সংখ্যার মোবাইল নম্বর লিখুন, যেমন 01712345678।',
@@ -91,12 +118,20 @@ const bn: typeof en = {
     address: 'আপনার বাসা, রোড বা গ্রাম লিখুন।',
     option: 'আগে একটি অপশন বেছে নিন।',
     note: 'নোটটি বেশি বড় হয়েছে।',
-    out_of_stock: 'দুঃখিত, এই পরিমাণ স্টকে নেই। পরিমাণ কমিয়ে চেষ্টা করুন।',
     product_unavailable: 'দুঃখিত, পণ্যটি এখন আর পাওয়া যাচ্ছে না।',
     busy: 'অনেকবার চেষ্টা হয়েছে। এক মিনিট পর আবার চেষ্টা করুন।',
     network: 'অর্ডারটি হয়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
   },
 };
+
+/** "{product} is sold out" + { product: "Saree" } → "Saree is sold out". */
+export function fill(template: string, values: Record<string, string>): string {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '');
+}
+
+export function localDigits(n: number, language: Language): string {
+  return n.toLocaleString(language === 'bn' ? 'bn-BD' : 'en', { useGrouping: false });
+}
 
 export type Text = typeof en;
 export const textFor = (language: Language): Text => (language === 'bn' ? bn : en);

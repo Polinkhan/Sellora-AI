@@ -1,9 +1,9 @@
-import { formatTaka } from '@sellora/shared';
+import { formatTaka, standardPage } from '@sellora/shared';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { ProductView } from '@/components/product-view';
+import { Sections } from '@/components/sections';
 import { ShopFrame } from '@/components/shop-frame';
-import { getProduct, getShop } from '@/lib/api';
+import { getPage, getProduct, getShop } from '@/lib/api';
 
 type Props = { params: Promise<{ shop: string; slug: string }> };
 
@@ -32,11 +32,15 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage(props: Props) {
-  const [shop, product] = await load(props);
+  const { shop: subdomain, slug } = await props.params;
+  const [[shop, product], page] = await Promise.all([load(props), getPage(subdomain, slug)]);
   if (!shop || !product) notFound();
   return (
-    <ShopFrame shop={shop}>
-      <ProductView shop={shop} product={product} />
+    <ShopFrame shop={shop} theme={page.spec?.theme}>
+      <Sections
+        spec={page.spec ?? standardPage('product', shop.language)}
+        data={{ shop, products: [product], product, images: page.images }}
+      />
     </ShopFrame>
   );
 }
