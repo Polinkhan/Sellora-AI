@@ -7,3 +7,7 @@
 docs
 
 **/.data
+deploy/.env
+deploy/certs
+deploy/backups
+.github

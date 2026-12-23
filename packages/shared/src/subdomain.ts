@@ -1,7 +1,7 @@
 /** Names that can never be a shop subdomain: they belong to the platform. */
 export const RESERVED_SUBDOMAINS: ReadonlySet<string> = new Set([
   'admin', 'api', 'app', 'assets', 'billing', 'blog', 'cdn', 'console', 'dashboard', 'dev',
-  'docs', 'help', 'mail', 'media', 'pay', 'sellora', 'shop', 'shops', 'static', 'staging',
+  'docs', 'email', 'files', 'help', 'login', 'mail', 'media', 'origin', 'pay', 'secure', 'sellora', 'shop', 'shops', 'static', 'staging',
   'status', 'store', 'support', 'test', 'www',
 ]);
 

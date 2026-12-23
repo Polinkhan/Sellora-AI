@@ -2,19 +2,20 @@
 
 One product photo in, a working online shop out: AI storefronts, Facebook posts, orders and courier booking for sellers in Bangladesh. The full plan is in [docs/MASTERPLAN.md](docs/MASTERPLAN.md).
 
-**Current status:** the build follows the phases in the masterplan. What each phase built and what is left: [Phase 1, commerce core](docs/PHASE-1.md), [Phase 2, AI pages and copy](docs/PHASE-2.md), [Phase 3, Facebook and WhatsApp](docs/PHASE-3.md), [Phase 4, billing and launch](docs/PHASE-4.md).
+**Current status:** the build follows the phases in the masterplan. What each phase built and what is left: [Phase 1, commerce core](docs/PHASE-1.md), [Phase 2, AI pages and copy](docs/PHASE-2.md), [Phase 3, Facebook and WhatsApp](docs/PHASE-3.md), [Phase 4, billing and launch](docs/PHASE-4.md), [Phase 5, the Pro marketing suite](docs/PHASE-5.md).
 
 ## What's here
 
 | Path | What it is |
 | --- | --- |
-| `apps/api` | NestJS API at `/v1`: phone OTP login, shops, products, photos, orders, page designs |
-| `apps/console` | Next.js seller console: sign-up, products, orders, page editor, settings (port 3000) |
-| `apps/admin` | Next.js admin for the Sellora AI team: shops, payments, reports, AI cost (port 3002, needs `PLATFORM_ADMINS`) |
+| `apps/api` | NestJS API at `/v1` and the background worker: login, shops, products, orders, couriers, AI, Facebook, WhatsApp, billing, reports |
+| `apps/console` | Next.js seller console: sign-up, products, orders, page editor, posts, inbox, campaigns, reports, settings, in Bangla and English (port 3000) |
+| `apps/admin` | Next.js admin for the Sellora AI team: shops, payments, reports, AI cost, switches (port 3002, needs `PLATFORM_ADMINS`) |
 | `apps/storefront` | The public website at the root domain, and Next.js storefronts with the cart and order form, served at `<shop>.<root domain>` (port 3001) |
 | `packages/db` | Prisma schema and migrations (PostgreSQL) |
 | `packages/shared` | Rules shared by API and console: phone numbers, money, districts, delivery charges, order steps, page format, themes, templates, input schemas |
-| `packages/ui` | Design tokens (Tailwind v4 theme) |
+| `packages/ui` | Design tokens (Tailwind v4 theme) and the parts console and admin share |
+| `deploy` | Everything for one production server: Docker Compose, Caddy, backup and restore |
 
 ## Run it locally
 
@@ -37,6 +38,8 @@ Then open http://localhost:3000. Login codes are printed in the API log (`SMS_PR
 ```bash
 pnpm test:setup         # creates the sellora_test database and migrates it
 pnpm test
+pnpm typecheck
+pnpm --filter @sellora/console i18n     # every console text has a Bangla one
 ```
 
 The API tests delete rows, so they refuse to run unless the database name ends in `_test`.
@@ -70,14 +73,11 @@ To add a section type:
 2. Draw it in `apps/storefront/components/sections.tsx`.
 3. Add its name and form fields in `apps/console/components/section-fields.tsx`.
 
-TypeScript reports the places you miss. In production, set `NEXT_PUBLIC_CONSOLE_URL` when building the storefront, or the editor's preview stays blank.
+TypeScript reports the places you miss. The editor's preview works only when the storefront was built with the console's address (`NEXT_PUBLIC_CONSOLE_URL`); the Docker images take it from `DOMAIN`.
 
-## Deploy images
+## Put it online
 
-```bash
-docker build --build-arg APP=api -t sellora-api .     # also: console, storefront
-# background jobs: the api image, started with `pnpm start:worker`
-```
+[docs/DEPLOY.md](docs/DEPLOY.md) goes from an empty server to a running service: settings, Cloudflare, backups, new versions and going back. `Dockerfile` makes one image per app, and `deploy/compose.yml` runs them all on one server.
 
 ## Conventions
 

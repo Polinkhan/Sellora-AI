@@ -234,6 +234,18 @@ describe('Phase 4: plans and payments', () => {
     expect((await sub()).status).toBe('active');
   });
 
+  it('has no pretend payment page once payments are off', async () => {
+    const { id } = (await h.as(seller, 'post', '/billing/checkout').send({ kind: 'subscription', plan: 'growth', cycle: 'monthly' }).expect(201)).body;
+    const env = await import('../src/config');
+    const spy = jest.spyOn(env, 'config').mockReturnValue({ ...env.config(), PAYMENTS_PROVIDER: 'off' });
+    try {
+      await h.http().get(`/v1/billing/test-page/${id}?answer=pay`).expect(404);
+    } finally {
+      spy.mockRestore();
+    }
+    await h.http().get(`/v1/billing/test-page/${id}`).expect(200);
+  });
+
   it('is for the owner only', async () => {
     const id = await open({ kind: 'credits' });
     await h.expectPrivate(seller, rival, [

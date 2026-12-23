@@ -87,7 +87,7 @@ export class PaymentReturnController {
   /** The pretend payment page. Exists only with PAYMENTS_PROVIDER=mock. */
   @Get('test-page/:id')
   async page(@Param('id') id: string, @Query('answer') answer: string | undefined, @Req() req: Request, @Res() res: Response) {
-    const payment = this.pay instanceof MockPay ? await this.prisma.payment.findUnique({ where: { id } }) : null;
+    const payment = config().PAYMENTS_PROVIDER === 'mock' ? await this.prisma.payment.findUnique({ where: { id } }) : null;
     if (!payment) throw new NotFoundException();
     if (answer) {
       (this.pay as MockPay).answers.set(id, answer === 'pay' ? { state: 'paid', amount: payment.amount, method: 'bKash (test)', reference: `TEST-${id}`, risky: false } : { state: 'failed' });
