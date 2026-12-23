@@ -85,7 +85,7 @@ Take a backup before a version with database changes. The API is away for a few 
 ## Keeping an eye on it
 
 - Point an uptime check at `https://api.example.com/v1/health` and at one shop.
-- Log lines with `ALERT` need a person: a payment that needs a look, SMS that don't leave, AI costs at the limit, a shop that couldn't be erased. The admin's overview shows the same failures and what waits for an answer.
+- Log lines with `ALERT` need a person: a payment that needs a look, SMS that don't leave, an AI account that stopped working, AI costs at the limit, a shop that couldn't be erased. The admin's overview shows the same failures and what waits for an answer.
 - Read the log with `docker compose --env-file deploy/.env -f deploy/compose.yml logs -f api worker`.
 - Every switch that matters in an emergency (new shops, AI, Facebook, WhatsApp, payments) is in the admin, and works within seconds.
 

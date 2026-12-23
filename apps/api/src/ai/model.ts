@@ -93,7 +93,7 @@ export class ClaudeModel extends TextModel {
       }
       if (e instanceof Anthropic.APIError) {
         // Our account or our request is wrong: the seller can't fix it and a retry won't help.
-        this.logger.error(`Claude refused the request (${e.status}): ${e.message}`);
+        this.logger.error(`ALERT Claude refused the request (${e.status}): ${e.message}`);
         throw new AiError("The AI isn't available right now. Your credits are back.");
       }
       throw e;
