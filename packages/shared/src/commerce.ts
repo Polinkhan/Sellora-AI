@@ -175,6 +175,8 @@ export type MoveOrderInput = z.infer<typeof moveOrderSchema>;
 export const listOrdersSchema = z.object({
   status: z.enum(ORDER_STATUSES).optional(),
   search: z.string().trim().max(80).default(''),
+  /** Only new orders with a medium or high risk. */
+  check: z.enum(['1']).optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
 });
 export type ListOrdersInput = z.infer<typeof listOrdersSchema>;

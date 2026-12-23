@@ -1,9 +1,10 @@
 'use client';
 
-import { DISTRICTS, deliveryCharge, formatTaka, normalizeBdPhone } from '@sellora/shared';
+import { DISTRICTS, deliveryCharge, formatTaka, normalizeBdPhone, toAsciiDigits } from '@sellora/shared';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { Shop } from '@/lib/api';
 import type { CartLine } from '@/lib/cart';
+import { useSaveIncomplete } from '@/lib/incomplete';
 import { fill, localDigits, textFor, type Text } from '@/lib/text';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
@@ -35,6 +36,12 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
   const [failure, setFailure] = useState('');
   const [busy, setBusy] = useState(false);
   const [placed, setPlaced] = useState<Placed | null>(null);
+  const [asksCode, setAsksCode] = useState(false);
+  const [code, setCode] = useState('');
+  const [resent, setResent] = useState(false);
+  const openedAt = useRef(0);
+  const trap = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
   const attempt = useRef({ content: '', key: '' });
   const formRef = useRef<HTMLFormElement>(null);
   const doneRef = useRef<HTMLHeadingElement>(null);
@@ -42,11 +49,18 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
   useEffect(() => {
     if (placed) doneRef.current?.focus();
   }, [placed]);
+  useEffect(() => {
+    if (asksCode) codeRef.current?.focus();
+  }, [asksCode]);
+  useEffect(() => {
+    openedAt.current = performance.now();
+  }, []);
+  useSaveIncomplete(shop, { phone: details.phone, name: details.name, items: lines }, formRef, busy || !!placed);
 
   const delivery = details.district ? deliveryCharge(shop.delivery, details.district, subtotal) : null;
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
+  /** Sends the order. With `again`, asks for a new code instead of checking the typed one. */
+  async function send(again = false) {
     const chosen = ready ? ready() : true;
     const found: Partial<Record<ErrorKey, true>> = {};
     if (details.name.trim().length < 2) found.name = true;
@@ -56,9 +70,17 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
     if (details.address.trim().length < 5) found.address = true;
     setErrors(found);
     setFailure('');
+    setResent(false);
     const first = chosen ? Object.keys(found)[0] : 'option';
     if (first) {
       formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      return;
+    }
+
+    const typed = toAsciiDigits(code).replace(/\D/g, '');
+    if (asksCode && !again && typed.length !== 6) {
+      setFailure(t.errors.wrong_code);
+      codeRef.current?.focus();
       return;
     }
 
@@ -73,7 +95,13 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
       const res = await fetch(`${API}/v1/public/shops/${encodeURIComponent(shop.subdomain)}/orders`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...order, idempotencyKey: attempt.current.key }),
+        body: JSON.stringify({
+          ...order,
+          idempotencyKey: attempt.current.key,
+          ...(asksCode && !again ? { code: typed } : {}),
+          extra: trap.current?.value ?? '',
+          elapsedMs: Math.round(performance.now() - openedAt.current),
+        }),
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
@@ -81,6 +109,16 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
         onPlaced?.();
         return;
       }
+      if (body.error === 'verify_phone') {
+        setCode('');
+        setAsksCode(true);
+        setResent(again);
+        return;
+      }
+      if (body.error === 'wrong_code' || body.error === 'too_many_codes' || body.error === 'refused') {
+        return setFailure(t.errors[body.error as 'wrong_code' | 'too_many_codes' | 'refused']);
+      }
+      if (body.error === 'order_limit') return setFailure(fill(t.errors.order_limit, { limit: localDigits(Number(body.limit), lang) }));
       if (res.status === 429) return setFailure(t.errors.busy);
       if (body.error === 'choose_option') return onOptionMissing ? onOptionMissing() : setFailure(t.errors.option);
       if (body.error === 'out_of_stock') {
@@ -119,19 +157,25 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
     onChange: (e: { target: { value: string } }) => {
       setDetails({ ...details, [key]: e.target.value });
       setErrors({ ...errors, [key]: undefined });
+      // A code only proves the number it was sent to.
+      if (key === 'phone') setAsksCode(false);
     },
   });
 
   return (
-    <form id="order" ref={formRef} onSubmit={submit} noValidate className="flex scroll-mt-4 flex-col gap-4 rounded-2xl border border-line bg-white p-5 sm:p-6">
+    <form id="order" ref={formRef} onSubmit={(e: FormEvent) => { e.preventDefault(); void send(); }} noValidate className="relative flex scroll-mt-4 flex-col gap-4 rounded-2xl border border-line bg-white p-5 sm:p-6">
       <div>
         <h2 className="text-xl font-bold">{title || t.orderTitle}</h2>
         <p className="mt-1 text-sm text-slate">{t.orderText}</p>
       </div>
       {children}
+      {/* Programs fill in every field they find. People can't see or reach this one. */}
+      <div aria-hidden className="absolute -left-[9999px] size-px overflow-hidden">
+        <input ref={trap} name="extra" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+      </div>
 
       <Label text={t.name} error={errors.name && t.errors.name}><input className={input} autoComplete="name" maxLength={80} {...field('name')} /></Label>
-      <Label text={t.phone} error={errors.phone && t.errors.phone}><input className={input} type="tel" autoComplete="tel" placeholder="01XXXXXXXXX" maxLength={20} {...field('phone')} /></Label>
+      <Label text={t.phone} error={errors.phone && t.errors.phone}><input className={input} type="tel" autoComplete="tel" placeholder="01XXXXXXXXX" maxLength={20} {...field('phone')} />{shop.savesIncomplete && !errors.phone && <span className="text-sm font-normal text-slate">{t.phoneNote}</span>}</Label>
       <div className="grid gap-4 sm:grid-cols-2">
         <Label text={t.district} error={errors.district && t.errors.district}>
           <select className={input} {...field('district')}>
@@ -151,9 +195,36 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
         <dt className="text-base font-bold">{t.total}</dt><dd className="text-right text-base font-bold">{formatTaka(subtotal + (delivery ?? 0), lang)}</dd>
       </dl>
 
+      {asksCode && (
+        <div className="flex flex-col gap-3 rounded-xl border border-brand bg-brand-tint p-4">
+          <div>
+            <h3 className="font-bold">{t.codeTitle}</h3>
+            <p className="mt-1 text-sm text-slate">{fill(t.codeText, { phone: details.phone.trim() })}</p>
+          </div>
+          <Label text={t.code}>
+            <input
+              ref={codeRef}
+              className={`${input} text-center text-xl tracking-[0.3em]`}
+              name="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value);
+                setFailure('');
+              }}
+            />
+          </Label>
+          <button type="button" disabled={busy} onClick={() => void send(true)} className="h-11 self-start text-sm font-semibold text-brand hover:underline disabled:opacity-60">
+            {t.codeAgain}
+          </button>
+          <p role="status" className="text-sm text-slate empty:hidden">{resent && t.codeSent}</p>
+        </div>
+      )}
       {failure && <p role="alert" className="rounded-xl bg-danger-tint px-4 py-3 text-sm font-medium text-danger">{failure}</p>}
       <button type="submit" disabled={busy} className="h-14 rounded-xl bg-brand text-lg font-bold text-white hover:bg-brand-dark disabled:opacity-60">
-        {busy ? t.placing : t.place}
+        {busy ? t.placing : asksCode ? t.confirm : t.place}
       </button>
     </form>
   );

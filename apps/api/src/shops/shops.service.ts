@@ -157,6 +157,8 @@ export class ShopsService {
       theme: (spec.success && spec.data.theme) || DEFAULT_THEME,
       /** One product is ordered straight from its page; several can go in a cart. */
       hasCart: products > 1,
+      /** Tells the order form to save a buyer's phone before they finish, and to say so. */
+      savesIncomplete: shop.saveIncomplete,
     };
   }
 }

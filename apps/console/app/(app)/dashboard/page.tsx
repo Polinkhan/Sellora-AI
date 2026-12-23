@@ -33,6 +33,17 @@ export default function DashboardPage() {
         )}
       </section>
 
+      {data && data.toCheck + data.incomplete > 0 && (
+        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+          {data.toCheck > 0 && (
+            <Todo href="/orders?check=1" text={`${data.toCheck} new ${data.toCheck === 1 ? 'order needs' : 'orders need'} a call before you ship`} />
+          )}
+          {data.incomplete > 0 && (
+            <Todo href="/orders/incomplete" text={`${data.incomplete} ${data.incomplete === 1 ? 'buyer' : 'buyers'} left without finishing an order`} />
+          )}
+        </ul>
+      )}
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="New orders" value={data && String(data.newOrders)} href="/orders" />
         <Stat label="To ship" value={data && String(data.toShip)} href="/orders" />
@@ -40,6 +51,17 @@ export default function DashboardPage() {
         <Stat label="Sales today" value={data && formatTaka(data.salesToday)} />
       </div>
     </>
+  );
+}
+
+function Todo({ href, text }: { href: string; text: string }) {
+  return (
+    <li>
+      <Link href={href} className="flex min-h-14 items-center justify-between gap-4 px-5 py-3 font-semibold hover:bg-paper">
+        {text}
+        <span className="shrink-0 text-sm text-brand">View</span>
+      </Link>
+    </li>
   );
 }
 

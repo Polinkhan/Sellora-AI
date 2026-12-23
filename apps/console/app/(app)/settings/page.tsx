@@ -1,8 +1,9 @@
 'use client';
 
 import { paisaToTaka, takaToPaisa, type Language } from '@sellora/shared';
+import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
-import { Button, Card, ErrorNote, Field, PageHeader, TakaInput, inputClass } from '@/components/ui';
+import { Button, Card, ErrorNote, Field, PageHeader, TakaInput, buttonClass, inputClass } from '@/components/ui';
 import { ApiError, api, errorMessage, storefrontUrl, type ShopSettings } from '@/lib/api';
 import { useShop, useShopData } from '@/lib/shop';
 
@@ -82,6 +83,12 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
         </Card>
       </fieldset>
       {canEdit && <Button type="submit" disabled={busy} className="self-start">{busy ? 'Saving…' : 'Save settings'}</Button>}
+      {canEdit && (
+        <Card title="Order checks">
+          <p className="text-sm text-slate">Phone codes, item limits, the blocklist and incomplete orders.</p>
+          <Link href="/settings/checks" className={`${buttonClass('secondary')} self-start`}>Open order checks</Link>
+        </Card>
+      )}
       <button
         type="button"
         className="self-start text-sm font-semibold text-slate hover:text-ink md:hidden"

@@ -30,7 +30,7 @@ pnpm dev                # API :4000, console :3000, storefront :3001, worker
 
 The root scripts load `.env` for you. A new variable the apps need in development must also be listed under `dev.passThroughEnv` in `turbo.json`, or Turborepo drops it.
 
-Then open http://localhost:3000. Login codes are printed in the API log (`SMS_PROVIDER=console`), so no SMS gateway is needed. After you create a shop, it's live at `http://<subdomain>.localhost:3001` (browsers send `*.localhost` to your own machine).
+Then open http://localhost:3000. Login codes are printed in the API log (`SMS_PROVIDER=console`), so no SMS gateway is needed. Codes that confirm an order appear there too. After you create a shop, it's live at `http://<subdomain>.localhost:3001` (browsers send `*.localhost` to your own machine).
 
 ## Tests
 
@@ -55,6 +55,8 @@ The API tests delete rows, so they refuse to run unless the database name ends i
 2. The API locks the shop row, works out prices and delivery from the database, takes stock, and gives the order the shop's next number, in one transaction.
 3. Each form sends a random `idempotencyKey`, so a double tap or a retry returns the first order.
 4. Sellers move orders with `POST /v1/shops/:shopId/orders/:id/status`. The allowed steps are `ORDER_MOVES` in `@sellora/shared`. Cancelled and returned orders put stock back.
+
+Production needs its own `PHONE_HASH_SECRET`; the API won't start without it. Changing it later empties the shared delivery history.
 
 Uploaded photos are stored in `apps/api/.data/media` (`MEDIA_DIR`). That suits one machine only; staging and production need shared storage.
 

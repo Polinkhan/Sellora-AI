@@ -1,22 +1,46 @@
 'use client';
 
 import { DISTRICTS, MAX_QUANTITY, deliveryCharge, formatTaka, takaToPaisa } from '@sellora/shared';
-import { useRouter } from 'next/navigation';
-import { useRef, useState, type FormEvent } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useRef, useState, type FormEvent } from 'react';
 import { Button, Card, Empty, ErrorNote, Field, PageHeader, TakaInput, inputClass } from '@/components/ui';
-import { ApiError, api, errorMessage, type OrderDetail, type Product, type ShopSettings } from '@/lib/api';
+import { ApiError, api, errorMessage, type IncompleteOrder, type OrderDetail, type Product, type ShopSettings } from '@/lib/api';
 import { useShop, useShopData } from '@/lib/shop';
 
 type Line = { key: string; productId: string; variantId: string; quantity: number };
 const emptyLine = (): Line => ({ key: crypto.randomUUID(), productId: '', variantId: '', quantity: 1 });
 
 export default function NewOrderPage() {
+  return (
+    <Suspense>
+      <NewOrder />
+    </Suspense>
+  );
+}
+
+function NewOrder() {
+  const from = useSearchParams().get('from');
+  return from ? <FromIncomplete id={from} /> : <OrderForm />;
+}
+
+/** Starts from what a buyer left in the storefront form. */
+function FromIncomplete({ id }: { id: string }) {
+  const { data, error } = useShopData<IncompleteOrder>(`/incomplete/${encodeURIComponent(id)}`);
+  if (error) return <ErrorNote>{error}</ErrorNote>;
+  return data ? <OrderForm start={data} /> : <p className="text-slate">Loading…</p>;
+}
+
+function OrderForm({ start }: { start?: IncompleteOrder }) {
   const router = useRouter();
   const { shop } = useShop();
   const products = useShopData<Product[]>('/products?status=active');
   const settings = useShopData<ShopSettings>('/settings');
-  const [lines, setLines] = useState<Line[]>(() => [emptyLine()]);
-  const [form, setForm] = useState({ name: '', phone: '', address: '', area: '', district: 'dhaka-city', note: '' });
+  const [lines, setLines] = useState<Line[]>(() =>
+    start?.items.length
+      ? start.items.map((i) => ({ ...emptyLine(), productId: i.productId, variantId: i.variantId ?? '', quantity: i.quantity }))
+      : [emptyLine()],
+  );
+  const [form, setForm] = useState({ name: start?.name ?? '', phone: start?.phone ?? '', address: '', area: '', district: 'dhaka-city', note: '' });
   const [charge, setCharge] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState('');

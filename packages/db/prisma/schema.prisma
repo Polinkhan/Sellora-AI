@@ -21,6 +21,19 @@ enum SellerType {
   existing
 }
 
+/// When buyers confirm their phone with an SMS code.
+enum VerifyMode {
+  off
+  risky
+  all
+}
+
+/// What happens to a storefront order that matches the blocklist.
+enum BlockAction {
+  refuse
+  hold
+}
+
 enum ShopStatus {
   active
   suspended
@@ -61,10 +74,19 @@ model User {
   @@map("users")
 }
 
-/// One-time login codes. Only a keyed hash of the code is stored.
+enum CodePurpose {
+  login
+  order
+}
+
+/// One-time codes sent by SMS. Only a keyed hash of the code is stored.
+/// A code works for its own purpose only: one sent to a buyer can never sign anyone in.
 model OtpCode {
-  id         String    @id @default(cuid())
+  id         String      @id @default(cuid())
   phone      String
+  purpose    CodePurpose @default(login)
+  /// The shop whose order asked for the code.
+  shopId     String?
   codeHash   String
   attempts   Int       @default(0)
   expiresAt  DateTime
@@ -72,6 +94,7 @@ model OtpCode {
   createdAt  DateTime  @default(now())
 
   @@index([phone, createdAt])
+  @@index([shopId, createdAt])
   @@map("otp_codes")
 }
 
@@ -103,6 +126,12 @@ model Shop {
   deliveryOutside Int            @default(12000)
   /// Orders with a subtotal at or above this ship free. Null = never free.
   freeDeliveryMin Int?
+  /// Order checks. See OrderRules in @sellora/shared.
+  verifyMode      VerifyMode     @default(off)
+  verifyAbove     Int?
+  maxPerOrder     Int?
+  blockAction     BlockAction    @default(refuse)
+  saveIncomplete  Boolean        @default(true)
   /// Last order number given out. Order numbers count up per shop.
   lastOrderNumber Int            @default(1000)
   createdAt       DateTime       @default(now())
@@ -116,6 +145,8 @@ model Shop {
   customers       Customer[]
   orders          Order[]
   pages           Page[]
+  blocklist       Block[]
+  incomplete      IncompleteOrder[]
 
   @@map("shops")
 }
@@ -273,6 +304,12 @@ enum OrderSource {
   manual
 }
 
+enum RiskLevel {
+  low
+  medium
+  high
+}
+
 model Order {
   id             String       @id @default(cuid())
   shopId         String
@@ -291,8 +328,10 @@ model Order {
   subtotal       Int
   deliveryCharge Int
   total          Int
-  /// Reasons to double-check the order, e.g. "duplicate".
+  /// Set when the order comes in. Flags are the RISK_REASONS behind the level.
+  riskLevel      RiskLevel    @default(low)
   riskFlags      String[]     @default([])
+  phoneVerified  Boolean      @default(false)
   /// Random key from the order form, so a double tap or retry creates one order.
   idempotencyKey String?
   createdAt      DateTime     @default(now())
@@ -379,4 +418,54 @@ model PageVersion {
 
   @@index([pageId, createdAt])
   @@map("page_versions")
+}
+
+enum BlockKind {
+  phone
+  district
+  area
+}
+
+/// Phones and areas a shop doesn't want orders from.
+model Block {
+  id        String    @id @default(cuid())
+  shopId    String
+  kind      BlockKind
+  value     String
+  note      String    @default("")
+  createdAt DateTime  @default(now())
+  shop      Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, kind, value])
+  @@map("blocklist")
+}
+
+/// A buyer who typed their phone but hasn't ordered. One row per phone and shop,
+/// removed when they order and after 30 days.
+model IncompleteOrder {
+  id        String    @id @default(cuid())
+  shopId    String
+  phone     String
+  name      String    @default("")
+  /// [{ productId, variantId, quantity }]
+  items     Json
+  calledAt  DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  shop      Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, phone])
+  @@index([shopId, updatedAt])
+  @@map("incomplete_orders")
+}
+
+/// How often a phone number accepts deliveries, across all shops. The number is stored as a
+/// keyed hash, and nothing here says which shops the orders came from.
+model DeliveryHistory {
+  phoneHash String   @id
+  delivered Int      @default(0)
+  returned  Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@map("delivery_history")
 }

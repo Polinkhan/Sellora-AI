@@ -36,6 +36,7 @@ export function Preview() {
   if (!page) return null;
   return (
     <div
+      data-preview
       onSubmitCapture={(e) => {
         e.preventDefault();
         e.stopPropagation();

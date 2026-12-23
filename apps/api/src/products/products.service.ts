@@ -17,6 +17,8 @@ const include = {
   images: { orderBy: { position: 'asc' } },
 } satisfies Prisma.ProductInclude;
 
+const forBuyers = { ...include, shop: { select: { maxPerOrder: true } } } satisfies Prisma.ProductInclude;
+
 type FullProduct = Product & { variants: ProductVariant[]; images: Media[] };
 
 @Injectable()
@@ -118,7 +120,7 @@ export class ProductsService {
   async publicList(subdomain: string) {
     const products = await this.prisma.product.findMany({
       where: { status: 'active', shop: { subdomain: subdomain.toLowerCase(), status: 'active' } },
-      include,
+      include: forBuyers,
       orderBy: { createdAt: 'desc' },
       take: 200,
     });
@@ -127,7 +129,7 @@ export class ProductsService {
 
   /** The buyer's view of any product, live or not, for the page editor's preview. */
   async buyerPreview(shopId: string, id: string) {
-    const product = await this.prisma.product.findFirst({ where: { id, shopId }, include });
+    const product = await this.prisma.product.findFirst({ where: { id, shopId }, include: forBuyers });
     if (!product) throw productNotFound();
     return buyerView(product);
   }
@@ -135,7 +137,7 @@ export class ProductsService {
   async publicGet(subdomain: string, slug: string) {
     const product = await this.prisma.product.findFirst({
       where: { slug, status: 'active', shop: { subdomain: subdomain.toLowerCase(), status: 'active' } },
-      include,
+      include: forBuyers,
     });
     if (!product) throw productNotFound();
     return buyerView(product);
@@ -159,8 +161,9 @@ function sellerView(p: FullProduct) {
 }
 
 /** Exact stock stays private: buyers only learn how many they can order. */
-function buyerView(p: FullProduct) {
-  const orderable = (stock: number | null) => Math.min(stock ?? MAX_QUANTITY, MAX_QUANTITY);
+function buyerView(p: FullProduct & { shop: { maxPerOrder: number | null } }) {
+  const most = Math.min(MAX_QUANTITY, p.shop.maxPerOrder ?? MAX_QUANTITY);
+  const orderable = (stock: number | null) => Math.min(stock ?? most, most);
   const variants = p.variants.map((v) => ({
     id: v.id,
     name: v.name,

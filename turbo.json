@@ -25,6 +25,7 @@
         "CONSOLE_URL",
         "OTP_SECRET",
         "SESSION_SECRET",
+        "PHONE_HASH_SECRET",
         "SMS_PROVIDER",
         "MEDIA_DIR",
         "MEDIA_PUBLIC_URL",

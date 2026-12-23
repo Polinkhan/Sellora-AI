@@ -4,7 +4,8 @@ import { ORDER_MOVES, districtName, formatTaka, type OrderStatus } from '@sellor
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
-import { Button, Card, ErrorNote, ORDER_LABELS, OrderBadge, PageHeader, dateTime } from '@/components/ui';
+import { RiskPanel } from '@/components/risk';
+import { Badge, Button, Card, ErrorNote, ORDER_LABELS, OrderBadge, PageHeader, dateTime } from '@/components/ui';
 import { api, errorMessage, type OrderDetail } from '@/lib/api';
 import { useShop, useShopData } from '@/lib/shop';
 
@@ -52,9 +53,7 @@ export default function OrderPage() {
         <OrderBadge status={order.status} />
       </PageHeader>
       <ErrorNote>{error}</ErrorNote>
-      {order.riskFlags.includes('duplicate') && (
-        <ErrorNote>This buyer ordered the same product in the 24 hours before this order. Call to check before you ship.</ErrorNote>
-      )}
+      {order.status === 'new' && <RiskPanel order={order} />}
 
       {ORDER_MOVES[order.status].length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
@@ -101,6 +100,7 @@ export default function OrderPage() {
             <div>
               <p className="font-medium">{order.name}</p>
               <a href={`tel:${order.phone}`} className="font-semibold text-brand hover:underline">{order.phone}</a>
+              {order.phoneVerified && <span className="ml-2"><Badge tone="brand">Phone confirmed</Badge></span>}
               <p className="mt-2 text-sm text-slate">{order.address}, {order.area}, {districtName(order.district)}</p>
               {order.note && <p className="mt-3 rounded-xl bg-paper p-3 text-sm">{order.note}</p>}
             </div>
@@ -108,6 +108,7 @@ export default function OrderPage() {
               {customer.otherOrders === 0
                 ? 'First order from this buyer.'
                 : `${customer.otherOrders} other ${customer.otherOrders === 1 ? 'order' : 'orders'}: ${customer.delivered} delivered, ${customer.returned} returned, ${customer.cancelled} cancelled.`}
+              {order.successRate !== null && <span className="mt-1 block">Accepts {order.successRate}% of deliveries across Sellora shops.</span>}
             </p>
           </Card>
           <Card title="History">

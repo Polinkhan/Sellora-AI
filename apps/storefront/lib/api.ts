@@ -10,6 +10,8 @@ export type Shop = {
   delivery: DeliveryRules;
   theme: Theme;
   hasCart: boolean;
+  /** Phone numbers are saved while buyers type, so the shop can call them. */
+  savesIncomplete: boolean;
 };
 
 export type Image = { id: string; url: string; thumbUrl: string; width: number; height: number };

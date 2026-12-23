@@ -2,13 +2,25 @@
 
 import { ORDER_STATUSES, districtName, formatTaka, type OrderStatus } from '@sellora/shared';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { Badge, Button, Empty, ErrorNote, ORDER_LABELS, OrderBadge, PageHeader, buttonClass, dateTime, inputClass } from '@/components/ui';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { RiskBadge } from '@/components/risk';
+import { Button, Empty, ErrorNote, ORDER_LABELS, OrderBadge, PageHeader, buttonClass, dateTime, inputClass } from '@/components/ui';
 import type { OrderPage } from '@/lib/api';
 import { useShopData } from '@/lib/shop';
 
 export default function OrdersPage() {
-  const [status, setStatus] = useState<OrderStatus | ''>('');
+  return (
+    <Suspense>
+      <Orders />
+    </Suspense>
+  );
+}
+
+function Orders() {
+  // The dashboard links straight to the orders to check.
+  const params = useSearchParams();
+  const [status, setStatus] = useState<OrderStatus | 'check' | ''>(params.has('check') ? 'check' : '');
   const [typed, setTyped] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -21,13 +33,14 @@ export default function OrdersPage() {
     return () => clearTimeout(t);
   }, [typed]);
 
-  const query = new URLSearchParams({ page: String(page), search, ...(status ? { status } : {}) });
+  const query = new URLSearchParams({ page: String(page), search, ...(status === 'check' ? { check: '1' } : status ? { status } : {}) });
   const { data, error } = useShopData<OrderPage>(`/orders?${query}`);
   const all = Object.values(data?.counts ?? {}).reduce((a, b) => a + b, 0);
 
   return (
     <>
       <PageHeader title="Orders">
+        <Link href="/orders/incomplete" className={buttonClass('secondary')}>Incomplete orders</Link>
         <Link href="/orders/new" className={buttonClass()}>Add order</Link>
       </PageHeader>
       <input
@@ -39,7 +52,7 @@ export default function OrdersPage() {
         onChange={(e) => setTyped(e.target.value)}
       />
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
-        {(['', ...ORDER_STATUSES] as const).map((s) => (
+        {(['', 'check', ...ORDER_STATUSES] as const).map((s) => (
           <button
             key={s}
             type="button"
@@ -50,7 +63,8 @@ export default function OrdersPage() {
             }}
             className={`h-10 shrink-0 rounded-full border px-4 text-sm font-semibold ${status === s ? 'border-ink bg-ink text-white' : 'border-line bg-white text-slate hover:border-ink'}`}
           >
-            {s ? ORDER_LABELS[s] : 'All'} <span className="font-normal tabular-nums">{s ? (data?.counts[s] ?? 0) : all}</span>
+            {s === 'check' ? 'To check' : s ? ORDER_LABELS[s] : 'All'}{' '}
+            <span className="font-normal tabular-nums">{s === 'check' ? (data?.toCheck ?? 0) : s ? (data?.counts[s] ?? 0) : all}</span>
           </button>
         ))}
       </div>
@@ -76,7 +90,7 @@ export default function OrdersPage() {
                   <span className="block truncate text-muted">{districtName(o.district)}</span>
                 </span>
                 <span className="order-4 flex gap-1.5 md:order-none md:justify-end">
-                  {o.riskFlags.includes('duplicate') && <Badge tone="danger">Possible duplicate</Badge>}
+                  {o.status === 'new' && <RiskBadge level={o.riskLevel} />}
                   <OrderBadge status={o.status} />
                 </span>
                 <span className="text-right font-semibold tabular-nums">{formatTaka(o.total)}</span>

@@ -117,7 +117,7 @@ describe('Phase 1: products and orders', () => {
       expect(await stockOf(product.id)).toBe(3);
 
       const overview = await as(seller, 'get', '/overview').expect(200);
-      expect(overview.body).toEqual({ newOrders: 0, toShip: 0, ordersToday: 1, salesToday: 306000, activeProducts: 1 });
+      expect(overview.body).toEqual({ newOrders: 0, toShip: 0, ordersToday: 1, salesToday: 306000, activeProducts: 1, toCheck: 0, incomplete: 0 });
     });
   });
 

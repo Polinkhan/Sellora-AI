@@ -5,14 +5,15 @@ import {
   listOrdersSchema,
   manualOrderSchema,
   moveOrderSchema,
-  placeOrderSchema,
+  storefrontOrderSchema,
   type ListOrdersInput,
   type ManualOrderInput,
   type MoveOrderInput,
-  type PlaceOrderInput,
+  type StorefrontOrderInput,
 } from '@sellora/shared';
 import { CurrentUser } from '../auth/auth.guard';
 import { AuthModule } from '../auth/auth.module';
+import { ChecksModule } from '../checks/checks.module';
 import { ZodPipe } from '../common/zod.pipe';
 import { ShopId, ShopMemberOnly } from '../shops/shop.guard';
 import { OrdersService } from './orders.service';
@@ -66,13 +67,13 @@ export class PublicOrdersController {
   /** The buyer's browser calls this directly, so the limit is per buyer. */
   @Post()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  place(@Param('subdomain') subdomain: string, @Body(new ZodPipe(placeOrderSchema)) body: PlaceOrderInput) {
+  place(@Param('subdomain') subdomain: string, @Body(new ZodPipe(storefrontOrderSchema)) body: StorefrontOrderInput) {
     return this.orders.placeFromStorefront(subdomain, body);
   }
 }
 
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, ChecksModule],
   controllers: [OrdersController, PublicOrdersController],
   providers: [OrdersService],
 })

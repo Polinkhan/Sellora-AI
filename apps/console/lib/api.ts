@@ -1,4 +1,4 @@
-import type { Language, OrderStatus, PageKind, PageSpec, ProductStatus } from '@sellora/shared';
+import type { BlockKind, Language, OrderRules, OrderStatus, PageKind, PageSpec, ProductStatus, RiskLevel } from '@sellora/shared';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
@@ -47,7 +47,9 @@ export type OrderRow = {
   phone: string;
   district: string;
   total: number;
+  riskLevel: RiskLevel;
   riskFlags: string[];
+  phoneVerified: boolean;
   createdAt: string;
   summary: { name: string; variantName: string | null; quantity: number }[];
 };
@@ -58,6 +60,22 @@ export type OrderPage = {
   page: number;
   pages: number;
   counts: Partial<Record<OrderStatus, number>>;
+  toCheck: number;
+};
+
+export type OrderChecks = {
+  rules: OrderRules;
+  blocklist: { id: string; kind: BlockKind; value: string; note: string }[];
+  smsReady: boolean;
+};
+
+export type IncompleteOrder = {
+  id: string;
+  phone: string;
+  name: string;
+  calledAt: string | null;
+  lastSeenAt: string;
+  items: { productId: string; variantId: string | null; name: string; variantName: string | null; unitPrice: number; quantity: number }[];
 };
 
 export type OrderDetail = Omit<OrderRow, 'summary'> & {
@@ -68,6 +86,8 @@ export type OrderDetail = Omit<OrderRow, 'summary'> & {
   deliveryCharge: number;
   items: { id: string; name: string; variantName: string | null; unitPrice: number; quantity: number }[];
   events: { id: string; status: OrderStatus; note: string; createdAt: string }[];
+  /** Percent of this phone's deliveries accepted across all shops. Null with too little history. */
+  successRate: number | null;
   customer: { otherOrders: number; delivered: number; returned: number; cancelled: number };
 };
 
@@ -77,6 +97,8 @@ export type Overview = {
   ordersToday: number;
   salesToday: number;
   activeProducts: number;
+  toCheck: number;
+  incomplete: number;
 };
 
 export type PageState = { key: string; hasDraft: boolean; publishedAt: string | null };

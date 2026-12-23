@@ -1,0 +1,61 @@
+'use client';
+
+import { RISK_REASONS, type RiskLevel, type RiskReason } from '@sellora/shared';
+import { useState } from 'react';
+import { api, errorMessage, type OrderDetail } from '@/lib/api';
+import { useShop } from '@/lib/shop';
+import { Badge, Button } from './ui';
+
+const LEVELS: Record<Exclude<RiskLevel, 'low'>, string> = { medium: 'Check first', high: 'High risk' };
+
+/** Only orders worth a second look get a badge, so it keeps its meaning. */
+export function RiskBadge({ level }: { level: RiskLevel }) {
+  return level === 'low' ? null : <Badge tone={level === 'high' ? 'danger' : 'neutral'}>{LEVELS[level]}</Badge>;
+}
+
+/** Why an order needs a call, in plain words, with a way to block the number. */
+export function RiskPanel({ order }: { order: OrderDetail }) {
+  const { shop, canEdit } = useShop();
+  const [state, setState] = useState<'idle' | 'busy' | 'blocked'>('idle');
+  const [error, setError] = useState('');
+  if (order.riskLevel === 'low') return null;
+  const high = order.riskLevel === 'high';
+
+  async function block() {
+    setState('busy');
+    setError('');
+    try {
+      await api(`/shops/${shop.id}/checks/blocklist`, {
+        method: 'POST',
+        body: JSON.stringify({ kind: 'phone', value: order.phone, note: `From order #${order.number}` }),
+      });
+      setState('blocked');
+    } catch (e) {
+      setError(errorMessage(e));
+      setState('idle');
+    }
+  }
+
+  return (
+    <section aria-label="Order check" className={`rounded-2xl border bg-white p-5 ${high ? 'border-danger' : 'border-line'}`}>
+      <h2 className={`text-base font-bold ${high ? 'text-danger' : ''}`}>
+        {high ? 'High risk. Call the buyer before you ship.' : 'Worth a call before you ship.'}
+      </h2>
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate">
+        {order.riskFlags.map((r) => <li key={r}>{RISK_REASONS[r as RiskReason]?.text ?? r}</li>)}
+      </ul>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <a href={`tel:${order.phone}`} className="inline-flex h-11 items-center rounded-xl border border-line px-4 text-sm font-semibold hover:border-ink">
+          Call {order.phone}
+        </a>
+        {canEdit && state !== 'blocked' && !order.riskFlags.includes('blocked') && (
+          <Button kind="danger" disabled={state === 'busy'} onClick={block}>Block this number</Button>
+        )}
+        <p role="status" className="text-sm font-medium text-slate empty:hidden">
+          {state === 'blocked' && 'Blocked. You can undo this in Settings, Order checks.'}
+        </p>
+      </div>
+      {error && <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p>}
+    </section>
+  );
+}
