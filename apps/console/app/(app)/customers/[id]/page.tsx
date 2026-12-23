@@ -3,15 +3,16 @@
 import { districtName, formatTaka } from '@sellora/shared';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Card, ErrorNote, OrderBadge, PageHeader, dateTime } from '@/components/ui';
-import type { CustomerDetail } from '@/lib/api';
+import { Button, Card, ErrorNote, OrderBadge, PageHeader, dateTime } from '@/components/ui';
+import { api, type CustomerDetail } from '@/lib/api';
 import { useT } from '@/lib/i18n';
-import { useShopData } from '@/lib/shop';
+import { useShop, useShopData } from '@/lib/shop';
 
 export default function CustomerPage() {
   const t = useT();
   const { id } = useParams<{ id: string }>();
-  const { data: c, error } = useShopData<CustomerDetail>(`/customers/${id}`);
+  const { shop } = useShop();
+  const { data: c, setData, error } = useShopData<CustomerDetail>(`/customers/${id}`);
   if (error) return <ErrorNote>{error}</ErrorNote>;
   if (!c) return <p className="text-slate">{t('Loading…')}</p>;
   const finished = c.delivered + c.returned;
@@ -41,6 +42,12 @@ export default function CustomerPage() {
           {finished ? t('Accepted {n} of {total} finished deliveries.', { n: c.delivered, total: finished }) : t('No finished deliveries yet.')}
         </p>
       </Card>
+      {c.offers !== 'no' && (
+        <Card title={t('Offers on WhatsApp')}>
+          <p className="text-sm text-slate">{c.offers === 'yes' ? t('This buyer asked for offers when ordering.') : t('This buyer gets no more offers. They can ask for them again with their next order.')}</p>
+          {c.offers === 'yes' && <Button kind="secondary" className="self-start" onClick={() => void api<CustomerDetail>(`/shops/${shop.id}/customers/${id}/offers/stop`, { method: 'POST' }).then(setData).catch(() => undefined)}>{t('Stop offers')}</Button>}
+        </Card>
+      )}
       <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
         {c.orders.map((o) => (
           <li key={o.id}>

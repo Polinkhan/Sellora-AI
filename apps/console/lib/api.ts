@@ -185,6 +185,7 @@ export type CustomerDetail = {
   name: string;
   phone: string;
   since: string;
+  offers: 'yes' | 'stopped' | 'no';
   delivered: number;
   returned: number;
   spent: number;

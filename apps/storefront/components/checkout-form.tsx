@@ -35,6 +35,7 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
   const lang = shop.language;
   const t = textFor(lang);
   const [details, setDetails] = useState<Details>({ name: '', phone: '', district: '', area: '', address: '', note: '' });
+  const [offers, setOffers] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<ErrorKey, true>>>({});
   const [failure, setFailure] = useState('');
   const [busy, setBusy] = useState(false);
@@ -104,6 +105,7 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
           idempotencyKey: attempt.current.key,
           ...(asksCode && !again ? { code: typed } : {}),
           ref: savedRef(),
+          offers,
           extra: trap.current?.value ?? '',
           elapsedMs: Math.round(performance.now() - openedAt.current),
         }),
@@ -198,6 +200,12 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
       </div>
       <Label text={t.address} error={errors.address && t.errors.address}><input className={input} autoComplete="street-address" maxLength={300} {...field('address')} /></Label>
       <Label text={t.note} error={errors.note && t.errors.note}><input className={input} maxLength={500} {...field('note')} /></Label>
+      {shop.asksOffers && (
+        <label className="flex cursor-pointer items-start gap-3 text-sm text-slate">
+          <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-brand" checked={offers} onChange={(e) => setOffers(e.target.checked)} />
+          {fill(t.offers, { shop: shop.name })}
+        </label>
+      )}
 
       <dl className="grid grid-cols-[1fr_auto] gap-y-2 border-t border-line pt-4 text-sm tabular-nums">
         <dt className="text-slate">{t.subtotal}</dt><dd className="text-right">{formatTaka(subtotal, lang)}</dd>

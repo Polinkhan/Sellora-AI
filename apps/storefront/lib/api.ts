@@ -18,6 +18,8 @@ export type Shop = {
   savesIncomplete: boolean;
   /** Order news goes out on WhatsApp. */
   messagesBuyers: boolean;
+  /** The order form asks whether the buyer wants offers on WhatsApp. */
+  asksOffers: boolean;
   about: string;
   address: string;
   facebookUrl: string;

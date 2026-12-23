@@ -16,6 +16,7 @@ import { isOpen } from '../common/open';
 import { shopUrl } from '../config';
 import { CreditsService } from '../credits/credits.service';
 import { planError } from '../plans/plans.service';
+import { PlansService } from '../plans/plans.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -24,6 +25,7 @@ export class ShopsService {
     private readonly prisma: PrismaService,
     private readonly credits: CreditsService,
     private readonly switches: SwitchesService,
+    private readonly plans: PlansService,
   ) {}
 
   async availability(raw: string): Promise<{ subdomain: string; available: boolean; message?: string }> {
@@ -204,6 +206,8 @@ export class ShopsService {
       savesIncomplete: shop.saveIncomplete,
       /** Order news goes out on WhatsApp, and the order form says so. */
       messagesBuyers: whatsapp > 0,
+      /** The order form asks whether the buyer wants offers on WhatsApp. */
+      asksOffers: whatsapp > 0 && (await this.plans.features(shop.id)).whatsapp === 'campaigns',
     };
   }
 }

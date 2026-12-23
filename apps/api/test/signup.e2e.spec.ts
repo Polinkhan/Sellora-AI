@@ -98,6 +98,7 @@ describe('Phase 0 gate: a new seller signs up and gets a live subdomain', () => 
       categories: [],
       savesIncomplete: true,
       messagesBuyers: false,
+      asksOffers: false,
       about: '',
       address: '',
       facebookUrl: '',

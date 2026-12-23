@@ -33,6 +33,7 @@ export class ReportsService {
       ON CONFLICT ("shopId", day, "productId", source) DO UPDATE
       SET views = visits.views + excluded.views, visitors = visits.visitors + excluded.visitors, starts = visits.starts + excluded.starts`;
     if (ref && !start) await this.prisma.post.updateMany({ where: { shopId: shop.id, code: ref }, data: { visits: { increment: 1 } } });
+    if (ref && !start) await this.prisma.campaign.updateMany({ where: { shopId: shop.id, code: ref }, data: { visits: { increment: 1 } } });
   }
 
   async report(shopId: string, days: number): Promise<Report> {

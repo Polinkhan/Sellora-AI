@@ -180,6 +180,7 @@ model Shop {
   reports         Report[]
   visits          Visits[]
   comments        Comment[]
+  campaigns       Campaign[]
 
   @@index([deleteAt])
   @@map("shops")
@@ -568,6 +569,7 @@ model Message {
   /// Meta's id. A repeated webhook finds the message by it.
   externalId     String?       @unique
   orderId        String?
+  campaignId     String?
   /// Null for messages the system sent.
   sentById       String?
   error          String?
@@ -576,12 +578,48 @@ model Message {
   updatedAt      DateTime      @updatedAt
   shop           Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
   conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  campaign       Campaign?     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   order          Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
 
   @@index([conversationId, createdAt])
   @@index([orderId, createdAt])
+  @@index([campaignId, status])
   @@index([status, updatedAt])
   @@map("messages")
+}
+
+/// One WhatsApp message about an offer, to many buyers who asked for offers.
+model Campaign {
+  id          String    @id @default(cuid())
+  shopId      String
+  /// From the form, so a double tap creates one campaign.
+  requestId   String
+  /// Short code in its link. Visits and orders through it are counted here.
+  code        String    @unique
+  /// new, offer or back. See CAMPAIGN_KINDS in @sellora/shared.
+  kind        String
+  /// scheduled, sending, done, cancelled or stopped.
+  status      String    @default("scheduled")
+  productId   String?
+  text        String    @default("")
+  /// Who gets it: { who, days, boughtId }.
+  audience    Json
+  sendAt      DateTime
+  startedAt   DateTime?
+  /// Why it stopped, said to the seller.
+  problem     String?
+  recipients  Int       @default(0)
+  visits      Int       @default(0)
+  createdById String?
+  createdAt   DateTime  @default(now())
+  shop        Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  messages    Message[]
+  orders      Order[]
+
+  @@unique([shopId, requestId])
+  @@index([shopId, createdAt])
+  @@index([status, sendAt])
+  @@map("campaigns")
 }
 
 /// Comments under posts published from here. Deleted after 90 days, or when the writer deletes them.
@@ -730,6 +768,10 @@ model Customer {
   shopId    String
   phone     String
   name      String
+  /// When the buyer ticked "send me offers" at checkout. Only buyers themselves can.
+  offersAt        DateTime?
+  /// When they stopped it, or the shop did for them.
+  offersStoppedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
@@ -770,6 +812,8 @@ model Order {
   source         OrderSource
   /// The post whose link the buyer came from.
   postId         String?
+  /// The WhatsApp campaign whose link the buyer came from.
+  campaignId     String?
   /// Name, phone and address as given for this order.
   name           String
   phone          String
@@ -797,6 +841,7 @@ model Order {
   events         OrderEvent[]
   shipments      Shipment[]
   post           Post?        @relation(fields: [postId], references: [id], onDelete: SetNull)
+  campaign       Campaign?    @relation(fields: [campaignId], references: [id], onDelete: SetNull)
   messages       Message[]
 
   @@unique([shopId, number])
@@ -805,6 +850,7 @@ model Order {
   @@index([shopId, createdAt])
   @@index([customerId])
   @@index([postId])
+  @@index([campaignId])
   @@map("orders")
 }
 

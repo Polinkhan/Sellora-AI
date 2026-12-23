@@ -1,9 +1,14 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma, type Channel, type ChannelKind, type User } from '@sellora/db';
 import {
+  BACK_TEXT,
+  CAMPAIGN_KINDS,
+  CAMPAIGN_TEXT,
   ORDER_MESSAGES,
   ORDER_MESSAGE_TEXT,
+  STOP_BUTTON,
   WHATSAPP_RATES,
+  campaignTemplate,
   messagesPerOrder,
   templateName,
   facebookSettingsSchema,
@@ -22,7 +27,7 @@ import { config } from '../config';
 import { JobsService } from '../jobs/jobs.service';
 import { PlansService, planError } from '../plans/plans.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { MetaApi, type FacebookPage } from './meta-api';
+import { MetaApi, type FacebookPage, type Template } from './meta-api';
 
 type Secrets = { token: string; pin?: string };
 type Ticket = { userId: string; pages: FacebookPage[]; until: number };
@@ -43,6 +48,7 @@ export class ChannelsService {
     private readonly plans: PlansService,
     jobs: JobsService,
   ) {
+    jobs.handle('templates.create', ({ channelId }: { channelId: string }) => this.addTemplates(channelId));
     jobs.every('channels.check', 60 * 60_000, () => this.checkOld());
   }
 
@@ -168,21 +174,30 @@ export class ChannelsService {
   private async createTemplates(channel: Channel, token: string) {
     const existing = await this.prisma.messageTemplate.findMany({ where: { channelId: channel.id } });
     const theirs = await this.meta.templates(channel.businessId!, token).catch(() => []);
-    for (const message of ORDER_MESSAGES) {
-      for (const language of ['bn', 'en'] as const) {
-        const name = templateName(message);
+    const campaigns = (await this.plans.features(channel.shopId)).whatsapp === 'campaigns';
+    for (const language of ['bn', 'en'] as const) {
+      const wanted: Template[] = [
+        ...ORDER_MESSAGES.map((m) => ({ name: templateName(m), language, category: 'utility' as const, ...ORDER_MESSAGE_TEXT[m][language], examples: EXAMPLES[m] })),
+        ...(campaigns ? CAMPAIGN_KINDS : []).map((k) => ({ name: campaignTemplate(k), language, category: 'marketing' as const, body: CAMPAIGN_TEXT[k][language], buttons: [STOP_BUTTON[language]], examples: ['Nadia', 'Megh Boutique', k === 'new' ? 'Cotton saree, ৳1,450' : k === 'offer' ? '20% off all sarees' : BACK_TEXT[language], 'https://megh-boutique.sellora.ai'] })),
+      ];
+      for (const template of wanted) {
+        const { name, category, body } = template;
         if (existing.some((t) => t.name === name && t.language === language)) continue;
-        const { body, buttons } = ORDER_MESSAGE_TEXT[message][language];
-        const row = { shopId: channel.shopId, channelId: channel.id, name, language, category: 'utility', body };
         try {
-          const state = theirs.find((t) => t.name === name && t.language === language) ?? (await this.meta.createTemplate(channel.businessId!, token, { name, language, category: 'utility', body, buttons, examples: EXAMPLES[message] }));
-          await this.prisma.messageTemplate.create({ data: { ...row, status: state.status, reason: state.reason, externalId: state.externalId } });
+          const state = theirs.find((t) => t.name === name && t.language === language) ?? (await this.meta.createTemplate(channel.businessId!, token, template));
+          await this.prisma.messageTemplate.create({ data: { shopId: channel.shopId, channelId: channel.id, name, language, category, body, status: state.status, reason: state.reason, externalId: state.externalId } });
         } catch (e) {
           // One refused text must not stop the others. The daily check tries again.
           this.logger.warn(`Template ${name} (${language}) for shop ${channel.shopId}: ${e}`);
         }
       }
     }
+  }
+
+  /** A shop that moved to Pro after connecting its number still needs the campaign texts. */
+  private async addTemplates(channelId: string) {
+    const channel = await this.prisma.channel.findUnique({ where: { id: channelId } });
+    if (channel && !channel.problem) await this.createTemplates(channel, this.secrets(channel).token);
   }
 
   async updateWhatsapp(shopId: string, settings: WhatsappSettings) {

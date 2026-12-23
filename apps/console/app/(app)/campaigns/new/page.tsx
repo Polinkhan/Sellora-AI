@@ -1,0 +1,157 @@
+'use client';
+
+import {
+  BACK_TEXT,
+  CAMPAIGN_KINDS,
+  CAMPAIGN_NAMES,
+  MAX_SCHEDULE_DAYS,
+  NEW_NUMBER_LIMIT,
+  QUIET_DAYS,
+  STOP_BUTTON,
+  WHATSAPP_RATES,
+  campaignMessage,
+  formatTaka,
+  type CampaignKind,
+  type Campaigns,
+} from '@sellora/shared';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useRef, useState, type FormEvent } from 'react';
+import { Button, Card, ErrorNote, Field, PageHeader, inputClass } from '@/components/ui';
+import { api, errorMessage, type Product } from '@/lib/api';
+import { useT } from '@/lib/i18n';
+import { useShop, useShopData } from '@/lib/shop';
+import { dhaka, next } from '@/lib/time';
+
+const ABOUT: Record<CampaignKind, string> = {
+  new: 'Show a product that just came in.',
+  offer: 'A discount, free delivery or a sale.',
+  back: 'For buyers who have not ordered for a while.',
+};
+type Who = 'all' | 'quiet' | 'product';
+
+export default function NewCampaignPage() {
+  const t = useT();
+  const router = useRouter();
+  const { shop } = useShop();
+  const { data, error: loadError } = useShopData<Campaigns>('/campaigns');
+  const { data: products } = useShopData<Product[]>('/products');
+  const [kind, setKind] = useState<CampaignKind>('new');
+  const [productId, setProductId] = useState('');
+  const [text, setText] = useState('');
+  const [who, setWho] = useState<Who>('all');
+  const [days, setDays] = useState(60);
+  const [boughtId, setBoughtId] = useState('');
+  const [at, setAt] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const requestId = useRef(crypto.randomUUID());
+  // Without a product chosen, "everyone who bought it" means nothing yet.
+  const known = who !== 'product' || !!boughtId;
+  const { data: audience } = useShopData<{ count: number }>(`/campaigns/audience?${new URLSearchParams({ who: known ? who : 'all', days: String(days), boughtId })}`);
+  const count = known ? audience?.count : undefined;
+
+  if (!data) return loadError ? <ErrorNote>{t(loadError)}</ErrorNote> : <p className="text-slate">{t('Loading campaigns…')}</p>;
+  const onSale = products?.filter((p) => p.status === 'active') ?? [];
+  const product = onSale.find((p) => p.id === productId);
+  const bn = data.language === 'bn';
+  const about = kind === 'new' ? (product ? `${product.name}, ${formatTaka(product.price, data.language)}` : '…') : text.trim().replace(/[.।!\s]+$/, '') || (kind === 'back' ? BACK_TEXT[data.language] : '…');
+  const message = campaignMessage(kind, data.language, [bn ? 'নাদিয়া' : 'Nadia', data.shopName, about, `${shop.url}${product ? `/p/${product.slug}` : '/'}…`]);
+  const approved = data.approved.includes(kind);
+
+  async function send(e: FormEvent) {
+    e.preventDefault();
+    if (!count || !window.confirm(t('Send this to {n} buyers?', { n: count }))) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/shops/${shop.id}/campaigns`, {
+        method: 'POST',
+        body: JSON.stringify({ requestId: requestId.current, kind, productId, text: kind === 'new' ? '' : text, audience: { who, days, boughtId: who === 'product' ? boughtId : '' }, at: at ? `${at}:00+06:00` : null }),
+      });
+      router.push('/campaigns');
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  const radio = 'flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4 has-checked:border-brand has-checked:bg-brand-tint';
+  return (
+    <>
+      <Link href="/campaigns" className="self-start text-sm font-semibold text-brand hover:underline">{t('Back to campaigns')}</Link>
+      <PageHeader title={t('New campaign')} />
+      <form onSubmit={send} className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
+        <div className="flex flex-col gap-6">
+          <Card title={t('What is it about?')}>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {CAMPAIGN_KINDS.map((k) => (
+                <label key={k} className={radio}>
+                  <input type="radio" name="kind" className="mt-1 accent-brand" checked={kind === k} onChange={() => { setKind(k); if (k === 'back') setWho('quiet'); }} />
+                  <span><span className="block font-semibold">{t(CAMPAIGN_NAMES[k])}</span><span className="block text-sm text-slate">{t(ABOUT[k])}</span></span>
+                </label>
+              ))}
+            </div>
+            {kind !== 'new' && (
+              <Field label={kind === 'offer' ? t('Your offer, in one sentence') : t('One sentence for them (optional)')}>
+                <input className={inputClass} maxLength={160} required={kind === 'offer'} placeholder={bn ? 'শুক্রবার পর্যন্ত সব শাড়িতে ২০% ছাড়' : '20% off all sarees until Friday'} value={text} onChange={(e) => setText(e.target.value)} />
+              </Field>
+            )}
+            <Field label={kind === 'new' ? t('Product') : t('Where the link goes')}>
+              <select className={inputClass} required={kind === 'new'} value={productId} onChange={(e) => setProductId(e.target.value)}>
+                <option value="">{kind === 'new' ? t('Choose a product') : t('The front page of your shop')}</option>
+                {onSale.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </Field>
+          </Card>
+          <Card title={t('Who gets it?')}>
+            <div className="flex flex-col gap-3">
+              <label className={radio}><input type="radio" name="who" className="mt-1 accent-brand" checked={who === 'all'} onChange={() => setWho('all')} /><span className="font-semibold">{t('Everyone who wants offers')}</span></label>
+              <label className={radio}>
+                <input type="radio" name="who" className="mt-1 accent-brand" checked={who === 'quiet'} onChange={() => setWho('quiet')} />
+                <span className="flex flex-1 flex-wrap items-center justify-between gap-2"><span className="font-semibold">{t('No order for a while')}</span>
+                  {who === 'quiet' && <select aria-label={t('For how long')} className={`${inputClass} !w-auto`} value={days} onChange={(e) => setDays(Number(e.target.value))}>{QUIET_DAYS.map((d) => <option key={d} value={d}>{t('{n} days', { n: d })}</option>)}</select>}
+                </span>
+              </label>
+              <label className={radio}>
+                <input type="radio" name="who" className="mt-1 accent-brand" checked={who === 'product'} onChange={() => setWho('product')} />
+                <span className="flex flex-1 flex-wrap items-center justify-between gap-2"><span className="font-semibold">{t('Bought a certain product')}</span>
+                  {who === 'product' && <select aria-label={t('Product they bought')} required className={`${inputClass} sm:!w-60`} value={boughtId} onChange={(e) => setBoughtId(e.target.value)}><option value="">{t('Choose a product')}</option>{products?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}
+                </span>
+              </label>
+            </div>
+            <p className="text-sm text-slate">{t('Buyers on your blocklist and those who got a campaign in the last 7 days are left out.')}</p>
+          </Card>
+          <Card title={t('When?')}>
+            <div className="flex flex-wrap gap-2">
+              <Button kind={at ? 'secondary' : 'primary'} onClick={() => setAt('')}>{t('As soon as possible')}</Button>
+              {[['11:00', 'Next 11 AM'], ['16:00', 'Next 4 PM'], ['19:30', 'Next 7:30 PM']].map(([hour, label]) => <Button key={hour} kind={at.endsWith(hour!) ? 'primary' : 'secondary'} onClick={() => setAt(next(hour!))}>{t(label!)}</Button>)}
+            </div>
+            <Field label={t('Date and time in Bangladesh')}>
+              <input type="datetime-local" className={`${inputClass} sm:max-w-sm`} min={dhaka(Date.now())} max={dhaka(Date.now() + MAX_SCHEDULE_DAYS * 24 * 60 * 60_000)} value={at} onChange={(e) => setAt(e.target.value)} />
+            </Field>
+            <p className="text-sm text-slate">{t('Messages only go out between 9 in the morning and 9 in the evening.')}</p>
+          </Card>
+        </div>
+        <div className="flex flex-col gap-6 lg:sticky lg:top-6">
+          <Card title={t('Preview')}>
+            <div className="rounded-2xl bg-brand-tint p-3">
+              <p lang={data.language} className="whitespace-pre-line break-words rounded-xl bg-white p-3 text-sm leading-relaxed">{message}</p>
+              <p lang={data.language} className="mt-1.5 rounded-xl bg-white p-2.5 text-center text-sm font-semibold text-brand">{STOP_BUTTON[data.language]}</p>
+            </div>
+            <dl className="grid grid-cols-[1fr_auto] gap-y-2 text-sm">
+              <dt className="text-slate">{t('Buyers who get it')}</dt><dd className="text-right font-bold tabular-nums">{count?.toLocaleString('en-IN') ?? '–'}</dd>
+              <dt className="text-slate">{t('Meta charges you about')}</dt><dd className="text-right font-bold tabular-nums">${((count ?? 0) * WHATSAPP_RATES.marketing).toFixed(2)}</dd>
+            </dl>
+            <p className="text-sm text-slate">{t('You pay Meta directly, only for messages that arrive.')}</p>
+            {(count ?? 0) > NEW_NUMBER_LIMIT && <p className="text-sm text-slate">{t('A new WhatsApp number can write to about {n} people a day. Meta raises this by itself when buyers like your messages.', { n: NEW_NUMBER_LIMIT })}</p>}
+            {count === 0 && <p className="text-sm text-danger">{t('Nobody would get this right now. Choose other buyers.')}</p>}
+            {!approved && <p className="text-sm text-danger">{t('Meta has not approved this message yet. It usually takes a few minutes, sometimes a day.')}</p>}
+            <ErrorNote>{error && t(error)}</ErrorNote>
+            <Button type="submit" disabled={busy || !count || !approved}>{busy ? t('Saving…') : at ? t('Schedule') : t('Send')}</Button>
+          </Card>
+        </div>
+      </form>
+    </>
+  );
+}

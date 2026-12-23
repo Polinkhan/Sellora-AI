@@ -33,3 +33,21 @@ Limits: someone who blocks storage or scripts isn't counted, and a program that 
 ### At Meta
 
 App Review also has to cover `pages_manage_metadata`, `pages_read_user_content`, `pages_manage_engagement` and `pages_messaging`. In the webhook settings add the object `page` with `feed`, `messages`, `messaging_postbacks` and `message_echoes`. Pro sellers who connected a Page before moving to Pro are asked to connect it again, because Facebook has to ask them for these permissions.
+
+## WhatsApp campaigns
+
+- [x] The order form of Pro shops with a WhatsApp number asks buyers whether they want offers. The box is empty at first, and only buyers can tick it
+- [x] Three messages, in Bangla and English: a new product, an offer, and "we miss you" for buyers who were away
+- [x] Sent to everyone who wants offers, to buyers without an order for 30, 60 or 90 days, or to buyers of one product
+- [x] The seller sees the message, the number of buyers and Meta's price before sending, and arrivals, reads, visits, orders, sales and stops afterwards
+- [x] Send now or at a chosen time, and cancel
+
+### Rules worth knowing
+
+- Every message says how to stop. "STOP" or "বন্ধ", the button under the message, a stop at Meta (error 131050) and the button on the customer's page all end it at once, also for messages still waiting. Order news keeps coming.
+- One buyer gets at most one campaign in 7 days, and none for a day after Meta held one back (131049).
+- Messages go out between 9:00 and 21:00 in Dhaka. A campaign started at night begins in the morning.
+- Buyers on the blocklist, and those whose orders were all cancelled, are left out. A campaign reaches at most 5,000 buyers.
+- Sellers pay Meta directly, about $0.084 for each message that arrives. Prices are in `WHATSAPP_RATES`.
+- The texts are templates that Meta approves for each shop. After changing one in `packages/shared/src/campaigns.ts`, raise `VERSION` there.
+- Buyers who only got a campaign don't show in the inbox until they answer.

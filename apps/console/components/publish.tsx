@@ -8,15 +8,8 @@ import type { Channels } from '@/lib/channels';
 import { useT } from '@/lib/i18n';
 import type { Post } from '@/lib/posts';
 import { useShop, useShopData } from '@/lib/shop';
+import { dhaka, next } from '@/lib/time';
 import { Button, Card, ErrorNote, Field, buttonClass, dateTime, inputClass } from './ui';
-
-/** What a date and time field shows for this moment in Dhaka, wherever the seller is. */
-const dhaka = (ms: number) => new Date(ms + 6 * 60 * 60_000).toISOString().slice(0, 16);
-/** The next time it is this hour in Dhaka. */
-const next = (hour: string) => {
-  const today = `${dhaka(Date.now()).slice(0, 10)}T${hour}`;
-  return today > dhaka(Date.now() + 5 * 60_000) ? today : `${dhaka(Date.now() + 24 * 60 * 60_000).slice(0, 10)}T${hour}`;
-};
 
 /** Puts a post on a connected Facebook Page, now or later. */
 export function PublishCard({ post, onChange }: { post: Post; onChange: (p: Post) => void }) {

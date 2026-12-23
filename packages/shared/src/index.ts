@@ -24,3 +24,4 @@ export * from './billing';
 export * from './admin';
 export * from './reports';
 export * from './replies';
+export * from './campaigns';

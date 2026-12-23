@@ -50,9 +50,11 @@ type Placement = {
   actor?: User;
   /** How the storefront form was filled in. */
   form?: { bot: boolean; elapsedMs: number | null };
-  /** When a phone code is needed, and the correct one the buyer gave. */
-  /** Code of the post the buyer came from. */
+  /** Code of the post or campaign the buyer came from. */
   ref?: string;
+  /** The buyer wants offers on WhatsApp. */
+  offers?: boolean;
+  /** When a phone code is needed, and the correct one the buyer gave. */
   code?: { rules: Pick<OrderRules, 'verifyMode' | 'verifyAbove'>; id: string | null };
 };
 
@@ -69,7 +71,7 @@ export class OrdersService {
     private readonly plans: PlansService,
   ) {}
 
-  async placeFromStorefront(subdomain: string, { code, extra, elapsedMs, ref, ...input }: StorefrontOrderInput) {
+  async placeFromStorefront(subdomain: string, { code, extra, elapsedMs, ref, offers, ...input }: StorefrontOrderInput) {
     const shop = await this.prisma.shop.findUnique({
       where: { subdomain: subdomain.toLowerCase() },
       include: { blocklist: true, subscription: { select: { status: true } } },
@@ -111,6 +113,7 @@ export class OrdersService {
           form: { bot: extra !== '', elapsedMs },
           code: { rules, id: codeId },
           ref,
+          offers,
         }),
       );
     } catch (e) {
@@ -124,7 +127,7 @@ export class OrdersService {
    * Creates an order. Prices and the delivery charge always come from the database,
    * never from the buyer's form, and stock is taken in the same transaction.
    */
-  async place(shopId: string, input: ManualOrderInput, { source, actor, form, code, ref }: Placement) {
+  async place(shopId: string, input: ManualOrderInput, { source, actor, form, code, ref, offers }: Placement) {
     const order = await this.prisma.$transaction(async (tx) => {
       await lockShop(tx, shopId);
 
@@ -195,6 +198,8 @@ export class OrdersService {
         create: { shopId, phone: input.phone, name: input.name },
         update: { name: input.name },
       });
+      // Ticking it again after a stop means they want offers again. Not ticking it changes nothing.
+      if (offers) await tx.customer.update({ where: { id: customer.id }, data: { offersAt: new Date(), offersStoppedAt: null }       });
       const recent = { shopId, customerId: customer.id, createdAt: { gte: new Date(Date.now() - DAY) } };
       const [sameProduct, ordersToday, ended, everywhere, blocklist] = [
         await tx.order.count({
@@ -223,6 +228,7 @@ export class OrdersService {
       } else if (code && needsCode(code.rules, risk.level, subtotal + charge)) throw new CodeNeeded();
       await tx.incompleteOrder.deleteMany({ where: { shopId, phone: input.phone } });
       const post = ref ? await tx.post.findFirst({ where: { shopId, code: ref }, select: { id: true } }) : null;
+      const campaign = ref && !post ? await tx.campaign.findFirst({ where: { shopId, code: ref }, select: { id: true } }) : null;
       return tx.order.create({
         data: {
           shopId,
@@ -230,6 +236,7 @@ export class OrdersService {
           customerId: customer.id,
           source,
           postId: post?.id ?? null,
+          campaignId: campaign?.id ?? null,
           name: input.name,
           phone: input.phone,
           address: input.address,

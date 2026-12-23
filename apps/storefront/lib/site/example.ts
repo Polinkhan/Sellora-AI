@@ -41,7 +41,7 @@ export function examplePage(look: Look, language: Language): { spec: PageSpec; d
       shop: {
         name: w.shop, subdomain: 'rupkotha', url: '', category: 'fashion', language, contactPhone: null,
         delivery: { deliveryInside: 7000, deliveryOutside: 13_000, freeDeliveryMin: null },
-        theme: TEMPLATES[look].theme, hasCart: false, categories: [], savesIncomplete: false, messagesBuyers: false,
+        theme: TEMPLATES[look].theme, hasCart: false, categories: [], savesIncomplete: false, messagesBuyers: false, asksOffers: false,
         about: '', address: '', facebookUrl: '', returnPolicy: '', pixelId: '', whatsappNumber: '',
       },
       products: [product], product, images: {},

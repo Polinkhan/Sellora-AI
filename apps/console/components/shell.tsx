@@ -17,6 +17,7 @@ const NAV: Item[] = [
   { href: '/products', label: 'Products', icon: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9', tab: true },
   { href: '/inbox', label: 'Inbox', icon: 'M4 4h16v16H4zM4 14h5l1.5 2.5h3L15 14h5' },
   { href: '/posts', label: 'Posts', icon: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5', editorsOnly: true },
+  { href: '/campaigns', label: 'Campaigns', icon: 'M4 10v4h3l7 4V6l-7 4zM17.5 9.5a4 4 0 010 5M7 14v5h2.5', editorsOnly: true },
   { href: '/customers', label: 'Customers', icon: 'M16 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7M21 20v-1a4 4 0 00-3-3.85M15.5 4.2a3.5 3.5 0 010 6.6' },
   { href: '/reports', label: 'Reports', icon: 'M4 20V10M10 20V4M16 20v-7M21 20H3', editorsOnly: true },
   { href: '/design', label: 'Design', icon: 'M4 4h16v16H4zM4 9h16M10 9v11', editorsOnly: true },

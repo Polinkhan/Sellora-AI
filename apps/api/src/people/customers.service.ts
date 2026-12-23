@@ -56,6 +56,12 @@ export class CustomersService {
     };
   }
 
+  /** When a buyer asks for it on the phone. Only buyers themselves can switch offers on. */
+  async stopOffers(shopId: string, id: string) {
+    await this.prisma.customer.updateMany({ where: { id, shopId, offersStoppedAt: null }, data: { offersStoppedAt: new Date() } });
+    return this.get(shopId, id);
+  }
+
   async get(shopId: string, id: string) {
     const customer = await this.prisma.customer.findFirst({
       where: { id, shopId },
@@ -69,6 +75,8 @@ export class CustomersService {
       name: customer.name,
       phone: customer.phone,
       since: customer.createdAt,
+      /** Whether they want offers on WhatsApp. */
+      offers: customer.offersStoppedAt ? 'stopped' : customer.offersAt ? 'yes' : 'no',
       delivered: count('delivered'),
       returned: count('returned'),
       spent: orders.filter((o) => o.status === 'delivered').reduce((n, o) => n + o.total, 0),

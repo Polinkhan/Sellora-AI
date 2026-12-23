@@ -25,7 +25,7 @@ export function visitSource(url: string, referrer: string): VisitSource {
   if (from && from !== host(url)) return 'other';
   return 'direct';
 }
-/** The `ref` in links our Messenger answers carry. Posts have codes of 6 letters or more. */
+/** The `ref` in links our Messenger answers carry. Posts have codes of 7 letters, campaigns of 8. */
 export const MESSENGER_REF = 'chat';
 
 export const countVisitSchema = z.object({

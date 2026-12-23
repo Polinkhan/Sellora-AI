@@ -5,9 +5,13 @@ import {
   COURIER_NAMES,
   ORDER_MESSAGE_TEXT,
   REPLY_WINDOW_MS,
+  STOPPED_TEXT,
+  STOP_PAYLOAD,
   cashToCollect,
   fillTemplate,
   formatTaka,
+  inCampaignHours,
+  isStop,
   normalizeBdPhone,
   orderAnswer,
   readOrderAnswer,
@@ -26,6 +30,8 @@ import { MetaApi, MetaError, type TemplateSend } from './meta-api';
 
 const MAX_TRIES = 5;
 const HOUR = 60 * 60_000;
+/** Meta's number for "this person doesn't want marketing from you". */
+const STOPPED_AT_META = 131050;
 /** WhatsApp gives whole seconds, so quick messages share a time. Ids are made in order. */
 const NEWEST = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
 const RANK: Record<MessageStatus, number> = { received: 0, queued: 0, sending: 1, failed: 1, sent: 2, delivered: 3, read: 4 };
@@ -180,6 +186,13 @@ export class MessagesService {
     if (!count) return;
     const message = await this.prisma.message.findUniqueOrThrow({ where: { id }, include: { conversation: true } });
     const channel = message.channelId ? await this.prisma.channel.findUnique({ where: { id: message.channelId } }) : null;
+    // Offers wait for the day, and for nothing else: a stop or a cancelled campaign ends them.
+    if (message.campaignId) {
+      if (!inCampaignHours(new Date())) return void (await this.prisma.message.updateMany({ where: { id, status: 'sending' }, data: { status: 'queued' } }));
+      const wants = await this.prisma.customer.count({ where: { shopId: message.shopId, phone: message.conversation.contact, offersAt: { not: null }, offersStoppedAt: null } });
+      if (!wants) return this.failed(id, 'This buyer stopped marketing messages.');
+      if (channel?.problem) return this.failed(id, channel.problem);
+    }
     if (!channel) return this.failed(id, kind === 'whatsapp' ? 'The WhatsApp number was disconnected.' : 'The Page was disconnected.');
     const { token } = this.channels.secrets(channel);
     const to = message.conversation.contact;
@@ -193,6 +206,7 @@ export class MessagesService {
         return this.jobs.add('message.send', { id }, { delayMs: message.attempts * 20_000 });
       }
       if (!(e instanceof OutsideError)) this.logger.error(`Message ${id}: ${e}`);
+      if (e instanceof MetaError && e.code === STOPPED_AT_META) await this.stopOffers(message.shopId, message.conversation.contact);
       const known = e instanceof MetaError && e.code ? ERRORS[e.code] : undefined;
       // Without an answer it may have arrived. Sending it again could annoy the buyer.
       await this.failed(id, known ?? (e instanceof OutsideError && e.kind !== 'unsure' ? e.message : `${app} didn't answer, so this may not have arrived.`));
@@ -206,7 +220,7 @@ export class MessagesService {
   async sweep() {
     if (await this.prisma.orderEvent.count({ where: { handledAt: null } })) await this.tellBuyers();
     const old = new Date(Date.now() - 3 * 60_000);
-    const waiting = await this.prisma.message.findMany({ where: { status: 'queued', updatedAt: { lt: old } }, select: { id: true }, take: 100 });
+    const waiting = await this.prisma.message.findMany({ where: { status: 'queued', updatedAt: { lt: old }, ...(inCampaignHours(new Date()) ? {} : { campaignId: null }) }, select: { id: true }, orderBy: { campaignId: { sort: 'asc', nulls: 'first' } }, take: 100 });
     for (const { id } of waiting) await this.jobs.add('message.send', { id });
     await this.prisma.message.updateMany({ where: { status: 'sending', updatedAt: { lt: old } }, data: { status: 'failed', error: "There was no answer, so this may not have arrived." } });
   }
@@ -216,7 +230,8 @@ export class MessagesService {
   async statusChanged(externalId: string, status: string, code: number | null) {
     const next = ({ sent: 'sent', delivered: 'delivered', read: 'read', failed: 'failed' } as Record<string, MessageStatus>)[status];
     if (!next) return;
-    const message = await this.prisma.message.findUnique({ where: { externalId } });
+    const message = await this.prisma.message.findUnique({ where: { externalId }, include: { conversation: true } });
+    if (message && code === STOPPED_AT_META) await this.stopOffers(message.shopId, message.conversation.contact);
     // Events can arrive out of order, and "read" must not go back to "delivered".
     if (!message || (next !== 'failed' && RANK[next] <= RANK[message.status])) return;
     await this.prisma.message.update({ where: { id: message.id }, data: { status: next, error: next === 'failed' ? (ERRORS[code ?? 0] ?? "WhatsApp couldn't deliver this.") : null } });
@@ -241,6 +256,10 @@ export class MessagesService {
     if (!saved) return;
 
     const bn = shop.defaultLanguage === 'bn';
+    if ((inbound.payload === STOP_PAYLOAD || isStop(inbound.body)) && (await this.stopOffers(shopId, contact))) {
+      await this.prisma.conversation.update({ where: { id: saved.id }, data: { unread: 0 } });
+      return this.sendText(channel, saved.id, STOPPED_TEXT[shop.defaultLanguage], null);
+    }
     if (answer) {
       const result = await this.orders.answered(shopId, answer.orderId, contact, answer.answer === 'confirm' ? 'confirmed' : 'cancelled');
       if (result) {
@@ -261,6 +280,12 @@ export class MessagesService {
     }
   }
 
+  /** True when they did get offers until now. */
+  private async stopOffers(shopId: string, phone: string): Promise<boolean> {
+    const { count } = await this.prisma.customer.updateMany({ where: { shopId, phone, offersAt: { not: null }, offersStoppedAt: null }, data: { offersStoppedAt: new Date() } });
+    return count > 0;
+  }
+
   async sendText(channel: Pick<Channel, 'id' | 'shopId'>, conversationId: string, body: string, sentById: string | null, orderId: string | null = null) {
     const { id } = await this.prisma.message.create({ data: { shopId: channel.shopId, conversationId, channelId: channel.id, outbound: true, status: 'queued', body, sentById, orderId } });
     await this.prisma.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: new Date() } });
@@ -275,7 +300,13 @@ export class MessagesService {
     const connected = channels.some((c) => c.kind === 'whatsapp' || readReplies(c).bot);
     if (whatsapp !== 'inbox' && whatsapp !== 'campaigns') return { inPlan: false, connected, comments: 0, conversations: [] };
     const comments = await this.prisma.comment.count({ where: { shopId, status: { in: ['waiting', 'failed'] } } });
-    const conversations = await this.prisma.conversation.findMany({ where: { shopId }, include: { messages: { orderBy: NEWEST, take: 1 } }, orderBy: { lastMessageAt: 'desc' }, take: 100 });
+    const conversations = await this.prisma.conversation.findMany({
+      // Buyers who only got a campaign haven't said anything yet.
+      where: { shopId, messages: { some: { campaignId: null } } },
+      include: { messages: { orderBy: NEWEST, take: 1 } },
+      orderBy: { lastMessageAt: 'desc' },
+      take: 100,
+    });
     return {
       inPlan: true,
       connected,

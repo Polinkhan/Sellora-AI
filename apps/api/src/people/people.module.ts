@@ -34,6 +34,12 @@ export class CustomersController {
   get(@ShopId() shopId: string, @Param('id') id: string) {
     return this.customers.get(shopId, id);
   }
+
+  @Post(':id/offers/stop')
+  @HttpCode(200)
+  stopOffers(@ShopId() shopId: string, @Param('id') id: string) {
+    return this.customers.stopOffers(shopId, id);
+  }
 }
 
 @Controller('shops/:shopId/export')
