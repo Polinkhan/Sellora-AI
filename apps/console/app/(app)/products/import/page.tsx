@@ -61,7 +61,7 @@ export default function ImportPage() {
           aria-label={t('Product list')}
           rows={8}
           className={`${inputClass} h-auto py-3 font-mono text-sm`}
-          placeholder={'Name\tPrice\tOld price\tStock\tCategory\tOption\tDescription'}
+          placeholder={t('Name	Price	Old price	Stock	Category	Option	Description')}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />

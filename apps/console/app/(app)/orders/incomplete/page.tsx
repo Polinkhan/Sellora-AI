@@ -6,8 +6,10 @@ import { useState } from 'react';
 import { Badge, Button, Empty, ErrorNote, PageHeader, buttonClass, dateTime } from '@/components/ui';
 import { api, errorMessage, type IncompleteOrder } from '@/lib/api';
 import { useShop, useShopData } from '@/lib/shop';
+import { useT } from '@/lib/i18n';
 
 export default function IncompletePage() {
+  const t = useT();
   const { shop } = useShop();
   const { data, setData, error: loadError } = useShopData<IncompleteOrder[]>('/incomplete');
   const [error, setError] = useState('');
@@ -41,12 +43,12 @@ export default function IncompletePage() {
 
   return (
     <>
-      <Link href="/orders" className="self-start text-sm font-semibold text-brand hover:underline">Back to orders</Link>
-      <PageHeader title="Incomplete orders" note="Buyers who typed their phone number but didn't order. Kept for 30 days." />
+      <Link href="/orders" className="self-start text-sm font-semibold text-brand hover:underline">{t('Back to orders')}</Link>
+      <PageHeader title={t('Incomplete orders')} note={t("Buyers who typed their phone number but didn't order. Kept for 30 days.")} />
       <ErrorNote>{loadError || error}</ErrorNote>
-      {!data && !loadError && <p className="text-slate">Loading…</p>}
+      {!data && !loadError && <p className="text-slate">{t('Loading…')}</p>}
       {data?.length === 0 && (
-        <Empty title="No incomplete orders" text="A buyer appears here about 10 minutes after they stop filling in the order form." />
+        <Empty title={t('No incomplete orders')} text={t('A buyer appears here about 10 minutes after they stop filling in the order form.')} />
       )}
       {!!data?.length && (
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
@@ -54,8 +56,8 @@ export default function IncompletePage() {
             <li key={r.id} className="grid gap-3 p-4 md:grid-cols-[1fr_1.3fr_auto] md:items-center md:gap-5">
               <div className="min-w-0">
                 <p className="flex items-center gap-2 font-semibold">
-                  <span className="truncate">{r.name || 'No name given'}</span>
-                  {r.calledAt && <Badge tone="brand">Called</Badge>}
+                  <span className="truncate">{r.name || t('No name given')}</span>
+                  {r.calledAt && <Badge tone="brand">{t('Called')}</Badge>}
                 </p>
                 <a href={`tel:${r.phone}`} className="font-semibold text-brand hover:underline">{r.phone}</a>
                 <p className="text-sm text-muted">{dateTime(r.lastSeenAt)}</p>
@@ -67,9 +69,9 @@ export default function IncompletePage() {
                 <p className="font-semibold text-ink tabular-nums">{formatTaka(r.items.reduce((n, i) => n + i.unitPrice * i.quantity, 0))}</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Link href={`/orders/new?from=${r.id}`} className={buttonClass()}>Create order</Link>
-                <Button kind="secondary" disabled={busy === r.id} onClick={() => called(r)}>{r.calledAt ? 'Not called' : 'Mark called'}</Button>
-                <Button kind="danger" aria-label={`Remove ${r.name || r.phone}`} disabled={busy === r.id} onClick={() => remove(r)}>Remove</Button>
+                <Link href={`/orders/new?from=${r.id}`} className={buttonClass()}>{t('Create order')}</Link>
+                <Button kind="secondary" disabled={busy === r.id} onClick={() => called(r)}>{r.calledAt ? t('Not called') : t('Mark called')}</Button>
+                <Button kind="danger" aria-label={t('Remove {name}', { name: r.name || r.phone })} disabled={busy === r.id} onClick={() => remove(r)}>{t('Remove')}</Button>
               </div>
             </li>
           ))}

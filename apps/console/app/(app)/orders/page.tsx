@@ -1,6 +1,6 @@
 'use client';
 
-import { MAX_BULK, ORDER_STATUSES, districtName, formatTaka, type BulkResult, type OrderStatus } from '@sellora/shared';
+import { MAX_BULK, ORDER_STATUSES, formatTaka, type BulkResult, type OrderStatus } from '@sellora/shared';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -8,7 +8,7 @@ import { BulkBook, ShipmentBadge } from '@/components/courier';
 import { RiskBadge } from '@/components/risk';
 import { Button, Empty, ErrorNote, ORDER_LABELS, OrderBadge, PageHeader, buttonClass, dateTime, inputClass } from '@/components/ui';
 import { api, downloadFrom, errorMessage, type OrderPage } from '@/lib/api';
-import { useT } from '@/lib/i18n';
+import { useT, placeName } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
 
 export default function OrdersPage() {
@@ -74,15 +74,15 @@ function Orders() {
 
   return (
     <>
-      <PageHeader title="Orders">
+      <PageHeader title={t('Orders')}>
         {canEdit && <Button kind="secondary" onClick={() => downloadFrom(`/shops/${shop.id}/export/orders`, `${shop.subdomain}-orders.csv`).catch((e) => setProblem(errorMessage(e)))}>{t('Download')}</Button>}
-        <Link href="/orders/incomplete" className={buttonClass('secondary')}>Incomplete orders</Link>
-        <Link href="/orders/new" className={buttonClass()}>Add order</Link>
+        <Link href="/orders/incomplete" className={buttonClass('secondary')}>{t('Incomplete orders')}</Link>
+        <Link href="/orders/new" className={buttonClass()}>{t('Add order')}</Link>
       </PageHeader>
       <input
         type="search"
-        aria-label="Search orders"
-        placeholder="Search by order number, phone or name"
+        aria-label={t('Search orders')}
+        placeholder={t('Search by order number, phone or name')}
         className={inputClass}
         value={typed}
         onChange={(e) => setTyped(e.target.value)}
@@ -99,7 +99,7 @@ function Orders() {
             }}
             className={`h-10 shrink-0 rounded-full border px-4 text-sm font-semibold ${status === s ? 'border-ink bg-ink text-white' : 'border-line bg-white text-slate hover:border-ink'}`}
           >
-            {s === 'check' ? t('To check') : s === 'failed' ? t('Not booked') : s ? ORDER_LABELS[s] : 'All'}{' '}
+            {s === 'check' ? t('To check') : s === 'failed' ? t('Not booked') : s ? t(ORDER_LABELS[s]) : t('All')}{' '}
             <span className="font-normal tabular-nums">{s === 'check' ? (data?.toCheck ?? 0) : s === 'failed' ? (data?.notBooked ?? 0) : s ? (data?.counts[s] ?? 0) : all}</span>
           </button>
         ))}
@@ -134,11 +134,11 @@ function Orders() {
           )}
         </div>
       )}
-      {!data && !error && <p className="text-slate">Loading orders…</p>}
+      {!data && !error && <p className="text-slate">{t('Loading orders…')}</p>}
       {data?.orders.length === 0 && (
         <Empty
-          title={search || status ? 'No matching orders' : 'No orders yet'}
-          text={search || status ? 'Try another search or status.' : 'Orders from your shop appear here. You can also add ones you take by phone or Messenger.'}
+          title={search || status ? t('No matching orders') : t('No orders yet')}
+          text={search || status ? t('Try another search or status.') : t('Orders from your shop appear here. You can also add ones you take by phone or Messenger.')}
         />
       )}
       {!!data?.orders.length && (
@@ -162,7 +162,7 @@ function Orders() {
                 </span>
                 <span className="order-3 col-span-2 min-w-0 text-sm text-slate md:order-none md:col-span-1">
                   <span className="block truncate">{o.summary.map((i) => `${i.quantity} × ${i.name}${i.variantName ? ` (${i.variantName})` : ''}`).join(', ')}</span>
-                  <span className="block truncate text-muted">{districtName(o.district)}</span>
+                  <span className="block truncate text-muted">{placeName(o.district)}</span>
                 </span>
                 <span className="order-4 flex flex-wrap gap-1.5 md:order-none md:justify-end">
                   {o.status === 'new' && <RiskBadge level={o.riskLevel} />}
@@ -177,9 +177,9 @@ function Orders() {
       )}
       {data && data.pages > 1 && (
         <div className="flex items-center justify-between">
-          <Button kind="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Newer</Button>
-          <span className="text-sm text-muted">Page {data.page} of {data.pages}</span>
-          <Button kind="secondary" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>Older</Button>
+          <Button kind="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('Newer')}</Button>
+          <span className="text-sm text-muted">{t('Page {n} of {total}', { n: data.page, total: data.pages })}</span>
+          <Button kind="secondary" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>{t('Older')}</Button>
         </div>
       )}
     </>

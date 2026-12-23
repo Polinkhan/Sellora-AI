@@ -1,11 +1,11 @@
 'use client';
 
-import { districtName, formatTaka } from '@sellora/shared';
+import { formatTaka } from '@sellora/shared';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Button, Card, ErrorNote, OrderBadge, PageHeader, dateTime } from '@/components/ui';
 import { api, type CustomerDetail } from '@/lib/api';
-import { useT } from '@/lib/i18n';
+import { useT, placeName } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
 
 export default function CustomerPage() {
@@ -37,7 +37,7 @@ export default function CustomerPage() {
         ))}
       </dl>
       <Card title={t('Delivery')}>
-        {c.address && <p>{c.address.address}, {c.address.area}, {districtName(c.address.district)}</p>}
+        {c.address && <p>{c.address.address}, {c.address.area}, {placeName(c.address.district)}</p>}
         <p className="text-sm text-slate">
           {finished ? t('Accepted {n} of {total} finished deliveries.', { n: c.delivered, total: finished }) : t('No finished deliveries yet.')}
         </p>

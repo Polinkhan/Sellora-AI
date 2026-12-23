@@ -1,6 +1,6 @@
 'use client';
 
-import { ORDER_MOVES, cashToCollect, districtName, formatTaka, type OrderStatus } from '@sellora/shared';
+import { ORDER_MOVES, cashToCollect, formatTaka, type OrderStatus } from '@sellora/shared';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
@@ -10,7 +10,7 @@ import { OrderMessages } from '@/components/messages';
 import { RiskPanel } from '@/components/risk';
 import { Badge, Button, Card, ErrorNote, ORDER_LABELS, OrderBadge, PageHeader, buttonClass, dateTime } from '@/components/ui';
 import { api, errorMessage, type OrderDetail } from '@/lib/api';
-import { useT } from '@/lib/i18n';
+import { useT, placeName } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
 
 const ACTIONS: Record<OrderStatus, string> = {
@@ -49,14 +49,14 @@ export default function OrderPage() {
   }
 
   if (loadError) return <ErrorNote>{loadError}</ErrorNote>;
-  if (!order) return <p className="text-slate">Loading order…</p>;
+  if (!order) return <p className="text-slate">{t('Loading order…')}</p>;
   const { customer } = order;
   const final = (s: OrderStatus) => s === 'cancelled' || s === 'returned';
 
   return (
     <>
-      <Link href="/orders" className="self-start text-sm font-semibold text-brand hover:underline">Back to orders</Link>
-      <PageHeader title={`Order #${order.number}`} note={`${dateTime(order.createdAt)}, ${order.source === 'manual' ? 'added by hand' : 'from your shop'}`}>
+      <Link href="/orders" className="self-start text-sm font-semibold text-brand hover:underline">{t('Back to orders')}</Link>
+      <PageHeader title={t('Order #{n}', { n: order.number })} note={`${dateTime(order.createdAt)}, ${order.source === 'manual' ? t('added by hand') : t('from your shop')}`}>
         <OrderBadge status={order.status} />
         <a href={`/print/orders?ids=${order.id}`} target="_blank" className={buttonClass('secondary')}>{t('Print')}</a>
       </PageHeader>
@@ -68,15 +68,15 @@ export default function OrderPage() {
           {asking ? (
             <>
               <p className="w-full text-sm text-slate">
-                {asking === 'cancelled' ? 'Cancel this order?' : 'Mark this order returned?'} Its items go back into stock, and this can&apos;t be undone.
+                {asking === 'cancelled' ? t('Cancel this order?') : t('Mark this order returned?')} {t("Its items go back into stock, and this can't be undone.")}
               </p>
-              <Button kind="danger" disabled={busy} onClick={() => move(asking)}>{ACTIONS[asking]}</Button>
-              <Button kind="secondary" disabled={busy} onClick={() => setAsking(null)}>Keep as is</Button>
+              <Button kind="danger" disabled={busy} onClick={() => move(asking)}>{t(ACTIONS[asking])}</Button>
+              <Button kind="secondary" disabled={busy} onClick={() => setAsking(null)}>{t('Keep as is')}</Button>
             </>
           ) : (
             ORDER_MOVES[order.status].map((s) => (
               <Button key={s} kind={final(s) ? 'danger' : 'primary'} disabled={busy} onClick={() => (final(s) ? setAsking(s) : move(s))}>
-                {ACTIONS[s]}
+                {t(ACTIONS[s])}
               </Button>
             ))
           )}
@@ -95,7 +95,7 @@ export default function OrderPage() {
       )}
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr] lg:items-start">
-        <Card title="Items">
+        <Card title={t('Items')}>
           <ul className="flex flex-col gap-3">
             {order.items.map((i) => (
               <li key={i.id} className="flex justify-between gap-4">
@@ -108,21 +108,21 @@ export default function OrderPage() {
             ))}
           </ul>
           <dl className="grid grid-cols-[1fr_auto] gap-y-1.5 border-t border-line pt-4 text-sm tabular-nums">
-            <dt className="text-slate">Subtotal</dt><dd className="text-right">{formatTaka(order.subtotal)}</dd>
-            <dt className="text-slate">Delivery</dt><dd className="text-right">{order.deliveryCharge ? formatTaka(order.deliveryCharge) : 'Free'}</dd>
+            <dt className="text-slate">{t('Subtotal')}</dt><dd className="text-right">{formatTaka(order.subtotal)}</dd>
+            <dt className="text-slate">{t('Delivery')}</dt><dd className="text-right">{order.deliveryCharge ? formatTaka(order.deliveryCharge) : t('Free')}</dd>
             {order.advancePaid > 0 && <><dt className="text-slate">{t('Paid in advance')}</dt><dd className="text-right">−{formatTaka(order.advancePaid)}</dd></>}
-            <dt className="pt-1 text-base font-bold">Collect on delivery</dt><dd className="pt-1 text-right text-base font-bold">{formatTaka(cashToCollect(order))}</dd>
+            <dt className="pt-1 text-base font-bold">{t('Collect on delivery')}</dt><dd className="pt-1 text-right text-base font-bold">{formatTaka(cashToCollect(order))}</dd>
           </dl>
         </Card>
 
         <div className="flex flex-col gap-4">
           <CourierCard order={order} onChange={setData} />
-          <Card title="Buyer">
+          <Card title={t('Buyer')}>
             <div>
               <p className="font-medium">{order.name}</p>
               <a href={`tel:${order.phone}`} className="font-semibold text-brand hover:underline">{order.phone}</a>
-              {order.phoneVerified && <span className="ml-2"><Badge tone="brand">Phone confirmed</Badge></span>}
-              <p className="mt-2 text-sm text-slate">{order.address}, {order.area}, {districtName(order.district)}</p>
+              {order.phoneVerified && <span className="ml-2"><Badge tone="brand">{t('Phone confirmed')}</Badge></span>}
+              <p className="mt-2 text-sm text-slate">{order.address}, {order.area}, {placeName(order.district)}</p>
               {order.note && <p className="mt-3 rounded-xl bg-paper p-3 text-sm">{order.note}</p>}
               {!editing && !isLive(order.shipments[0]) && ['new', 'confirmed', 'packed'].includes(order.status) && (
                 <button type="button" className="mt-1 h-11 text-sm font-semibold text-brand hover:underline" onClick={() => setEditing(true)}>{t('Edit order')}</button>
@@ -130,18 +130,18 @@ export default function OrderPage() {
             </div>
             <p className="border-t border-line pt-4 text-sm text-slate">
               {customer.otherOrders === 0
-                ? 'First order from this buyer.'
-                : `${customer.otherOrders} other ${customer.otherOrders === 1 ? 'order' : 'orders'}: ${customer.delivered} delivered, ${customer.returned} returned, ${customer.cancelled} cancelled.`}
+                ? t('First order from this buyer.')
+                : t('Other orders: {n}. Delivered: {delivered}, returned: {returned}, cancelled: {cancelled}.', { n: customer.otherOrders, delivered: customer.delivered, returned: customer.returned, cancelled: customer.cancelled })}
               {order.post && <Link href={`/posts/${order.post.id}`} className="mt-1 block font-medium text-brand hover:underline">{t('Came from your post about {name}', { name: order.post.name ?? '…' })}</Link>}
-              {order.successRate !== null && <span className="mt-1 block">Accepts {order.successRate}% of deliveries across Sellora shops.</span>}
+              {order.successRate !== null && <span className="mt-1 block">{t('Accepts {n}% of deliveries across Sellora shops.', { n: order.successRate })}</span>}
             </p>
           </Card>
           <OrderMessages order={order} onAnswered={reload} />
-          <Card title="History">
+          <Card title={t('History')}>
             <ol className="flex flex-col gap-2.5 text-sm">
               {order.events.map((e) => (
                 <li key={e.id} className="flex justify-between gap-4">
-                  <span><span className="font-medium">{ORDER_LABELS[e.status]}</span>{e.note && <span className="block text-muted">{t(e.note)}</span>}</span>
+                  <span><span className="font-medium">{t(ORDER_LABELS[e.status])}</span>{e.note && <span className="block text-muted">{t(e.note)}</span>}</span>
                   <span className="shrink-0 text-muted">{dateTime(e.createdAt)}</span>
                 </li>
               ))}

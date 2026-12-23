@@ -6,28 +6,30 @@ import { useState } from 'react';
 import { Badge, Empty, ErrorNote, PageHeader, buttonClass } from '@/components/ui';
 import type { Product } from '@/lib/api';
 import { useShop, useShopData } from '@/lib/shop';
+import { useT } from '@/lib/i18n';
 
 const LABELS: Record<ProductStatus, string> = { active: 'Live', draft: 'Hidden', archived: 'Archived' };
 
 export default function ProductsPage() {
+  const t = useT();
   const { canEdit } = useShop();
   const [archived, setArchived] = useState(false);
   const { data, error } = useShopData<Product[]>(archived ? '/products?status=archived' : '/products');
 
   return (
     <>
-      <PageHeader title="Products">
-        {canEdit && <Link href="/products/categories" className={buttonClass('secondary')}>Categories</Link>}
-        {canEdit && <Link href="/products/import" className={buttonClass('secondary')}>Import</Link>}
-        {canEdit && <Link href="/products/new" className={buttonClass()}>Add product</Link>}
+      <PageHeader title={t('Products')}>
+        {canEdit && <Link href="/products/categories" className={buttonClass('secondary')}>{t('Categories')}</Link>}
+        {canEdit && <Link href="/products/import" className={buttonClass('secondary')}>{t('Import')}</Link>}
+        {canEdit && <Link href="/products/new" className={buttonClass()}>{t('Add product')}</Link>}
       </PageHeader>
       <ErrorNote>{error}</ErrorNote>
-      {!data && !error && <p className="text-slate">Loading products…</p>}
+      {!data && !error && <p className="text-slate">{t('Loading products…')}</p>}
       {data?.length === 0 &&
         (archived ? (
-          <Empty title="Nothing archived" text="Products you archive appear here. You can bring them back at any time." />
+          <Empty title={t('Nothing archived')} text={t('Products you archive appear here. You can bring them back at any time.')} />
         ) : (
-          <Empty title="Add your first product" text="A photo, a name and a price are enough to start taking orders. Already have a product list? Import it from a spreadsheet." />
+          <Empty title={t('Add your first product')} text={t('A photo, a name and a price are enough to start taking orders. Already have a product list? Import it from a spreadsheet.')} />
         ))}
       {!!data?.length && (
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
@@ -42,7 +44,7 @@ export default function ProductsPage() {
                   <span className="block truncate font-semibold">{p.name}</span>
                   <span className="block text-sm text-muted">{p.category && `${p.category}, `}{stockText(p)}</span>
                 </span>
-                <span className="hidden sm:block"><Badge tone={p.status === 'active' ? 'brand' : 'neutral'}>{LABELS[p.status]}</Badge></span>
+                <span className="hidden sm:block"><Badge tone={p.status === 'active' ? 'brand' : 'neutral'}>{t(LABELS[p.status])}</Badge></span>
                 <span className="w-24 text-right font-semibold tabular-nums">{formatTaka(p.price)}</span>
               </Link>
             </li>
@@ -50,7 +52,7 @@ export default function ProductsPage() {
         </ul>
       )}
       <button type="button" onClick={() => setArchived(!archived)} className="self-start text-sm font-semibold text-brand hover:underline">
-        {archived ? 'Back to products' : 'Show archived products'}
+        {archived ? t('Back to products') : t('Show archived products')}
       </button>
     </>
   );

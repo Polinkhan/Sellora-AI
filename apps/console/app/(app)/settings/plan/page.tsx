@@ -139,7 +139,7 @@ function Owner() {
               <ul className="divide-y divide-line text-sm">
                 {data.payments.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                    <span><span className="block font-semibold">{p.title}</span><span className="text-muted">{day(p.paidAt ?? p.createdAt, bn)}{p.method && `, ${p.method}`}</span></span>
+                    <span><span className="block font-semibold">{t(p.title)}</span><span className="text-muted">{day(p.paidAt ?? p.createdAt, bn)}{p.method && `, ${p.method}`}</span></span>
                     <span className="flex items-center gap-4">
                       {p.status !== 'paid' && <Badge>{t(p.status === 'review' ? 'Being checked' : 'Refunded')}</Badge>}
                       <span className="font-semibold tabular-nums">{formatTaka(p.amount, language)}</span>

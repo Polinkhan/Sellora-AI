@@ -10,9 +10,10 @@ import { ApiError, api, downloadFrom, errorMessage, type ShopSettings } from '@/
 import { useShop, useShopData } from '@/lib/shop';
 
 export default function SettingsPage() {
+  const t = useT();
   const { data, error } = useShopData<ShopSettings>('/settings');
   if (error) return <ErrorNote>{error}</ErrorNote>;
-  if (!data) return <p className="text-slate">Loading settings…</p>;
+  if (!data) return <p className="text-slate">{t('Loading settings…')}</p>;
   return <SettingsForm initial={data} />;
 }
 
@@ -93,21 +94,21 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
   return (
     <>
     <form onSubmit={save} className="flex flex-col gap-6">
-      <PageHeader title="Settings" note={shop.url.replace(/^https?:\/\//, '')} />
+      <PageHeader title={t('Settings')} note={shop.url.replace(/^https?:\/\//, '')} />
       <MoreSettings />
       <ErrorNote>{error}</ErrorNote>
-      {saved && <p role="status" className="rounded-xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand">Saved. Your shop shows the changes now.</p>}
+      {saved && <p role="status" className="rounded-xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand">{t('Saved. Your shop shows the changes now.')}</p>}
       <fieldset disabled={!canEdit} className="contents">
-        <Card title="Shop">
+        <Card title={t('Shop')}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Shop name" error={errors.name}><input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} /></Field>
-            <Field label="Phone for buyers" hint="Optional. Shown on your shop." error={errors.contactPhone}>
+            <Field label={t('Shop name')} error={errors.name}><input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} /></Field>
+            <Field label={t('Phone for buyers')} hint={t('Optional. Shown on your shop.')} error={errors.contactPhone}>
               <input type="tel" className={inputClass} placeholder={phone} value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} />
             </Field>
             <Field label={t('WhatsApp number for buyers')} hint={t('Optional. Adds a WhatsApp button to your shop. Any number works.')} error={errors.whatsappNumber}>
               <input type="tel" className={inputClass} {...extra('whatsappNumber')} />
             </Field>
-            <Field label="Shop language" hint="Buttons and the order form. Product text stays as you wrote it.">
+            <Field label={t('Shop language')} hint={t('Buttons and the order form. Product text stays as you wrote it.')}>
               <select className={inputClass} value={language} onChange={(e) => setLanguage(e.target.value as Language)}>
                 <option value="en">English</option>
                 <option value="bn">বাংলা</option>
@@ -115,11 +116,11 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
             </Field>
           </div>
         </Card>
-        <Card title="Delivery charges">
+        <Card title={t('Delivery charges')}>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Inside Dhaka city" error={errors.deliveryInside}><TakaInput value={inside} onChange={(e) => setInside(e.target.value)} /></Field>
-            <Field label="Outside Dhaka city" error={errors.deliveryOutside}><TakaInput value={outside} onChange={(e) => setOutside(e.target.value)} /></Field>
-            <Field label="Free delivery from" hint="Leave empty for never." error={errors.freeDeliveryMin}><TakaInput value={free} onChange={(e) => setFree(e.target.value)} /></Field>
+            <Field label={t('Inside Dhaka city')} error={errors.deliveryInside}><TakaInput value={inside} onChange={(e) => setInside(e.target.value)} /></Field>
+            <Field label={t('Outside Dhaka city')} error={errors.deliveryOutside}><TakaInput value={outside} onChange={(e) => setOutside(e.target.value)} /></Field>
+            <Field label={t('Free delivery from')} hint={t('Leave empty for never.')} error={errors.freeDeliveryMin}><TakaInput value={free} onChange={(e) => setFree(e.target.value)} /></Field>
           </div>
         </Card>
         <Card title={t('Bottom of every page')}>
@@ -135,11 +136,11 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
             <textarea rows={3} maxLength={400} className={area} placeholder={t('Please send ৳200 in advance to my bKash 01XXXXXXXXX, and we will ship your order today.')} {...extra('advanceText')} />
           </Field>
         </Card>
-        <Card title="Facebook Pixel">
+        <Card title={t('Facebook Pixel')}>
           <Field label={t('Pixel ID')} hint={t('Measures visits, carts and orders for your ads. Find the number in Meta Events Manager.')} error={errors.pixelId}><input inputMode="numeric" className={`${inputClass} sm:max-w-sm`} {...extra('pixelId')} /></Field>
         </Card>
       </fieldset>
-      {canEdit && <Button type="submit" disabled={busy} className="self-start">{busy ? 'Saving…' : 'Save settings'}</Button>}
+      {canEdit && <Button type="submit" disabled={busy} className="self-start">{busy ? t('Saving…') : t('Save settings')}</Button>}
     </form>
       {canEdit && <CreditsCard />}
       <Account />

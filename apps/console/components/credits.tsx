@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useT } from '@/lib/i18n';
 import { useAi } from './ai';
-import { Card, dateTime } from './ui';
+import { Card, dateTime, longDay } from './ui';
 
 const REASONS: Record<string, string> = {
   trial_grant: 'Free trial credits',
@@ -16,7 +16,6 @@ const REASONS: Record<string, string> = {
   expired: 'Expired',
 };
 const KINDS: Record<string, string> = { trial: 'Free trial', monthly: 'This month', topup: 'Bought', gift: 'Gift' };
-const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Dhaka' });
 
 /** What's left, when it expires and where it went. */
 export function CreditsCard() {
@@ -33,7 +32,7 @@ export function CreditsCard() {
             {ai.grants.map((g, i) => (
               <li key={i} className="flex justify-between gap-4">
                 <span>{t(KINDS[g.kind] ?? g.kind)}: <span className="font-semibold tabular-nums">{t('{n} of {total} left', { n: g.remaining, total: g.amount })}</span></span>
-                {g.expiresAt && <span className="text-muted">{t('until {day}', { day: day(g.expiresAt) })}</span>}
+                {g.expiresAt && <span className="text-muted">{t('until {day}', { day: longDay(g.expiresAt) })}</span>}
               </li>
             ))}
           </ul>

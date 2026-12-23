@@ -6,6 +6,7 @@ import { Suspense, useRef, useState, type FormEvent } from 'react';
 import { Button, Card, Empty, ErrorNote, Field, PageHeader, TakaInput, inputClass } from '@/components/ui';
 import { ApiError, api, errorMessage, type IncompleteOrder, type OrderDetail, type Product, type ShopSettings } from '@/lib/api';
 import { useShop, useShopData } from '@/lib/shop';
+import { useT, placeName } from '@/lib/i18n';
 
 type Line = { key: string; productId: string; variantId: string; quantity: number };
 const emptyLine = (): Line => ({ key: crypto.randomUUID(), productId: '', variantId: '', quantity: 1 });
@@ -25,12 +26,14 @@ function NewOrder() {
 
 /** Starts from what a buyer left in the storefront form. */
 function FromIncomplete({ id }: { id: string }) {
+  const t = useT();
   const { data, error } = useShopData<IncompleteOrder>(`/incomplete/${encodeURIComponent(id)}`);
   if (error) return <ErrorNote>{error}</ErrorNote>;
-  return data ? <OrderForm start={data} /> : <p className="text-slate">Loading…</p>;
+  return data ? <OrderForm start={data} /> : <p className="text-slate">{t('Loading…')}</p>;
 }
 
 function OrderForm({ start }: { start?: IncompleteOrder }) {
+  const t = useT();
   const router = useRouter();
   const { shop } = useShop();
   const products = useShopData<Product[]>('/products?status=active');
@@ -49,10 +52,10 @@ function OrderForm({ start }: { start?: IncompleteOrder }) {
 
   if (!products.data || !settings.data) {
     const failed = products.error || settings.error;
-    return failed ? <ErrorNote>{failed}</ErrorNote> : <p className="text-slate">Loading…</p>;
+    return failed ? <ErrorNote>{failed}</ErrorNote> : <p className="text-slate">{t('Loading…')}</p>;
   }
   const catalog = products.data;
-  if (!catalog.length) return <Empty title="Add a product first" text="Orders are made from the products live in your shop." />;
+  if (!catalog.length) return <Empty title={t('Add a product first')} text={t('Orders are made from the products live in your shop.')} />;
 
   const find = (l: Line) => catalog.find((p) => p.id === l.productId);
   const unit = (l: Line) => find(l)?.variants.find((v) => v.id === l.variantId)?.price ?? find(l)?.price ?? 0;
@@ -95,48 +98,48 @@ function OrderForm({ start }: { start?: IncompleteOrder }) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-6">
-      <PageHeader title="Add order" note="For orders you take by phone, Messenger or WhatsApp." />
+      <PageHeader title={t('Add order')} note={t('For orders you take by phone, Messenger or WhatsApp.')} />
       <ErrorNote>{error}</ErrorNote>
-      <Card title="Items">
+      <Card title={t('Items')}>
         {lines.map((l) => (
           <div key={l.key} className="grid grid-cols-[1fr_88px_auto] items-center gap-2 sm:grid-cols-[2fr_1.2fr_88px_auto]">
-            <select aria-label="Product" className={`${inputClass} col-span-3 sm:col-span-1`} value={l.productId} onChange={(e) => setLine(l.key, { productId: e.target.value, variantId: '' })}>
-              <option value="">Choose a product</option>
+            <select aria-label={t('Product')} className={`${inputClass} col-span-3 sm:col-span-1`} value={l.productId} onChange={(e) => setLine(l.key, { productId: e.target.value, variantId: '' })}>
+              <option value="">{t('Choose a product')}</option>
               {catalog.map((p) => <option key={p.id} value={p.id}>{p.name}, {formatTaka(p.price)}</option>)}
             </select>
-            <select aria-label="Option" className={inputClass} disabled={!find(l)?.variants.length} value={l.variantId} onChange={(e) => setLine(l.key, { variantId: e.target.value })}>
-              <option value="">{find(l)?.variants.length ? 'Choose an option' : 'No options'}</option>
+            <select aria-label={t('Option')} className={inputClass} disabled={!find(l)?.variants.length} value={l.variantId} onChange={(e) => setLine(l.key, { variantId: e.target.value })}>
+              <option value="">{find(l)?.variants.length ? t('Choose an option') : t('No options')}</option>
               {find(l)?.variants.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
             </select>
-            <input aria-label="Quantity" type="number" min={1} max={MAX_QUANTITY} className={inputClass} value={l.quantity || ''} onChange={(e) => setLine(l.key, { quantity: Number(e.target.value) })} required />
-            <button type="button" aria-label="Remove line" disabled={lines.length === 1} onClick={() => setLines(lines.filter((x) => x.key !== l.key))} className="flex size-11 items-center justify-center rounded-xl text-xl text-muted hover:text-danger disabled:opacity-30">×</button>
+            <input aria-label={t('Quantity')} type="number" min={1} max={MAX_QUANTITY} className={inputClass} value={l.quantity || ''} onChange={(e) => setLine(l.key, { quantity: Number(e.target.value) })} required />
+            <button type="button" aria-label={t('Remove line')} disabled={lines.length === 1} onClick={() => setLines(lines.filter((x) => x.key !== l.key))} className="flex size-11 items-center justify-center rounded-xl text-xl text-muted hover:text-danger disabled:opacity-30">×</button>
           </div>
         ))}
-        <Button kind="secondary" className="self-start" onClick={() => setLines([...lines, emptyLine()])}>Add another item</Button>
+        <Button kind="secondary" className="self-start" onClick={() => setLines([...lines, emptyLine()])}>{t('Add another item')}</Button>
       </Card>
-      <Card title="Buyer">
+      <Card title={t('Buyer')}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Name" error={errors.name}><input className={inputClass} {...text('name')} required /></Field>
-          <Field label="Mobile number" error={errors.phone}><input type="tel" className={inputClass} placeholder="01XXXXXXXXX" {...text('phone')} required /></Field>
-          <Field label="District" error={errors.district}>
+          <Field label={t('Name')} error={errors.name}><input className={inputClass} {...text('name')} required /></Field>
+          <Field label={t('Mobile number')} error={errors.phone}><input type="tel" className={inputClass} placeholder="01XXXXXXXXX" {...text('phone')} required /></Field>
+          <Field label={t('District')} error={errors.district}>
             <select className={inputClass} {...text('district')}>
-              {DISTRICTS.map((d) => <option key={d.id} value={d.id}>{d.en}</option>)}
+              {DISTRICTS.map((d) => <option key={d.id} value={d.id}>{placeName(d.id)}</option>)}
             </select>
           </Field>
-          <Field label="Area or thana" error={errors.area}><input className={inputClass} {...text('area')} required /></Field>
+          <Field label={t('Area or thana')} error={errors.area}><input className={inputClass} {...text('area')} required /></Field>
         </div>
-        <Field label="Address" error={errors.address}><input className={inputClass} {...text('address')} required /></Field>
-        <Field label="Note" error={errors.note}><input className={inputClass} {...text('note')} /></Field>
+        <Field label={t('Address')} error={errors.address}><input className={inputClass} {...text('address')} required /></Field>
+        <Field label={t('Note')} error={errors.note}><input className={inputClass} {...text('note')} /></Field>
       </Card>
-      <Card title="Total">
+      <Card title={t('Total')}>
         <div className="sm:max-w-60">
-          <Field label="Delivery charge" hint={`Usual charge: ${usual ? formatTaka(usual) : 'free'}`} error={errors.deliveryCharge}>
+          <Field label={t('Delivery charge')} hint={t('Usual charge: {amount}', { amount: usual ? formatTaka(usual) : t('free') })} error={errors.deliveryCharge}>
             <TakaInput value={charge} placeholder={String(usual / 100)} onChange={(e) => setCharge(e.target.value)} />
           </Field>
         </div>
-        <p className="text-lg font-bold tabular-nums">Collect on delivery: {formatTaka(subtotal + (agreed ?? 0))}</p>
+        <p className="text-lg font-bold tabular-nums">{t('Collect on delivery:')} {formatTaka(subtotal + (agreed ?? 0))}</p>
       </Card>
-      <Button type="submit" disabled={busy} className="self-start">{busy ? 'Saving…' : 'Create order'}</Button>
+      <Button type="submit" disabled={busy} className="self-start">{busy ? t('Saving…') : t('Create order')}</Button>
     </form>
   );
 }

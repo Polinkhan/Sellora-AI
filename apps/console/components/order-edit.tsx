@@ -3,7 +3,7 @@
 import { DISTRICTS, paisaToTaka, takaToPaisa } from '@sellora/shared';
 import { useState, type FormEvent } from 'react';
 import { api, errorMessage, fieldErrors, type OrderDetail } from '@/lib/api';
-import { useT } from '@/lib/i18n';
+import { useT, placeName } from '@/lib/i18n';
 import { useShop } from '@/lib/shop';
 import { Button, Card, ErrorNote, Field, TakaInput, inputClass } from './ui';
 
@@ -59,7 +59,7 @@ export function EditOrder({ order, onSaved, onClose }: { order: OrderDetail; onS
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t('Area or thana')} error={errors.area}><input className={inputClass} {...field('area')} /></Field>
           <Field label={t('District')} error={errors.district}>
-            <select className={inputClass} {...field('district')}>{DISTRICTS.map((d) => <option key={d.id} value={d.id}>{d.en}</option>)}</select>
+            <select className={inputClass} {...field('district')}>{DISTRICTS.map((d) => <option key={d.id} value={d.id}>{placeName(d.id)}</option>)}</select>
           </Field>
           <Field label={t('Delivery charge')} error={errors.deliveryCharge}><TakaInput {...field('deliveryCharge')} /></Field>
           <Field label={t('Paid in advance')} hint={t('The courier collects the rest.')} error={errors.advancePaid}><TakaInput {...field('advancePaid')} /></Field>

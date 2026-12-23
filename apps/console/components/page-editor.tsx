@@ -234,14 +234,14 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
   return (
     <div className="flex h-dvh flex-col">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-white px-4 py-2.5">
-        <Link href="/design" className="text-sm font-semibold text-brand hover:underline">Back</Link>
-        <h1 className="min-w-0 truncate font-bold">{preview.product?.name ?? 'Home page'}</h1>
+        <Link href="/design" className="text-sm font-semibold text-brand hover:underline">{t('Back')}</Link>
+        <h1 className="min-w-0 truncate font-bold">{preview.product?.name ?? t('Home page')}</h1>
         <span role="status" className={`text-sm ${saving === 'failed' ? 'font-semibold text-danger' : 'text-muted'}`}>{status}</span>
-        {saving === 'failed' && <button type="button" onClick={() => void saveNow()} className="text-sm font-semibold text-brand">Try again</button>}
+        {saving === 'failed' && <button type="button" onClick={() => void saveNow()} className="text-sm font-semibold text-brand">{t('Try again')}</button>}
         <div className="ml-auto flex items-center gap-2">
-          <Button kind="secondary" className="lg:hidden" onClick={() => setShowPreview(!showPreview)}>{showPreview ? 'Edit' : 'Preview'}</Button>
-          <Button kind="secondary" disabled={!past.length || busy} onClick={undo}>Undo</Button>
-          <Button disabled={busy || (!changed && !!publishedAt)} onClick={publish}>{busy ? 'Please wait…' : 'Publish'}</Button>
+          <Button kind="secondary" className="lg:hidden" onClick={() => setShowPreview(!showPreview)}>{showPreview ? t('Edit') : t('Preview')}</Button>
+          <Button kind="secondary" disabled={!past.length || busy} onClick={undo}>{t('Undo')}</Button>
+          <Button disabled={busy || (!changed && !!publishedAt)} onClick={publish}>{busy ? t('Please wait…') : t('Publish')}</Button>
         </div>
       </header>
 
@@ -265,18 +265,18 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
                     <li key={s.id} className={`rounded-xl border ${open === s.id ? 'border-ink' : 'border-line'}`}>
                       <div className="flex items-center">
                         <button type="button" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)} className="min-w-0 flex-1 px-3.5 py-3 text-left">
-                          <span className={`block text-sm font-semibold ${s.hidden ? 'text-muted' : ''}`}>{SECTION_NAMES[s.type]}</span>
+                          <span className={`block text-sm font-semibold ${s.hidden ? 'text-muted' : ''}`}>{t(SECTION_NAMES[s.type])}</span>
                           <span className="block truncate text-xs text-muted">
-                            {s.hidden ? 'Hidden' : isSectionEmpty(s, photos) ? 'Not shown until you fill it in' : ('heading' in s.props && s.props.heading) || VARIANT_NAMES[s.variant]}
+                            {s.hidden ? t('Hidden') : isSectionEmpty(s, photos) ? t('Not shown until you fill it in') : ('heading' in s.props && s.props.heading) || t(VARIANT_NAMES[s.variant] ?? s.variant)}
                           </span>
                         </button>
-                        <IconButton label={`Move ${SECTION_NAMES[s.type]} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</IconButton>
-                        <IconButton label={`Move ${SECTION_NAMES[s.type]} down`} disabled={i === spec.sections.length - 1} onClick={() => move(i, 1)}>↓</IconButton>
+                        <IconButton label={t('Move {name} up', { name: t(SECTION_NAMES[s.type]) })} disabled={i === 0} onClick={() => move(i, -1)}>↑</IconButton>
+                        <IconButton label={t('Move {name} down', { name: t(SECTION_NAMES[s.type]) })} disabled={i === spec.sections.length - 1} onClick={() => move(i, 1)}>↓</IconButton>
                       </div>
                       {open === s.id && (
                         <div className="flex flex-col gap-4 border-t border-line p-3.5">
                           {VARIANTS[s.type].length > 1 && (
-                            <Choice label="Layout" options={VARIANTS[s.type].map((v) => [v, VARIANT_NAMES[v] ?? v])} value={s.variant} onChange={(variant) => patch(s.id, { variant } as Partial<Section>)} />
+                            <Choice label={t('Layout')} options={VARIANTS[s.type].map((v) => [v, t(VARIANT_NAMES[v] ?? v)])} value={s.variant} onChange={(variant) => patch(s.id, { variant } as Partial<Section>)} />
                           )}
                           <SectionFields
                             section={s}
@@ -294,11 +294,11 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
                             ))}
                           <ErrorNote>{sectionJob.error && t(sectionJob.error)}</ErrorNote>
                           <div className="flex gap-4 border-t border-line pt-3 text-sm font-semibold">
-                            <button type="button" className="text-slate hover:text-ink" onClick={() => patch(s.id, { hidden: !s.hidden })}>{s.hidden ? 'Show' : 'Hide'}</button>
+                            <button type="button" className="text-slate hover:text-ink" onClick={() => patch(s.id, { hidden: !s.hidden })}>{s.hidden ? t('Show') : t('Hide')}</button>
                             {spec.sections.length < MAX_SECTIONS && s.type !== 'buy' && s.type !== 'order' && (
-                              <button type="button" className="text-slate hover:text-ink" onClick={() => setSections([...spec.sections.slice(0, i + 1), { ...s, id: crypto.randomUUID() }, ...spec.sections.slice(i + 1)])}>Duplicate</button>
+                              <button type="button" className="text-slate hover:text-ink" onClick={() => setSections([...spec.sections.slice(0, i + 1), { ...s, id: crypto.randomUUID() }, ...spec.sections.slice(i + 1)])}>{t('Duplicate')}</button>
                             )}
-                            <button type="button" className="ml-auto text-danger hover:underline" onClick={() => setSections(spec.sections.filter((x) => x.id !== s.id))}>Delete</button>
+                            <button type="button" className="ml-auto text-danger hover:underline" onClick={() => setSections(spec.sections.filter((x) => x.id !== s.id))}>{t('Delete')}</button>
                           </div>
                         </div>
                       )}
@@ -306,9 +306,9 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
                   ))}
                 </ol>
                 {spec.sections.length < MAX_SECTIONS && (
-                  <select aria-label="Add a section" className={inputClass} value="" onChange={(e) => e.target.value && add(e.target.value as SectionType)}>
-                    <option value="">Add a section…</option>
-                    {SECTIONS_FOR[kind].map((type) => <option key={type} value={type}>{SECTION_NAMES[type]}</option>)}
+                  <select aria-label={t('Add a section')} className={inputClass} value="" onChange={(e) => e.target.value && add(e.target.value as SectionType)}>
+                    <option value="">{t('Add a section…')}</option>
+                    {SECTIONS_FOR[kind].map((type) => <option key={type} value={type}>{t(SECTION_NAMES[type])}</option>)}
                   </select>
                 )}
               </>
@@ -321,13 +321,13 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
                   <Button className="self-start" onClick={() => pageJob.start({ type: 'page', key: pageKey, language, notes: wish })}>{t('Write the page')}</Button>
                 </AiBox>
                 <h2 className="mt-2 text-sm font-bold">{t('Or start from a template')}</h2>
-                <p className="text-sm text-slate">A template replaces the sections on this page. Undo brings your page back, and buyers see nothing until you publish.</p>
+                <p className="text-sm text-slate">{t('A template replaces the sections on this page. Undo brings your page back, and buyers see nothing until you publish.')}</p>
                 {(Object.keys(TEMPLATES) as TemplateId[]).map((id) => (
                   <button key={id} type="button" onClick={() => { change({ ...pageFromTemplate(id, kind, language), seo: spec.seo }); setOpen(null); }} className="flex items-start gap-3.5 rounded-xl border border-line p-3.5 text-left hover:border-ink">
                     <Sketch template={id} kind={kind} language={language} />
                     <span>
-                      <span className="block font-semibold">{TEMPLATES[id].name}</span>
-                      <span className="mt-0.5 block text-sm text-slate">{TEMPLATES[id].description}</span>
+                      <span className="block font-semibold">{t(TEMPLATES[id].name)}</span>
+                      <span className="mt-0.5 block text-sm text-slate">{t(TEMPLATES[id].description)}</span>
                     </span>
                   </button>
                 ))}
@@ -353,7 +353,7 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
         <div className={`min-h-0 flex-col items-center gap-3 bg-paper p-3 lg:p-5 ${showPreview ? 'flex' : 'hidden lg:flex'}`}>
           <div className="hidden items-center gap-4 lg:flex">
             <Choice options={[['phone', 'Phone'], ['computer', 'Computer']]} value={phone ? 'phone' : 'computer'} onChange={(v) => setPhone(v === 'phone')} />
-            {publishedAt && <a href={shop.url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-brand hover:underline">Open my shop</a>}
+            {publishedAt && <a href={shop.url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-brand hover:underline">{t('Open my shop')}</a>}
           </div>
           <PreviewFrame spec={spec} images={images} data={preview} focus={open} phone={phone} src={`${storefrontUrl(shop.subdomain)}/preview`} />
         </div>
@@ -380,6 +380,7 @@ function Choice({ label, options, value, onChange }: { label?: string; options: 
 }
 
 function Look({ spec, own, shopTheme, onChange }: { spec: PageSpec; own: boolean; shopTheme: Theme; onChange: (t: Theme | null) => void }) {
+  const t = useT();
   const theme = spec.theme ?? shopTheme ?? DEFAULT_THEME;
   const set = (values: Partial<Theme>) => onChange({ ...theme, ...values });
   return (
@@ -387,27 +388,27 @@ function Look({ spec, own, shopTheme, onChange }: { spec: PageSpec; own: boolean
       {own && (
         <label className="flex items-center gap-3 text-sm font-semibold">
           <input type="checkbox" className="size-5 accent-brand" checked={spec.theme === null} onChange={(e) => onChange(e.target.checked ? null : theme)} />
-          Same look as the home page
+          {t('Same look as the home page')}
         </label>
       )}
       {(!own || spec.theme) && (
         <>
-          <div role="group" aria-label="Colour" className="flex flex-col gap-1.5">
-            <p className="text-sm font-semibold">Colour</p>
+          <div role="group" aria-label={t('Colour')} className="flex flex-col gap-1.5">
+            <p className="text-sm font-semibold">{t('Colour')}</p>
             <div className="grid grid-cols-2 gap-2">
               {(Object.keys(PALETTES) as PaletteId[]).map((id) => (
                 <button key={id} type="button" aria-pressed={theme.palette === id} onClick={() => set({ palette: id })} className={`flex h-12 items-center gap-3 rounded-xl border px-3 text-sm font-semibold ${theme.palette === id ? 'border-2 border-ink' : 'border-line hover:border-ink'}`}>
                   <span aria-hidden className="size-6 rounded-full" style={{ background: PALETTES[id].accent }} />
-                  {PALETTES[id].name}
+                  {t(PALETTES[id].name)}
                 </button>
               ))}
             </div>
           </div>
-          <Choice label="Font" options={Object.entries(FONTS)} value={theme.font} onChange={(font) => set({ font: font as FontId })} />
-          <Choice label="Corners" options={Object.entries(CORNERS).map(([id, c]) => [id, c.name])} value={theme.corners} onChange={(corners) => set({ corners: corners as CornerId })} />
+          <Choice label={t('Font')} options={Object.entries(FONTS).map(([id, name]) => [id, t(name)])} value={theme.font} onChange={(font) => set({ font: font as FontId })} />
+          <Choice label={t('Corners')} options={Object.entries(CORNERS).map(([id, c]) => [id, t(c.name)])} value={theme.corners} onChange={(corners) => set({ corners: corners as CornerId })} />
         </>
       )}
-      {!own && <p className="text-sm text-muted">Product pages use this look too, unless you give one its own.</p>}
+      {!own && <p className="text-sm text-muted">{t('Product pages use this look too, unless you give one its own.')}</p>}
     </div>
   );
 }
@@ -416,18 +417,20 @@ type Seo = NonNullable<PageSpec['seo']>;
 
 /** How the page looks on Google and when its link is shared. */
 function LinkSettings({ spec, images, name, onImage, onChange }: { spec: PageSpec; images: Images; name: string; onImage: (i: Image) => void; onChange: (seo: Seo, what?: string) => void }) {
+  const t = useT();
   const seo: Seo = spec.seo ?? { title: '', description: '', imageId: null };
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-slate">This is what people see on Google, Facebook and WhatsApp when someone shares this page.</p>
-      <Field label="Title" hint="Leave empty to use the name and price."><input className={inputClass} maxLength={70} placeholder={name} value={seo.title} onChange={(e) => onChange({ ...seo, title: e.target.value }, 'seo-title')} /></Field>
-      <Field label="Description" hint="One or two sentences."><textarea rows={3} maxLength={200} className={`${inputClass} h-auto py-2.5`} value={seo.description} onChange={(e) => onChange({ ...seo, description: e.target.value }, 'seo-text')} /></Field>
-      <Photos label="Photo" hint="Without one, a product photo is used. Wide photos work best." max={1} ids={seo.imageId ? [seo.imageId] : []} images={images} onImage={onImage} onChange={(ids) => onChange({ ...seo, imageId: ids[0] ?? null })} />
+      <p className="text-sm text-slate">{t('This is what people see on Google, Facebook and WhatsApp when someone shares this page.')}</p>
+      <Field label={t('Title')} hint={t('Leave empty to use the name and price.')}><input className={inputClass} maxLength={70} placeholder={name} value={seo.title} onChange={(e) => onChange({ ...seo, title: e.target.value }, 'seo-title')} /></Field>
+      <Field label={t('Description')} hint={t('One or two sentences.')}><textarea rows={3} maxLength={200} className={`${inputClass} h-auto py-2.5`} value={seo.description} onChange={(e) => onChange({ ...seo, description: e.target.value }, 'seo-text')} /></Field>
+      <Photos label={t('Photo')} hint={t('Without one, a product photo is used. Wide photos work best.')} max={1} ids={seo.imageId ? [seo.imageId] : []} images={images} onImage={onImage} onChange={(ids) => onChange({ ...seo, imageId: ids[0] ?? null })} />
     </div>
   );
 }
 
 function History({ base, publishedAt, busy, onRestore, onStandard }: { base: string; publishedAt: string | null; busy: boolean; onRestore: (id: string) => void; onStandard: () => void }) {
+  const t = useT();
   const [versions, setVersions] = useState<PageVersion[] | null>(null);
   const [error, setError] = useState('');
   const [asking, setAsking] = useState(false);
@@ -436,29 +439,29 @@ function History({ base, publishedAt, busy, onRestore, onStandard }: { base: str
   }, [base, publishedAt]);
 
   if (error) return <ErrorNote>{error}</ErrorNote>;
-  if (!versions) return <p className="text-sm text-slate">Loading history…</p>;
+  if (!versions) return <p className="text-sm text-slate">{t('Loading history…')}</p>;
   return (
     <>
-      {!versions.length && <p className="text-sm text-slate">Each time you publish, the page is kept here so you can go back to it.</p>}
+      {!versions.length && <p className="text-sm text-slate">{t('Each time you publish, the page is kept here so you can go back to it.')}</p>}
       <ul className="divide-y divide-line">
         {versions.map((v) => (
           <li key={v.id} className="flex min-h-12 items-center justify-between gap-3 text-sm">
             <span className="font-medium">{dateTime(v.createdAt)}</span>
-            {v.live ? <span className="font-semibold text-brand">Live now</span> : <button type="button" disabled={busy} onClick={() => onRestore(v.id)} className="font-semibold text-slate hover:text-ink">Open this version</button>}
+            {v.live ? <span className="font-semibold text-brand">{t('Live now')}</span> : <button type="button" disabled={busy} onClick={() => onRestore(v.id)} className="font-semibold text-slate hover:text-ink">{t('Open this version')}</button>}
           </li>
         ))}
       </ul>
       {publishedAt &&
         (asking ? (
           <div className="flex flex-col gap-2 rounded-xl border border-line p-3.5">
-            <p className="text-sm">Take your design off the shop and show the standard page? It stays in this history.</p>
+            <p className="text-sm">{t('Take your design off the shop and show the standard page? It stays in this history.')}</p>
             <div className="flex gap-2">
-              <Button kind="danger" disabled={busy} onClick={() => { setAsking(false); onStandard(); }}>Use standard page</Button>
-              <Button kind="secondary" onClick={() => setAsking(false)}>Keep my design</Button>
+              <Button kind="danger" disabled={busy} onClick={() => { setAsking(false); onStandard(); }}>{t('Use standard page')}</Button>
+              <Button kind="secondary" onClick={() => setAsking(false)}>{t('Keep my design')}</Button>
             </div>
           </div>
         ) : (
-          <button type="button" className={`${buttonClass('secondary')} self-start`} onClick={() => setAsking(true)}>Go back to the standard page</button>
+          <button type="button" className={`${buttonClass('secondary')} self-start`} onClick={() => setAsking(true)}>{t('Go back to the standard page')}</button>
         ))}
     </>
   );
@@ -487,6 +490,7 @@ type FrameProps = { spec: PageSpec; images: Images; data: EditorPage['preview'];
 
 /** Shows the real storefront page and sends it the draft as the seller types. */
 function PreviewFrame({ spec, images, data, focus, phone, src }: FrameProps) {
+  const t = useT();
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(0);
   const origin = new URL(src).origin;
@@ -504,5 +508,5 @@ function PreviewFrame({ spec, images, data, focus, phone, src }: FrameProps) {
     frame.current?.contentWindow?.postMessage({ type: 'sellora:preview', spec, focus, data: { ...data, images } }, origin);
   }, [ready, spec, images, data, focus, origin]);
 
-  return <iframe ref={frame} src={src} title="Page preview" className={`min-h-0 w-full flex-1 rounded-2xl border border-line bg-white ${phone ? 'max-w-[400px]' : ''}`} />;
+  return <iframe ref={frame} src={src} title={t('Page preview')} className={`min-h-0 w-full flex-1 rounded-2xl border border-line bg-white ${phone ? 'max-w-[400px]' : ''}`} />;
 }

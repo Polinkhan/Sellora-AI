@@ -11,7 +11,8 @@ const LEVELS: Record<Exclude<RiskLevel, 'low'>, string> = { medium: 'Check first
 
 /** Only orders worth a second look get a badge, so it keeps its meaning. */
 export function RiskBadge({ level }: { level: RiskLevel }) {
-  return level === 'low' ? null : <Badge tone={level === 'high' ? 'danger' : 'neutral'}>{LEVELS[level]}</Badge>;
+  const t = useT();
+  return level === 'low' ? null : <Badge tone={level === 'high' ? 'danger' : 'neutral'}>{t(LEVELS[level])}</Badge>;
 }
 
 /** Why an order needs a call, in plain words, with a way to block the number. */
@@ -41,28 +42,28 @@ export function RiskPanel({ order }: { order: OrderDetail }) {
   }
 
   return (
-    <section aria-label="Order check" className={`rounded-2xl border bg-white p-5 ${high ? 'border-danger' : 'border-line'}`}>
+    <section aria-label={t('Order check')} className={`rounded-2xl border bg-white p-5 ${high ? 'border-danger' : 'border-line'}`}>
       <h2 className={`text-base font-bold ${high ? 'text-danger' : ''}`}>
-        {high ? 'High risk. Call the buyer before you ship.' : 'Worth a call before you ship.'}
+        {high ? t('High risk. Call the buyer before you ship.') : t('Worth a call before you ship.')}
       </h2>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate">
-        {order.riskFlags.map((r) => <li key={r}>{RISK_REASONS[r as RiskReason]?.text ?? r}</li>)}
+        {order.riskFlags.map((r) => <li key={r}>{t(RISK_REASONS[r as RiskReason]?.text ?? r)}</li>)}
       </ul>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <a href={`tel:${order.phone}`} className="inline-flex h-11 items-center rounded-xl border border-line px-4 text-sm font-semibold hover:border-ink">
-          Call {order.phone}
+          {t('Call')} {order.phone}
         </a>
         {settings?.advanceText && (
           <Button kind="secondary" onClick={() => navigator.clipboard.writeText(settings.advanceText).then(() => setCopied(true), () => undefined)}>{copied ? t('Copied') : t('Copy the advance message')}</Button>
         )}
         {canEdit && state !== 'blocked' && !order.riskFlags.includes('blocked') && (
-          <Button kind="danger" disabled={state === 'busy'} onClick={block}>Block this number</Button>
+          <Button kind="danger" disabled={state === 'busy'} onClick={block}>{t('Block this number')}</Button>
         )}
         <p role="status" className="text-sm font-medium text-slate empty:hidden">
-          {state === 'blocked' && 'Blocked. You can undo this in Settings, Order checks.'}
+          {state === 'blocked' && t('Blocked. You can undo this in Settings, Order checks.')}
         </p>
       </div>
-      {error && <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm font-medium text-danger">{t(error)}</p>}
     </section>
   );
 }

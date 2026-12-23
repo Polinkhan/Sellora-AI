@@ -46,10 +46,10 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
     setError('');
     setPhotoNote('');
     const chosen = files.slice(0, MAX_IMAGES - images.length);
-    if (chosen.length < files.length) setError(`A product can have up to ${MAX_IMAGES} photos.`);
+    if (chosen.length < files.length) setError(t('A product can have up to {n} photos.', { n: MAX_IMAGES }));
     for (const file of chosen) {
       if (file.size > MAX_UPLOAD_BYTES) {
-        setError(`${file.name} is larger than 10 MB.`);
+        setError(t('{name} is larger than 10 MB.', { name: file.name }));
         continue;
       }
       setUploading((n) => n + 1);
@@ -81,7 +81,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
     if (!variants.length && !validStock(stock)) found.stock = 'Enter a whole number, or leave it empty.';
     for (const v of variants) {
       if (!v.name.trim()) found.variants = 'Name each option, like "Red, L".';
-      else if ((v.price.trim() && !takaToPaisa(v.price)) || !validStock(v.stock)) found.variants = `Check the price and stock of ${v.name}.`;
+      else if ((v.price.trim() && !takaToPaisa(v.price)) || !validStock(v.stock)) found.variants = t('Check the price and stock of {name}.', { name: v.name });
     }
     setErrors(found);
     setNotice('');
@@ -136,50 +136,50 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
   return (
     <form onSubmit={submit} className="flex flex-col gap-6">
       <PageHeader
-        title={product ? product.name : 'Add product'}
+        title={product ? product.name : t('Add product')}
         note={product && { active: 'Live in your shop', draft: 'Hidden from buyers', archived: 'Archived' }[product.status]}
       >
         {product && canEdit && product.status !== 'archived' && <Link href={`/posts/new?product=${product.id}`} className={buttonClass('secondary')}>{t('Make a post')}</Link>}
         {product && canEdit && product.status !== 'archived' && <Link href={`/design/${product.id}`} className={buttonClass('secondary')}>{t('Design the page')}</Link>}
         {product?.status === 'active' && (
-          <a href={link} target="_blank" rel="noreferrer" className={buttonClass('secondary')}>View in shop</a>
+          <a href={link} target="_blank" rel="noreferrer" className={buttonClass('secondary')}>{t('View in shop')}</a>
         )}
       </PageHeader>
       <ErrorNote>{error}</ErrorNote>
-      {Object.keys(errors).length > 0 && !error && <ErrorNote>Check the highlighted fields.</ErrorNote>}
+      {Object.keys(errors).length > 0 && !error && <ErrorNote>{t('Check the highlighted fields.')}</ErrorNote>}
       {notice && <p role="status" className="rounded-xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand">{notice}</p>}
 
       <fieldset disabled={!canEdit} className="contents">
-        <Card title="Photos">
+        <Card title={t('Photos')}>
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
             {images.map((image, i) => (
               <div key={image.id} className="relative aspect-square overflow-hidden rounded-xl bg-paper">
                 {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
-                <img src={image.thumbUrl} alt={`Photo ${i + 1}`} className="size-full object-cover" />
+                <img src={image.thumbUrl} alt={t('Photo {n}', { n: i + 1 })} className="size-full object-cover" />
                 <button
                   type="button"
-                  aria-label={`Remove photo ${i + 1}`}
+                  aria-label={t('Remove photo {n}', { n: i + 1 })}
                   onClick={() => setImages(images.filter((x) => x.id !== image.id))}
                   className="absolute right-1.5 top-1.5 flex size-8 items-center justify-center rounded-full bg-white text-lg leading-none text-ink hover:text-danger"
                 >
                   ×
                 </button>
                 {i === 0 ? (
-                  <span className="absolute bottom-1.5 left-1.5 rounded-full bg-white px-2 py-0.5 text-xs font-semibold">Main</span>
+                  <span className="absolute bottom-1.5 left-1.5 rounded-full bg-white px-2 py-0.5 text-xs font-semibold">{t('Main')}</span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setImages([image, ...images.filter((x) => x.id !== image.id)])}
                     className="absolute bottom-1.5 left-1.5 rounded-full bg-white px-2 py-0.5 text-xs font-semibold hover:text-brand"
                   >
-                    Make main
+                    {t('Make main')}
                   </button>
                 )}
               </div>
             ))}
             {images.length < MAX_IMAGES && (
               <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-muted text-center text-sm font-semibold text-slate focus-within:border-brand hover:border-brand hover:text-brand">
-                {uploading ? 'Uploading…' : 'Add photos'}
+                {uploading ? t('Uploading…') : t('Add photos')}
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
@@ -195,7 +195,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
               </label>
             )}
           </div>
-          <p className="text-sm text-muted">Up to {MAX_IMAGES} photos. The main photo shows in your shop and in shared links.</p>
+          <p className="text-sm text-muted">{t('Up to {n} photos. The main photo shows in your shop and in shared links.', { n: MAX_IMAGES })}</p>
           {photoNote && <p role="status" className="rounded-xl bg-paper px-4 py-3 text-sm">{t(photoNote)}</p>}
           {canEdit && ai?.on && images.length > 0 && images.length < MAX_IMAGES &&
             (tools ? (
@@ -205,53 +205,53 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
             ))}
         </Card>
 
-        <Card title="Details">
-          <Field label="Product name" error={errors.name}>
+        <Card title={t('Details')}>
+          <Field label={t('Product name')} error={errors.name}>
             <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
           {!!categories?.length && (
-            <Field label="Category" hint="Buyers can browse your shop by category." error={errors.categoryId}>
+            <Field label={t('Category')} hint={t('Buyers can browse your shop by category.')} error={errors.categoryId}>
               <select className={inputClass} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                <option value="">No category</option>
+                <option value="">{t('No category')}</option>
                 {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </Field>
           )}
-          <Field label="Description" hint="Material, size, what's in the box. Buyers see this below the price." error={errors.description}>
+          <Field label={t('Description')} hint={t("Material, size, what's in the box. Buyers see this below the price.")} error={errors.description}>
             <textarea rows={5} className={`${inputClass} h-auto py-3`} value={description} onChange={(e) => setDescription(e.target.value)} />
           </Field>
           {canEdit && <WriteDescription ai={ai} name={name} text={description} imageIds={images.map((i) => i.id)} language={settings?.language ?? 'bn'} onText={setDescription} />}
         </Card>
 
-        <Card title="Price and stock">
+        <Card title={t('Price and stock')}>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Price" error={errors.price}>
+            <Field label={t('Price')} error={errors.price}>
               <TakaInput value={price} onChange={(e) => setPrice(e.target.value)} />
             </Field>
-            <Field label="Old price" hint="Optional. Shown crossed out." error={errors.comparePrice}>
+            <Field label={t('Old price')} hint={t('Optional. Shown crossed out.')} error={errors.comparePrice}>
               <TakaInput value={comparePrice} onChange={(e) => setComparePrice(e.target.value)} />
             </Field>
             {!variants.length && (
-              <Field label="Stock" hint="Leave empty if you don't count it." error={errors.stock}>
+              <Field label={t('Stock')} hint={t("Leave empty if you don't count it.")} error={errors.stock}>
                 <input inputMode="numeric" className={inputClass} value={stock} onChange={(e) => setStock(e.target.value)} />
               </Field>
             )}
           </div>
         </Card>
 
-        <Card title="Options">
-          <p className="text-sm text-slate">For sizes or colours. Buyers pick one when they order. Leave the price empty to use the main price.</p>
-          {errors.variants && <p className="text-sm font-medium text-danger">{errors.variants}</p>}
+        <Card title={t('Options')}>
+          <p className="text-sm text-slate">{t('For sizes or colours. Buyers pick one when they order. Leave the price empty to use the main price.')}</p>
+          {errors.variants && <p className="text-sm font-medium text-danger">{t(errors.variants)}</p>}
           {variants.map((v) => (
             <div key={v.key} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]">
-              <input aria-label="Option name" placeholder="Red, L" className={`${inputClass} col-span-3 sm:col-span-1`} value={v.name} onChange={(e) => setVariant(v.key, { name: e.target.value })} />
-              <TakaInput aria-label="Option price" placeholder={price || 'Price'} value={v.price} onChange={(e) => setVariant(v.key, { price: e.target.value })} />
-              <input aria-label="Option stock" placeholder="Stock" inputMode="numeric" className={inputClass} value={v.stock} onChange={(e) => setVariant(v.key, { stock: e.target.value })} />
-              <button type="button" aria-label={`Remove ${v.name || 'option'}`} onClick={() => setVariants(variants.filter((x) => x.key !== v.key))} className="flex size-11 items-center justify-center rounded-xl text-xl text-muted hover:text-danger">×</button>
+              <input aria-label={t('Option name')} placeholder={t('Red, L')} className={`${inputClass} col-span-3 sm:col-span-1`} value={v.name} onChange={(e) => setVariant(v.key, { name: e.target.value })} />
+              <TakaInput aria-label={t('Option price')} placeholder={price || t('Price')} value={v.price} onChange={(e) => setVariant(v.key, { price: e.target.value })} />
+              <input aria-label={t('Option stock')} placeholder={t('Stock')} inputMode="numeric" className={inputClass} value={v.stock} onChange={(e) => setVariant(v.key, { stock: e.target.value })} />
+              <button type="button" aria-label={t('Remove {name}', { name: v.name || t('option') })} onClick={() => setVariants(variants.filter((x) => x.key !== v.key))} className="flex size-11 items-center justify-center rounded-xl text-xl text-muted hover:text-danger">×</button>
             </div>
           ))}
           <Button kind="secondary" className="self-start" onClick={() => setVariants([...variants, { key: crypto.randomUUID(), name: '', price: '', stock: '' }])}>
-            Add option
+            {t('Add option')}
           </Button>
         </Card>
       </fieldset>
@@ -259,12 +259,12 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
       {canEdit && (
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={waiting}>
-            {busy ? 'Saving…' : !product ? 'Add to shop' : product.status === 'archived' ? 'Bring back to shop' : 'Save changes'}
+            {busy ? t('Saving…') : !product ? t('Add to shop') : product.status === 'archived' ? t('Bring back to shop') : t('Save changes')}
           </Button>
-          {!product && <Button kind="secondary" disabled={waiting} onClick={() => save('draft')}>Save hidden</Button>}
-          {product?.status === 'draft' && <Button kind="secondary" disabled={waiting} onClick={() => save('active')}>Show in shop</Button>}
-          {product?.status === 'active' && <Button kind="secondary" disabled={waiting} onClick={() => save('draft')}>Hide from shop</Button>}
-          {product && product.status !== 'archived' && <Button kind="danger" disabled={waiting} onClick={() => save('archived')}>Archive</Button>}
+          {!product && <Button kind="secondary" disabled={waiting} onClick={() => save('draft')}>{t('Save hidden')}</Button>}
+          {product?.status === 'draft' && <Button kind="secondary" disabled={waiting} onClick={() => save('active')}>{t('Show in shop')}</Button>}
+          {product?.status === 'active' && <Button kind="secondary" disabled={waiting} onClick={() => save('draft')}>{t('Hide from shop')}</Button>}
+          {product && product.status !== 'archived' && <Button kind="danger" disabled={waiting} onClick={() => save('archived')}>{t('Archive')}</Button>}
         </div>
       )}
     </form>

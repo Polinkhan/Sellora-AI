@@ -119,7 +119,7 @@ export default function SignupPage() {
         <button type="button" onClick={() => setLanguage(language === 'bn' ? 'en' : 'bn')} className="ml-auto mr-4 h-11 px-2 text-sm font-semibold text-brand hover:underline">
           {language === 'bn' ? 'English' : 'বাংলা'}
         </button>
-        <span className="text-sm font-medium text-muted">Step {stepIndex + 1} of {STEPS.length}</span>
+        <span className="text-sm font-medium text-muted">{t('Step {n} of {total}', { n: stepIndex + 1, total: STEPS.length })}</span>
       </header>
 
       <div className="mt-4 flex gap-1.5" aria-hidden>
@@ -130,16 +130,16 @@ export default function SignupPage() {
 
       {error && (
         <p role="alert" className="mt-6 rounded-xl bg-danger-tint px-4 py-3 text-sm font-medium text-danger">
-          {error}
+          {t(error)}
         </p>
       )}
 
       {step === 'phone' && (
         <form onSubmit={sendCode} className="mt-8 flex flex-1 flex-col gap-5">
-          <h1 className="text-3xl font-bold tracking-tight">Start your online shop</h1>
-          <p className="text-slate">Add one photo. Sellora AI builds the shop, the posts and the order form.</p>
+          <h1 className="text-3xl font-bold tracking-tight">{t('Start your online shop')}</h1>
+          <p className="text-slate">{t('Add one photo. Sellora AI builds the shop, the posts and the order form.')}</p>
           <label className="flex flex-col gap-2 text-sm font-semibold">
-            Mobile number
+            {t('Mobile number')}
             <input
               className="h-14 rounded-2xl border border-line bg-white px-4 text-lg font-normal outline-none focus:border-brand"
               type="tel"
@@ -153,17 +153,17 @@ export default function SignupPage() {
           </label>
           <HumanCheck key={String(busy)} onToken={setHuman} language={language} />
           <div className="flex-1" />
-          <PrimaryButton busy={busy}>Send code</PrimaryButton>
+          <PrimaryButton busy={busy}>{t('Send code')}</PrimaryButton>
           <p className="text-center text-xs text-muted">{t('By continuing you agree to our')} <a href={siteUrl('/terms', language)} target="_blank" rel="noreferrer" className="underline">{t('Terms')}</a> {t('and')} <a href={siteUrl('/privacy', language)} target="_blank" rel="noreferrer" className="underline">{t('Privacy Policy')}</a>.</p>
         </form>
       )}
 
       {step === 'code' && (
         <form onSubmit={verify} className="mt-8 flex flex-1 flex-col gap-5">
-          <h1 className="text-3xl font-bold tracking-tight">Enter the code</h1>
-          <p className="text-slate">We sent a 6-digit code to {phone}.</p>
+          <h1 className="text-3xl font-bold tracking-tight">{t('Enter the code')}</h1>
+          <p className="text-slate">{t('We sent a 6-digit code to {phone}.', { phone })}</p>
           <label className="flex flex-col gap-2 text-sm font-semibold">
-            Code
+            {t('Code')}
             <input
               className="h-14 rounded-2xl border border-line bg-white px-4 text-center text-2xl font-semibold tracking-[0.5em] outline-none focus:border-brand"
               inputMode="numeric"
@@ -175,17 +175,17 @@ export default function SignupPage() {
             />
           </label>
           <button type="button" className="self-start text-sm font-semibold text-brand" onClick={() => setStep('phone')}>
-            Use a different number
+            {t('Use a different number')}
           </button>
           <div className="flex-1" />
-          <PrimaryButton busy={busy}>Verify</PrimaryButton>
+          <PrimaryButton busy={busy}>{t('Verify')}</PrimaryButton>
         </form>
       )}
 
       {step === 'type' && (
         <div className="mt-8 flex flex-1 flex-col gap-4">
           <Invites onJoined={() => router.replace('/dashboard')} />
-          <h1 className="text-3xl font-bold tracking-tight">Where is your business today?</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('Where is your business today?')}</h1>
           {(
             [
               ['new', "I'm starting something new", "Start with one product. We'll guide you step by step."],
@@ -199,23 +199,23 @@ export default function SignupPage() {
               aria-pressed={sellerType === value}
               className={`rounded-2xl border bg-white p-5 text-left ${sellerType === value ? 'border-2 border-brand' : 'border-line'}`}
             >
-              <span className="block text-lg font-bold">{title}</span>
-              <span className="mt-1 block text-sm text-slate">{text}</span>
+              <span className="block text-lg font-bold">{t(title)}</span>
+              <span className="mt-1 block text-sm text-slate">{t(text)}</span>
             </button>
           ))}
-          <p className="text-sm text-muted">This only changes your starting setup. Every feature in your plan stays available.</p>
+          <p className="text-sm text-muted">{t('This only changes your starting setup. Every feature in your plan stays available.')}</p>
           <div className="flex-1" />
           <button className="h-14 rounded-2xl bg-brand font-semibold text-white hover:bg-brand-dark" onClick={() => setStep('shop')}>
-            Continue
+            {t('Continue')}
           </button>
         </div>
       )}
 
       {step === 'shop' && (
         <form onSubmit={createShop} className="mt-8 flex flex-1 flex-col gap-5">
-          <h1 className="text-3xl font-bold tracking-tight">Name your shop</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('Name your shop')}</h1>
           <label className="flex flex-col gap-2 text-sm font-semibold">
-            Shop name
+            {t('Shop name')}
             <input
               className="h-14 rounded-2xl border border-line bg-white px-4 text-lg font-normal outline-none focus:border-brand"
               value={name}
@@ -224,7 +224,7 @@ export default function SignupPage() {
             />
           </label>
           <label className="flex flex-col gap-2 text-sm font-semibold">
-            Shop link
+            {t('Shop link')}
             <div className="flex h-14 items-center rounded-2xl border border-line bg-white px-4 focus-within:border-brand">
               <input
                 className="min-w-0 flex-1 text-lg font-normal outline-none"
@@ -239,12 +239,12 @@ export default function SignupPage() {
             </div>
             {availability && (
               <span className={`text-sm font-medium ${availability.available ? 'text-brand' : 'text-danger'}`}>
-                {availability.available ? 'This link is available' : availability.message}
+                {availability.available ? t('This link is available') : availability.message && t(availability.message)}
               </span>
             )}
           </label>
           <fieldset className="flex flex-col gap-2">
-            <legend className="text-sm font-semibold">What will you sell?</legend>
+            <legend className="text-sm font-semibold">{t('What will you sell?')}</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {SHOP_CATEGORIES.map((c) => (
                 <button
@@ -254,14 +254,14 @@ export default function SignupPage() {
                   onClick={() => setCategory(c)}
                   className={`h-11 rounded-full border px-4 text-sm font-semibold ${category === c ? 'border-ink bg-ink text-white' : 'border-line bg-white'}`}
                 >
-                  {CATEGORY_LABELS[c]}
+                  {t(CATEGORY_LABELS[c])}
                 </button>
               ))}
             </div>
           </fieldset>
           <div className="flex-1" />
           <PrimaryButton busy={busy} disabled={availability?.available === false}>
-            Create my shop
+            {t('Create my shop')}
           </PrimaryButton>
         </form>
       )}
@@ -270,13 +270,14 @@ export default function SignupPage() {
 }
 
 function PrimaryButton({ busy, disabled, children }: { busy: boolean; disabled?: boolean; children: string }) {
+  const t = useT();
   return (
     <button
       type="submit"
       disabled={busy || disabled}
       className="h-14 rounded-2xl bg-brand text-lg font-semibold text-white hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
     >
-      {busy ? 'Please wait…' : children}
+      {busy ? t('Please wait…') : children}
     </button>
   );
 }

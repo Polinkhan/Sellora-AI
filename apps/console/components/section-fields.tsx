@@ -4,6 +4,7 @@ import { MAX_ITEMS, MAX_UPLOAD_BYTES, youtubeId, type Section, type SectionType 
 import { useState } from 'react';
 import { api, errorMessage, type Image, type Images } from '@/lib/api';
 import { useShop } from '@/lib/shop';
+import { useT } from '@/lib/i18n';
 import { Button, Field, inputClass } from './ui';
 
 export const SECTION_NAMES: Record<SectionType, string> = {
@@ -43,7 +44,7 @@ export const VARIANT_NAMES: Record<string, string> = {
 
 type FieldSpec =
   | { kind: 'line' | 'text' | 'image' | 'images' | 'video' | 'time'; key: string; label: string; hint?: string }
-  | { kind: 'items'; key: string; label: string; one: string; fields: { key: string; label: string; long?: boolean }[]; hint?: string };
+  | { kind: 'items'; key: string; label: string; add: string; fields: { key: string; label: string; long?: boolean }[]; hint?: string };
 
 const heading: FieldSpec = { kind: 'line', key: 'heading', label: 'Heading' };
 
@@ -60,7 +61,7 @@ const FIELDS: Record<SectionType, FieldSpec[]> = {
   order: [{ ...heading, hint: 'Leave empty for the standard heading.' }],
   benefits: [
     heading,
-    { kind: 'items', key: 'items', label: 'Benefits', one: 'benefit', fields: [{ key: 'title', label: 'Title' }, { key: 'text', label: 'Text', long: true }] },
+    { kind: 'items', key: 'items', label: 'Benefits', add: 'Add benefit', fields: [{ key: 'title', label: 'Title' }, { key: 'text', label: 'Text', long: true }] },
   ],
   text: [heading, { kind: 'text', key: 'text', label: 'Text' }, { kind: 'image', key: 'imageId', label: 'Photo', hint: 'Shown with the "With a photo" layout.' }],
   gallery: [heading, { kind: 'images', key: 'imageIds', label: 'Photos', hint: "On a product page you can leave this empty to show the product's other photos." }],
@@ -68,21 +69,21 @@ const FIELDS: Record<SectionType, FieldSpec[]> = {
   reviews: [
     heading,
     {
-      kind: 'items', key: 'items', label: 'Reviews', one: 'review',
+      kind: 'items', key: 'items', label: 'Reviews', add: 'Add review',
       hint: 'Only add words real buyers sent you, with their permission.',
       fields: [{ key: 'text', label: 'What they said', long: true }, { key: 'name', label: 'Name' }],
     },
   ],
   faq: [
     heading,
-    { kind: 'items', key: 'items', label: 'Questions', one: 'question', fields: [{ key: 'question', label: 'Question' }, { key: 'answer', label: 'Answer', long: true }] },
+    { kind: 'items', key: 'items', label: 'Questions', add: 'Add question', fields: [{ key: 'question', label: 'Question' }, { key: 'answer', label: 'Answer', long: true }] },
   ],
   promise: [heading, { kind: 'text', key: 'text', label: 'Text', hint: 'For example your return policy. Only promise what you will do.' }],
   comparison: [
     heading,
     { kind: 'line', key: 'ours', label: 'Name of your column', hint: 'Leave empty to use your shop name.' },
     { kind: 'line', key: 'others', label: 'Name of the other column', hint: 'For example "Others". Don\'t name another brand.' },
-    { kind: 'items', key: 'items', label: 'Rows', one: 'row', fields: [{ key: 'title', label: 'What you compare' }, { key: 'ours', label: 'Yours' }, { key: 'others', label: 'The others' }] },
+    { kind: 'items', key: 'items', label: 'Rows', add: 'Add row', fields: [{ key: 'title', label: 'What you compare' }, { key: 'ours', label: 'Yours' }, { key: 'others', label: 'The others' }] },
   ],
   countdown: [heading, { kind: 'time', key: 'endsAt', label: 'Offer ends', hint: 'The section disappears when the time is up.' }],
 };
@@ -95,10 +96,11 @@ type Props = {
 };
 
 export function SectionFields({ section, images, onChange, onImage }: Props) {
+  const t = useT();
   const props = section.props as Record<string, unknown>;
   const fields = FIELDS[section.type];
   const set = (key: string, value: unknown) => onChange({ ...props, [key]: value });
-  if (!fields.length) return <p className="text-sm text-slate">The name, price, photos and text come from the product itself.</p>;
+  if (!fields.length) return <p className="text-sm text-slate">{t('The name, price, photos and text come from the product itself.')}</p>;
 
   return (
     <div className="flex flex-col gap-4">
@@ -106,41 +108,41 @@ export function SectionFields({ section, images, onChange, onImage }: Props) {
         const value = props[f.key];
         switch (f.kind) {
           case 'line':
-            return <Field key={f.key} label={f.label} hint={f.hint}><input className={inputClass} maxLength={120} value={String(value ?? '')} onChange={(e) => set(f.key, e.target.value)} /></Field>;
+            return <Field key={f.key} label={t(f.label)} hint={f.hint && t(f.hint)}><input className={inputClass} maxLength={120} value={String(value ?? '')} onChange={(e) => set(f.key, e.target.value)} /></Field>;
           case 'text':
-            return <Field key={f.key} label={f.label} hint={f.hint}><Area maxLength={section.type === 'text' ? 3000 : 600} value={String(value ?? '')} onChange={(v) => set(f.key, v)} /></Field>;
+            return <Field key={f.key} label={t(f.label)} hint={f.hint && t(f.hint)}><Area maxLength={section.type === 'text' ? 3000 : 600} value={String(value ?? '')} onChange={(v) => set(f.key, v)} /></Field>;
           case 'video': {
             const url = String(value ?? '');
             return (
-              <Field key={f.key} label={f.label} error={url && !youtubeId(url) ? 'Paste a link to a YouTube video.' : undefined}>
+              <Field key={f.key} label={t(f.label)} error={url && !youtubeId(url) ? 'Paste a link to a YouTube video.' : undefined}>
                 <input className={inputClass} maxLength={200} placeholder="https://youtu.be/…" value={url} onChange={(e) => set(f.key, e.target.value)} />
               </Field>
             );
           }
           case 'time':
-            return <Field key={f.key} label={f.label} hint={f.hint}><input type="datetime-local" className={inputClass} value={toLocal(value as string | null)} onChange={(e) => set(f.key, e.target.value ? new Date(e.target.value).toISOString() : null)} /></Field>;
+            return <Field key={f.key} label={t(f.label)} hint={f.hint && t(f.hint)}><input type="datetime-local" className={inputClass} value={toLocal(value as string | null)} onChange={(e) => set(f.key, e.target.value ? new Date(e.target.value).toISOString() : null)} /></Field>;
           case 'image':
-            return <Photos key={f.key} label={f.label} hint={f.hint} max={1} ids={value ? [String(value)] : []} images={images} onImage={onImage} onChange={(ids) => set(f.key, ids[0] ?? null)} />;
+            return <Photos key={f.key} label={t(f.label)} hint={f.hint && t(f.hint)} max={1} ids={value ? [String(value)] : []} images={images} onImage={onImage} onChange={(ids) => set(f.key, ids[0] ?? null)} />;
           case 'images':
-            return <Photos key={f.key} label={f.label} hint={f.hint} max={MAX_ITEMS} ids={value as string[]} images={images} onImage={onImage} onChange={(ids) => set(f.key, ids)} />;
+            return <Photos key={f.key} label={t(f.label)} hint={f.hint && t(f.hint)} max={MAX_ITEMS} ids={value as string[]} images={images} onImage={onImage} onChange={(ids) => set(f.key, ids)} />;
           case 'items': {
             const items = value as Record<string, string>[];
             return (
               <fieldset key={f.key} className="flex flex-col gap-3">
-                <legend className="mb-1.5 text-sm font-semibold">{f.label}</legend>
-                {f.hint && <p className="text-sm text-muted">{f.hint}</p>}
+                <legend className="mb-1.5 text-sm font-semibold">{t(f.label)}</legend>
+                {f.hint && <p className="text-sm text-muted">{t(f.hint)}</p>}
                 {items.map((item, i) => (
                   <div key={i} className="flex flex-col gap-2 rounded-xl border border-line p-3">
                     {f.fields.map((x) => {
                       const change = (v: string) => set(f.key, items.map((y, n) => (n === i ? { ...y, [x.key]: v } : y)));
-                      const common = { 'aria-label': `${x.label} ${i + 1}`, placeholder: x.label, value: item[x.key] ?? '' };
+                      const common = { 'aria-label': `${t(x.label)} ${i + 1}`, placeholder: t(x.label), value: item[x.key] ?? '' };
                       return x.long ? <Area key={x.key} {...common} maxLength={600} rows={2} onChange={change} /> : <input key={x.key} {...common} maxLength={120} className={inputClass} onChange={(e) => change(e.target.value)} />;
                     })}
-                    <button type="button" onClick={() => set(f.key, items.filter((_, n) => n !== i))} className="self-end text-sm font-semibold text-slate hover:text-danger">Remove</button>
+                    <button type="button" onClick={() => set(f.key, items.filter((_, n) => n !== i))} className="self-end text-sm font-semibold text-slate hover:text-danger">{t('Remove')}</button>
                   </div>
                 ))}
                 {items.length < MAX_ITEMS && (
-                  <Button kind="secondary" className="self-start" onClick={() => set(f.key, [...items, Object.fromEntries(f.fields.map((x) => [x.key, '']))])}>Add {f.one}</Button>
+                  <Button kind="secondary" className="self-start" onClick={() => set(f.key, [...items, Object.fromEntries(f.fields.map((x) => [x.key, '']))])}>{t(f.add)}</Button>
                 )}
               </fieldset>
             );
@@ -165,6 +167,7 @@ function toLocal(iso: string | null): string {
 type PhotosProps = { label: string; hint?: string; max: number; ids: string[]; images: Images; onChange: (ids: string[]) => void; onImage: (image: Image) => void };
 
 export function Photos({ label, hint, max, ids, images, onChange, onImage }: PhotosProps) {
+  const t = useT();
   const { shop } = useShop();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -176,7 +179,7 @@ export function Photos({ label, hint, max, ids, images, onChange, onImage }: Pho
     try {
       for (const file of files.slice(0, max - (max === 1 ? 0 : ids.length))) {
         if (file.size > MAX_UPLOAD_BYTES) {
-          setError(`${file.name} is larger than 10 MB.`);
+          setError(t('{name} is larger than 10 MB.', { name: file.name }));
           continue;
         }
         const body = new FormData();
@@ -201,12 +204,12 @@ export function Photos({ label, hint, max, ids, images, onChange, onImage }: Pho
           <span key={id} className="relative size-20 overflow-hidden rounded-xl bg-paper">
             {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
             {images[id] && <img src={images[id].thumbUrl} alt={`${label} ${i + 1}`} className="size-full object-cover" />}
-            <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => onChange(ids.filter((x) => x !== id))} className="absolute right-1 top-1 flex size-7 items-center justify-center rounded-full bg-white leading-none hover:text-danger">×</button>
+            <button type="button" aria-label={t('Remove photo {n}', { n: i + 1 })} onClick={() => onChange(ids.filter((x) => x !== id))} className="absolute right-1 top-1 flex size-7 items-center justify-center rounded-full bg-white leading-none hover:text-danger">×</button>
           </span>
         ))}
         {(max === 1 || ids.length < max) && (
           <label className="flex size-20 cursor-pointer items-center justify-center rounded-xl border border-dashed border-muted text-center text-xs font-semibold text-slate focus-within:border-brand hover:border-brand hover:text-brand">
-            {busy ? 'Uploading…' : max === 1 && ids.length ? 'Change' : 'Add photo'}
+            {busy ? t('Uploading…') : max === 1 && ids.length ? t('Change') : t('Add photo')}
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -222,7 +225,7 @@ export function Photos({ label, hint, max, ids, images, onChange, onImage }: Pho
           </label>
         )}
       </div>
-      {error ? <p className="text-sm font-medium text-danger">{error}</p> : hint && <p className="text-sm text-muted">{hint}</p>}
+      {error ? <p className="text-sm font-medium text-danger">{t(error)}</p> : hint && <p className="text-sm text-muted">{hint}</p>}
     </div>
   );
 }

@@ -1,11 +1,11 @@
 'use client';
 
-import { cashToCollect, districtName, formatTaka } from '@sellora/shared';
+import { cashToCollect, formatTaka } from '@sellora/shared';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { Button, ErrorNote, dateTime } from '@/components/ui';
 import type { PrintData } from '@/lib/api';
-import { useT } from '@/lib/i18n';
+import { useT, placeName } from '@/lib/i18n';
 import { ShopProvider, useShopData } from '@/lib/shop';
 
 /** Invoices (one per page) and packing slips (four per A4 page). The browser prints them or saves a PDF. */
@@ -50,7 +50,7 @@ function Print() {
             </header>
             <p className="mt-5 font-bold">{o.name}</p>
             <p>{o.phone}</p>
-            <p>{o.address}, {o.area}, {districtName(o.district)}</p>
+            <p>{o.address}, {o.area}, {placeName(o.district)}</p>
             <table className="mt-6 w-full tabular-nums">
               <thead>
                 <tr className="border-b border-line text-left">
@@ -93,7 +93,7 @@ function Print() {
               <p className="text-base">
                 <span className="block font-bold">{o.name}</span>
                 <span className="block text-lg font-bold">{o.phone}</span>
-                <span className="block">{o.address}, {o.area}, {districtName(o.district)}</span>
+                <span className="block">{o.address}, {o.area}, {placeName(o.district)}</span>
               </p>
               <ul className="min-h-0 flex-1 overflow-hidden border-t border-line pt-2">
                 {o.items.map((i, n) => <li key={n}>{i.quantity} × {i.name}{i.variantName && `, ${i.variantName}`}</li>)}
