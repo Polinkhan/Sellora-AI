@@ -171,11 +171,20 @@ export class ChannelsService {
   async disconnect(shopId: string, user: User, id: string) {
     const channel = await this.prisma.channel.findFirst({ where: { id, shopId } });
     if (!channel) throw new NotFoundException({ error: 'not_connected', message: 'This is not connected any more.' });
+    await this.leave(channel, user.id);
+    return this.list(shopId);
+  }
+
+  /** Before a shop is deleted. */
+  async disconnectAll(shopId: string) {
+    for (const channel of await this.prisma.channel.findMany({ where: { shopId } })) await this.leave(channel, null);
+  }
+
+  private async leave(channel: Channel, actorId: string | null) {
     const { token } = this.secrets(channel);
     // Best effort: our side forgets it either way.
     await (channel.kind === 'facebook' ? this.meta.leavePage(channel.externalId, token) : this.meta.leaveNumber(channel.businessId!, token)).catch(() => undefined);
-    await this.forget([channel], user.id);
-    return this.list(shopId);
+    await this.forget([channel], actorId);
   }
 
   /** Meta says someone removed our app or asked for their data to be deleted. */

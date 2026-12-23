@@ -41,9 +41,9 @@ export function TakaInput(props: ComponentProps<'input'>) {
   );
 }
 
-export function Card({ title, children }: { title?: string; children: ReactNode }) {
+export function Card({ id, title, children }: { id?: string; title?: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5">
+    <section id={id} className="flex scroll-mt-4 flex-col gap-4 rounded-2xl border border-line bg-white p-5">
       {title && <h2 className="text-base font-bold">{title}</h2>}
       {children}
     </section>
@@ -101,3 +101,5 @@ export function dateTime(iso: string) {
     timeZone: 'Asia/Dhaka',
   });
 }
+
+export { HumanCheck } from './human-check';

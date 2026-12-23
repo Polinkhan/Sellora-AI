@@ -61,6 +61,7 @@ export type ShopDetail = {
   subdomain: string;
   url: string;
   suspended: boolean;
+  deleteAt: string | null;
   createdAt: string;
   domain: { host: string; status: string } | null;
   subscription: { plan: Plan; status: SubStatus; cycle: BillingCycle; periodEnd: string; nextPlan: Plan | null };

@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { User } from '@sellora/db';
 import { districtName, toCsv, type ExportKind } from '@sellora/shared';
+import { Readable } from 'node:stream';
+import { config } from '../config';
 import { PrismaService } from '../prisma/prisma.service';
 
 const taka = (paisa: number | null) => (paisa === null ? null : paisa / 100);
@@ -14,7 +16,47 @@ const BATCH = 1000;
 export class ExportService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async csv(shopId: string, user: User, kind: ExportKind): Promise<string> {
+  /** Everything the shop has, as one JSON file. Written piece by piece, because a shop can have very many orders. */
+  async all(shopId: string, user: User): Promise<Readable> {
+    await this.prisma.auditLog.create({ data: { shopId, actorId: user.id, action: 'data.exported', entity: 'shop', entityId: shopId, data: { kind: 'all' } } });
+    return Readable.from(this.pieces(shopId));
+  }
+
+  private async *pieces(shopId: string) {
+    const photo = (key: string) => `${config().MEDIA_PUBLIC_URL}/${key}.jpg`;
+    const { id: _id, status: _status, deleteAt: _deleteAt, lastOrderNumber: _last, ...shop } = await this.prisma.shop.findUniqueOrThrow({ where: { id: shopId } });
+    yield `{"note":"Amounts are in paisa (100 paisa = 1 taka). Times are UTC.","shop":${JSON.stringify(shop)}`;
+    const where = { shopId };
+    const small = {
+      categories: () => this.prisma.category.findMany({ where, select: { name: true, slug: true } }),
+      products: async () =>
+        (await this.prisma.product.findMany({ where, include: { variants: true, images: { orderBy: { position: 'asc' } }, category: { select: { name: true } } } })).map(({ images, category, brief: _brief, briefKey: _key, ...p }) => ({ ...p, category: category?.name ?? null, photos: images.map((m) => photo(m.key)) })),
+      pages: () => this.prisma.page.findMany({ where, select: { key: true, productId: true, draft: true, publishedVersion: { select: { spec: true, createdAt: true } } } }),
+      posts: () => this.prisma.post.findMany({ where, omit: { shopId: true } }),
+      blocklist: () => this.prisma.block.findMany({ where, omit: { shopId: true } }),
+      payments: () => this.prisma.payment.findMany({ where, omit: { shopId: true, shopName: true, createdById: true } }),
+    };
+    for (const [name, read] of Object.entries(small)) yield `,"${name}":${JSON.stringify(await read())}`;
+    const page = (after?: string) => ({ where, orderBy: { id: 'asc' as const }, take: BATCH, ...(after ? { cursor: { id: after }, skip: 1 } : {}) });
+    const large = {
+      customers: (after?: string) => this.prisma.customer.findMany({ ...page(after), omit: { shopId: true } }),
+      orders: (after?: string) => this.prisma.order.findMany({ ...page(after), omit: { shopId: true }, include: { items: true, shipments: { select: { provider: true, trackingCode: true, status: true } } } }),
+      messages: (after?: string) => this.prisma.message.findMany({ ...page(after), omit: { shopId: true }, include: { conversation: { select: { kind: true, contact: true, name: true } } } }),
+    };
+    for (const [name, read] of Object.entries(large)) {
+      yield `,"${name}":[`;
+      for (let after: string | undefined, first = true; ; first = false) {
+        const rows = await read(after);
+        if (rows.length) yield (first ? '' : ',') + rows.map((r) => JSON.stringify(r)).join(',');
+        if (rows.length < BATCH) break;
+        after = rows.at(-1)!.id;
+      }
+      yield ']';
+    }
+    yield '}';
+  }
+
+  async csv(shopId: string, user: User, kind: Exclude<ExportKind, 'all'>): Promise<string> {
     const rows = await this[kind](shopId);
     await this.prisma.auditLog.create({
       data: { shopId, actorId: user.id, action: 'data.exported', entity: 'shop', entityId: shopId, data: { kind, rows: rows.length - 1 } },

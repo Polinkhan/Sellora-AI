@@ -15,7 +15,9 @@ export function PlanNotice() {
   const { subscriptionStatus: status, periodEnd } = shop;
   const day = (ms: number) => new Date(ms).toLocaleDateString(language === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'Asia/Dhaka' });
   const end = periodEnd ? Date.parse(periodEnd) : 0;
-  const text = shop.suspended
+  const text = shop.deleteAt
+    ? t('This shop is closed. It is deleted with everything in it on {day}.', { day: day(Date.parse(shop.deleteAt)) })
+    : shop.suspended
     ? t('Sellora AI closed this shop. Contact us to sort it out.')
     : status === 'expired'
       ? t('This shop is paused. Buyers see it closed, and nothing can be changed until the plan is paid.')
@@ -25,11 +27,12 @@ export function PlanNotice() {
           ? t(status === 'trial' ? 'Your free trial ends on {day}.' : 'Your plan ends on {day}.', { day: day(end) })
           : '';
   if (!text) return null;
-  const strong = shop.suspended || status === 'expired' || status === 'grace';
+  const strong = !!shop.deleteAt || shop.suspended || status === 'expired' || status === 'grace';
   return (
     <div role="status" className={`flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium print:hidden ${strong ? 'bg-danger-tint text-danger' : 'bg-brand-tint text-brand'}`}>
       <p>{text}</p>
-      {isOwner && !shop.suspended && <Link href="/settings/plan" className="font-bold underline underline-offset-4">{t(status === 'trial' ? 'Choose a plan' : 'Pay now')}</Link>}
+      {isOwner && shop.deleteAt && <Link href="/settings#close" className="font-bold underline underline-offset-4">{t('Open it again')}</Link>}
+      {isOwner && !shop.suspended && !shop.deleteAt && <Link href="/settings/plan" className="font-bold underline underline-offset-4">{t(status === 'trial' ? 'Choose a plan' : 'Pay now')}</Link>}
     </div>
   );
 }

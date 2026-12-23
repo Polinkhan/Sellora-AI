@@ -1,10 +1,10 @@
 'use client';
 
-import { EXPORTS, paisaToTaka, takaToPaisa, type ExportKind, type Language } from '@sellora/shared';
+import { CLOSED_DAYS, EXPORTS, paisaToTaka, takaToPaisa, type ExportKind, type Language } from '@sellora/shared';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { CreditsCard } from '@/components/credits';
-import { Button, Card, ErrorNote, Field, PageHeader, TakaInput, buttonClass, inputClass } from '@/components/ui';
+import { Button, Card, ErrorNote, Field, PageHeader, TakaInput, inputClass } from '@/components/ui';
 import { useLanguage, useT } from '@/lib/i18n';
 import { ApiError, api, downloadFrom, errorMessage, type ShopSettings } from '@/lib/api';
 import { useShop, useShopData } from '@/lib/shop';
@@ -14,6 +14,36 @@ export default function SettingsPage() {
   if (error) return <ErrorNote>{error}</ErrorNote>;
   if (!data) return <p className="text-slate">Loading settings…</p>;
   return <SettingsForm initial={data} />;
+}
+
+type Row = { href: string; title: string; text: string; show?: boolean };
+
+/** Settings with a page of their own. */
+function MoreSettings() {
+  const t = useT();
+  const { canEdit, isOwner } = useShop();
+  const rows: Row[] = [
+    { href: '/settings/plan', title: t('Plan and payments'), text: t('Your plan, what you use of it, and receipts.'), show: isOwner },
+    { href: '/settings/channels', title: t('Facebook and WhatsApp'), text: t('Publish to your Page, and send buyers order messages on WhatsApp.'), show: canEdit },
+    { href: '/settings/couriers', title: t('Couriers'), text: t('Book Steadfast, Pathao or RedX from an order, and follow the parcel here.'), show: true },
+    { href: '/settings/checks', title: t('Order checks'), text: t('Phone codes, item limits, the blocklist and incomplete orders.'), show: canEdit },
+    { href: '/settings/staff', title: t('Staff'), text: t('Invite people to help with orders and products.'), show: isOwner },
+    { href: '/settings/domain', title: t('Your own domain'), text: t('Give your shop an address like www.rupkotha.com.'), show: isOwner },
+  ];
+  return (
+    <nav aria-label={t('More settings')} className="rounded-2xl border border-line bg-white">
+      <ul className="divide-y divide-line">
+        {rows.filter((r) => r.show).map((r) => (
+          <li key={r.href}>
+            <Link href={r.href} className="flex min-h-16 items-center justify-between gap-4 px-5 py-3 hover:bg-paper">
+              <span><span className="block font-semibold">{r.title}</span><span className="block text-sm text-slate">{r.text}</span></span>
+              <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted"><path d="M9 6l6 6-6 6" /></svg>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
 }
 
 function SettingsForm({ initial }: { initial: ShopSettings }) {
@@ -64,6 +94,7 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
     <>
     <form onSubmit={save} className="flex flex-col gap-6">
       <PageHeader title="Settings" note={shop.url.replace(/^https?:\/\//, '')} />
+      <MoreSettings />
       <ErrorNote>{error}</ErrorNote>
       {saved && <p role="status" className="rounded-xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand">Saved. Your shop shows the changes now.</p>}
       <fieldset disabled={!canEdit} className="contents">
@@ -110,43 +141,10 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
       </fieldset>
       {canEdit && <Button type="submit" disabled={busy} className="self-start">{busy ? 'Saving…' : 'Save settings'}</Button>}
     </form>
-      {isOwner && (
-        <Card title={t('Plan and payments')}>
-          <p className="text-sm text-slate">{t('Your plan, what you use of it, and receipts.')}</p>
-          <Link href="/settings/plan" className={`${buttonClass('secondary')} self-start`}>{t('Open plan')}</Link>
-        </Card>
-      )}
-      {isOwner && (
-        <Card title={t('Your own domain')}>
-          <p className="text-sm text-slate">{t('Give your shop an address like www.rupkotha.com.')}</p>
-          <Link href="/settings/domain" className={`${buttonClass('secondary')} self-start`}>{t('Open domain')}</Link>
-        </Card>
-      )}
       {canEdit && <CreditsCard />}
       <Account />
-      {isOwner && (
-        <Card title={t('Staff')}>
-          <p className="text-sm text-slate">{t('Invite people to help with orders and products.')}</p>
-          <Link href="/settings/staff" className={`${buttonClass('secondary')} self-start`}>{t('Manage staff')}</Link>
-        </Card>
-      )}
       {canEdit && <Exports />}
-      {canEdit && (
-        <Card title={t('Facebook and WhatsApp')}>
-          <p className="text-sm text-slate">{t('Publish to your Page, and send buyers order messages on WhatsApp.')}</p>
-          <Link href="/settings/channels" className={`${buttonClass('secondary')} self-start`}>{t('Manage channels')}</Link>
-        </Card>
-      )}
-      <Card title={t('Couriers')}>
-        <p className="text-sm text-slate">{t('Book Steadfast, Pathao or RedX from an order, and follow the parcel here.')}</p>
-        <Link href="/settings/couriers" className={`${buttonClass('secondary')} self-start`}>{t('Manage couriers')}</Link>
-      </Card>
-      {canEdit && (
-        <Card title="Order checks">
-          <p className="text-sm text-slate">Phone codes, item limits, the blocklist and incomplete orders.</p>
-          <Link href="/settings/checks" className={`${buttonClass('secondary')} self-start`}>Open order checks</Link>
-        </Card>
-      )}
+      {isOwner && <CloseShop />}
     </>
   );
 }
@@ -154,7 +152,9 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
 /** The seller's own name and console language, the same in every shop they work in. */
 function Account() {
   const t = useT();
-  const { user, refresh } = useShop();
+  const { user, shops, refresh } = useShop();
+  const ownsShop = shops.some((s) => s.role === 'owner');
+  const [leaving, setLeaving] = useState(false);
   const { language, setLanguage } = useLanguage();
   const [name, setName] = useState(user.name ?? '');
   const [message, setMessage] = useState('');
@@ -189,11 +189,24 @@ function Account() {
         <Button type="submit" kind="secondary">{t('Save name')}</Button>
       </form>
       <p role="status" className="text-sm font-medium text-slate empty:hidden">{message && t(message)}</p>
+      <Button kind="secondary" className="self-start" onClick={() => void api('/auth/logout-everywhere', { method: 'POST' }).then(() => window.location.assign('/signup'), (e) => setMessage(errorMessage(e)))}>{t('Sign out on all devices')}</Button>
+      {!ownsShop &&
+        (leaving ? (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-slate">{t('You lose access to every shop you help in, at once. The shops stay as they are.')}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button kind="danger" onClick={() => void api('/auth/me', { method: 'DELETE' }).then(() => window.location.assign('/signup'), (e) => setMessage(errorMessage(e)))}>{t('Delete my account')}</Button>
+              <Button kind="secondary" onClick={() => setLeaving(false)}>{t('Keep it')}</Button>
+            </div>
+          </div>
+        ) : (
+          <Button kind="secondary" className="self-start" onClick={() => setLeaving(true)}>{t('Delete my account')}</Button>
+        ))}
     </Card>
   );
 }
 
-const EXPORT_NAMES: Record<ExportKind, string> = { orders: 'Orders', customers: 'Customers', products: 'Products' };
+const EXPORT_NAMES: Record<ExportKind, string> = { orders: 'Orders', customers: 'Customers', products: 'Products', all: 'Everything' };
 
 function Exports() {
   const t = useT();
@@ -204,7 +217,7 @@ function Exports() {
     setBusy(true);
     setError('');
     try {
-      await downloadFrom(`/shops/${shop.id}/export/${kind}`, `${shop.subdomain}-${kind}.csv`);
+      await downloadFrom(`/shops/${shop.id}/export/${kind}`, `${shop.subdomain}-${kind}.${kind === 'all' ? 'json' : 'csv'}`);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -213,10 +226,60 @@ function Exports() {
   }
   return (
     <Card title={t('Download your data')}>
-      <p className="text-sm text-slate">{t('Files open in Excel and Google Sheets.')}</p>
+      <p className="text-sm text-slate">{t('Orders, customers and products open in Excel and Google Sheets. Everything is one large file (JSON) with your pages, posts and messages too, for moving to another service.')}</p>
       <div className="flex flex-wrap gap-2">
         {EXPORTS.map((k) => <Button key={k} kind="secondary" disabled={busy} onClick={() => get(k)}>{t(EXPORT_NAMES[k])}</Button>)}
       </div>
+      <ErrorNote>{error}</ErrorNote>
+    </Card>
+  );
+}
+
+/** The owner closes the shop here, or opens it again within 30 days. */
+function CloseShop() {
+  const t = useT();
+  const { shop, refresh } = useShop();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function send(what: 'close' | 'reopen') {
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/shops/${shop.id}/${what}`, { method: 'POST', body: JSON.stringify(what === 'close' ? { name } : {}) });
+      setOpen(false);
+      setName('');
+      await refresh();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Card id="close" title={t(shop.deleteAt ? 'This shop is closed' : 'Close this shop')}>
+      {shop.deleteAt ? (
+        <>
+          <p className="text-sm text-slate">{t('Everything in it is still here. Open it again and buyers can order at once.')}</p>
+          <Button className="self-start" disabled={busy} onClick={() => send('reopen')}>{t('Open it again')}</Button>
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-slate">{t('Buyers see it closed at once. After {n} days its products, orders, customers and photos are deleted for good. Download your data first.', { n: CLOSED_DAYS })}</p>
+          {open ? (
+            <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void send('close'); }}>
+              <Field label={t('Type {name} to close it', { name: shop.name })}><input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" required /></Field>
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit" kind="danger" disabled={busy || name.trim() !== shop.name.trim()}>{t('Close this shop')}</Button>
+                <Button kind="secondary" onClick={() => setOpen(false)}>{t('Keep it')}</Button>
+              </div>
+            </form>
+          ) : (
+            <Button kind="secondary" className="self-start" onClick={() => setOpen(true)}>{t('Close this shop')}</Button>
+          )}
+        </>
+      )}
       <ErrorNote>{error}</ErrorNote>
     </Card>
   );

@@ -8,7 +8,10 @@ import { Suspense } from 'react';
 import { Act, Pager, PaymentBadge, Table } from '@/components/bits';
 import { api, useAdmin, type Payment } from '@/lib/api';
 
-type Row = Payment & { shopId: string; shop: string };
+/** A deleted shop has no page any more. */
+const ShopName = ({ p }: { p: Row }) => (p.shopId ? <Link href={`/shops/${p.shopId}`} className="font-semibold text-brand hover:underline">{p.shop}</Link> : <span>{p.shop} (deleted)</span>);
+
+type Row = Payment & { shopId: string | null; shop: string };
 const TABS = [['', 'Arrived'], ['review', 'Needs a look'], ['pending', 'Waiting'], ['failed', 'Failed'], ['refunded', 'Refunded']] as const;
 
 export default function PaymentsPage() {
@@ -31,7 +34,7 @@ function Payments() {
       <ErrorNote>{error}</ErrorNote>
       {status === 'review' && data?.payments.map((p) => (
         <Card key={p.id} title={`${formatTaka(p.amount)}, ${p.title}`}>
-          <p className="text-sm text-slate"><Link href={`/shops/${p.shopId}`} className="font-semibold text-brand hover:underline">{p.shop}</Link>, {dateTime(p.paidAt ?? p.createdAt)}, {p.method}, {p.reference}</p>
+          <p className="text-sm text-slate"><ShopName p={p} />, {dateTime(p.paidAt ?? p.createdAt)}, {p.method}, {p.reference}</p>
           <p className="text-sm font-medium text-danger">{p.problem}</p>
           <p className="text-sm text-slate">Compare it with the SSLCommerz panel. For a risky card, call the owner first.</p>
           <div className="flex flex-wrap gap-2">
@@ -45,7 +48,7 @@ function Payments() {
           {data.payments.map((p) => (
             <tr key={p.id}>
               <td>SA-{String(p.number).padStart(6, '0')}</td>
-              <td><Link href={`/shops/${p.shopId}`} className="font-semibold text-brand hover:underline">{p.shop}</Link></td>
+              <td><ShopName p={p} /></td>
               <td>{p.title}</td>
               <td>{formatTaka(p.amount)}</td>
               <td><PaymentBadge status={p.status} /></td>

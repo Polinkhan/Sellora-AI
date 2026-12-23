@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Header, HttpCode, Module, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, Module, Param, Patch, Post, Query, StreamableFile, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { User } from '@sellora/db';
 import {
@@ -42,10 +42,16 @@ export class CustomersController {
 export class ExportController {
   constructor(private readonly exports: ExportService) {}
 
+  @Get('all')
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  async all(@ShopId() shopId: string, @CurrentUser() user: User) {
+    return new StreamableFile(await this.exports.all(shopId, user), { type: 'application/json' });
+  }
+
   @Get(':kind')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Header('Content-Type', 'text/csv; charset=utf-8')
-  csv(@ShopId() shopId: string, @CurrentUser() user: User, @Param('kind', new ZodPipe(z.enum(EXPORTS))) kind: ExportKind) {
+  csv(@ShopId() shopId: string, @CurrentUser() user: User, @Param('kind', new ZodPipe(z.enum(EXPORTS).exclude(['all']))) kind: Exclude<ExportKind, 'all'>) {
     return this.exports.csv(shopId, user, kind);
   }
 }

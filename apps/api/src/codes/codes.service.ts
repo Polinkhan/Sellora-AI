@@ -1,7 +1,9 @@
-import { Global, HttpException, HttpStatus, Inject, Injectable, Module } from '@nestjs/common';
+import { Global, HttpException, HttpStatus, Inject, Injectable, Logger, Module, ServiceUnavailableException } from '@nestjs/common';
 import type { CodePurpose, Prisma } from '@sellora/db';
 import { hmac, safeEqualHex, sixDigitCode } from '../common/crypto';
+import { OutsideError } from '../common/outside';
 import {
+  LOGIN_CODES_PER_PHONE_DAY,
   ORDER_CODES_PER_PHONE_DAY,
   ORDER_CODES_PER_SHOP_DAY,
   OTP_MAX_ATTEMPTS,
@@ -22,6 +24,8 @@ type Target = { phone: string; purpose: CodePurpose; shopId?: string };
 /** Sends and checks 6-digit SMS codes, for signing in and for confirming orders. */
 @Injectable()
 export class CodesService {
+  private readonly logger = new Logger('Codes');
+
   constructor(
     private readonly prisma: PrismaService,
     @Inject(SMS_PROVIDER) private readonly sms: SmsProvider,
@@ -32,15 +36,15 @@ export class CodesService {
     return hmac(config().OTP_SECRET, `${phone}:${code}`);
   }
 
-  /** At most 3 codes per phone and purpose in 10 minutes. */
+  /** At most 3 codes per phone and purpose in 10 minutes, and a few more in a day. */
   async send({ phone, purpose, shopId }: Target, text: (code: string) => string): Promise<void> {
     const count = (since: Date) => this.prisma.otpCode.count({ where: { phone, purpose, createdAt: { gte: since } } });
     const tooMany =
       (await count(ago(OTP_WINDOW_MINUTES * MINUTE))) >= OTP_MAX_PER_WINDOW ||
-      (purpose === 'order' && (await count(ago(24 * 60 * MINUTE))) >= ORDER_CODES_PER_PHONE_DAY);
+      (await count(ago(24 * 60 * MINUTE))) >= (purpose === 'order' ? ORDER_CODES_PER_PHONE_DAY : LOGIN_CODES_PER_PHONE_DAY);
     if (tooMany) {
       throw new HttpException(
-        { error: 'too_many_codes', message: `Too many codes. Try again in ${OTP_WINDOW_MINUTES} minutes.` },
+        { error: 'too_many_codes', message: 'Too many codes for this number. Wait a while and try again.' },
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
@@ -54,7 +58,13 @@ export class CodesService {
         expiresAt: new Date(Date.now() + OTP_TTL_MINUTES * MINUTE),
       },
     });
-    await this.sms.send(phone, text(code));
+    try {
+      await this.sms.send(phone, text(code));
+    } catch (e) {
+      if (!(e instanceof OutsideError)) throw e;
+      this.logger.error(`ALERT SMS not sent: ${e.message}`);
+      throw new ServiceUnavailableException({ error: 'sms_failed', message: "The code couldn't be sent. Try again in a minute." });
+    }
     if (purpose === 'order' && shopId) await this.plans.useSms(shopId);
   }
 

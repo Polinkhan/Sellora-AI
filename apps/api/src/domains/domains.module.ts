@@ -79,6 +79,12 @@ export class DomainsService {
     return this.view(shopId);
   }
 
+  /** Before a shop is deleted. */
+  async forget(shopId: string) {
+    const domain = await this.prisma.domain.findUnique({ where: { shopId } });
+    if (domain) await this.drop(domain);
+  }
+
   private async drop(domain: Domain) {
     await this.prisma.$transaction([this.prisma.shop.updateMany({ where: { id: domain.shopId, host: domain.host }, data: { host: null } }), this.prisma.domain.deleteMany({ where: { id: domain.id } })]);
     if (domain.providerId) await this.provider.remove(domain.providerId).catch((e) => this.logger.error(`Could not remove ${domain.host}: ${e}`));

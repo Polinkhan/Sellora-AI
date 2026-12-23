@@ -77,7 +77,41 @@ At the storefront's root domain: English at `/`, Bangla at `/bn`. The language g
 
 The product photo in the samples is drawn, not photographed. Replace `apps/storefront/app/site/sample.webp` with a real one when there is one with permission.
 
+## Closing and deleting
+
+- [x] The owner closes a shop by typing its name. Buyers see it closed at once, and the owner gets an SMS
+- [x] 30 days to open it again. Then products, orders, customers, photos, messages and connections are deleted, and accounts of people who are in no other shop
+- [x] Payments stay, without the shop, because tax law asks for them
+- [x] If the closed shop paid for the owner's other shops, the oldest of those carries the plan from then on
+- [x] Helpers delete their own account in Settings
+- [x] The team can plan the deletion of a shop that is paused or that we closed
+- [x] Download everything as one JSON file, besides the three sheets
+
+A test looks through every table that has a `shopId`, so a table added later is checked too.
+
+## SMS
+
+`SMS_PROVIDER=alpha` sends through [Alpha SMS](https://sms.net.bd/api) with `SMS_API_KEY`, and `SMS_SENDER_ID` for an approved sender name. Production refuses `console`. Another company needs one small class like `apps/api/src/sms/alpha.ts`.
+
+## Security review
+
+Done in December 2026, on the code. **An outside test before launch is still a good idea.**
+
+| Looked at | Result |
+| --- | --- |
+| One shop reaching another's data | Checked in code, in the database (row-level security) and by tests on every route |
+| Requests from shop pages with a seller's session | Shops and console share a domain, so the cookie travels. Changes now need to come from the console or admin address |
+| Pages in frames | Console and admin refuse all frames. The storefront allows its own editor preview only |
+| Guessing login codes | 5 tries a code, 3 codes in 10 minutes, now also 12 codes a day for a phone |
+| Programs asking for codes to run up the SMS bill | Limits per address and phone, and Cloudflare Turnstile once its two keys are set |
+| Limits per address behind a proxy | `TRUST_PROXY` must be the number of proxies, or everyone shares one limit |
+| Lost phone | "Sign out on all devices" in Settings |
+| Known holes in packages | `pnpm audit` runs in CI, Dependabot each week. Exceptions with reasons are in `pnpm-workspace.yaml` |
+
+The limits per address are kept in each API process. With several processes, each has its own count. The limits per phone and shop are in the database and hold everywhere.
+
 ## Not checked yet
 
+- No SMS has been sent through Alpha SMS, and Turnstile was not tried with real keys
 - No call to the real SSLCommerz has been made, not even its sandbox. The adapter in `apps/api/src/billing/payments.ts` follows their v4 documentation. Run a paid, a failed and a cancelled payment in the sandbox first
 - No real domain has been connected, and Cloudflare for SaaS was not called

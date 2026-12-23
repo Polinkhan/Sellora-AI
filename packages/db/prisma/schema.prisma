@@ -121,6 +121,8 @@ model Shop {
   category        String
   defaultLanguage Language       @default(en)
   status          ShopStatus     @default(active)
+  /// The shop is closed and everything in it is deleted at this time. Null = open.
+  deleteAt        DateTime?
   /// Shown on the storefront so buyers can call or message the seller.
   contactPhone    String?
   /// Delivery charges in paisa. "Inside Dhaka" means Dhaka city, not the whole district.
@@ -177,6 +179,7 @@ model Shop {
   domain          Domain?
   reports         Report[]
 
+  @@index([deleteAt])
   @@map("shops")
 }
 
@@ -261,7 +264,10 @@ model Payment {
   id          String        @id @default(cuid())
   /// Printed on the receipt.
   number      Int           @unique @default(autoincrement())
-  shopId      String
+  /// Null once the shop is deleted. Tax law wants the payment kept.
+  shopId      String?
+  /// Filled in when the shop is deleted.
+  shopName    String?
   kind        PaymentKind
   status      PaymentStatus @default(pending)
   /// Paisa.
@@ -287,7 +293,7 @@ model Payment {
   paidAt      DateTime?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
-  shop        Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  shop        Shop?         @relation(fields: [shopId], references: [id], onDelete: SetNull)
 
   @@index([shopId, createdAt])
   @@index([status, checkedAt])

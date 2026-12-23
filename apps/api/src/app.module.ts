@@ -6,6 +6,7 @@ import { SwitchesModule } from './admin/switches.service';
 import { AiModule } from './ai/ai.module';
 import { AuthModule } from './auth/auth.module';
 import { ChecksModule } from './checks/checks.module';
+import { ClosingModule } from './closing/closing.module';
 import { CodesModule } from './codes/codes.service';
 import { CouriersModule } from './couriers/couriers.module';
 import { CreditsModule } from './credits/credits.service';
@@ -49,6 +50,7 @@ import { SmsModule } from './sms/sms';
     MetaModule,
     BillingModule,
     DomainsModule,
+    ClosingModule,
     AdminModule,
   ],
   controllers: [HealthController],

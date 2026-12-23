@@ -11,9 +11,9 @@ export class PlansService {
   constructor(private readonly prisma: PrismaService) {}
 
   async features(shopId: string, db: Reader = this.prisma): Promise<PlanFeatures & { plan: Plan; paused: boolean }> {
-    const sub = await db.subscription.findUnique({ where: { shopId }, select: { plan: true, status: true, shop: { select: { status: true } } } });
+    const sub = await db.subscription.findUnique({ where: { shopId }, select: { plan: true, status: true, shop: { select: { status: true, deleteAt: true } } } });
     const plan = sub?.plan ?? 'basic';
-    const paused = sub?.status === 'expired' || sub?.shop.status === 'suspended';
+    const paused = sub?.status === 'expired' || sub?.shop.status === 'suspended' || !!sub?.shop.deleteAt;
     // A paused shop keeps its data, but nothing goes out in its name.
     return { plan, paused, ...PLAN_FEATURES[plan], ...(paused ? { ai: false, facebookPages: false, whatsapp: 'off' as const, marketing: false, customDomain: false } : {}) };
   }

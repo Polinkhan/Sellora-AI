@@ -37,7 +37,7 @@ export class ShopGuard implements CanActivate {
       req.user &&
       (await this.prisma.shopMember.findUnique({
         where: { shopId_userId: { shopId, userId: req.user.id } },
-        include: { shop: { select: { status: true, subscription: { select: { status: true } } } } },
+        include: { shop: { select: { status: true, deleteAt: true, subscription: { select: { status: true } } } } },
       }));
     if (!member) throw new NotFoundException({ error: 'shop_not_found', message: 'Shop not found.' });
 
@@ -52,6 +52,7 @@ export class ShopGuard implements CanActivate {
     const reads = req.method === 'GET' || req.method === 'HEAD';
     if (!reads && !this.reflector.getAllAndOverride<boolean | undefined>(PAUSED_OK, [context.getHandler(), context.getClass()])) {
       if (member.shop.status !== 'active') throw new ForbiddenException({ error: 'suspended', message: 'Sellora AI closed this shop. Contact us to sort it out.' });
+      if (member.shop.deleteAt) throw new ForbiddenException({ error: 'closed', message: 'This shop is closed. Open it again in Settings to change anything.' });
       if (member.shop.subscription?.status === 'expired') throw new ForbiddenException({ error: 'paused', message: 'Your plan has ended, so nothing can be changed. Pay to carry on.' });
     }
     req.shopId = member.shopId;

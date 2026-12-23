@@ -1,6 +1,7 @@
 'use client';
 
 import { SHOP_CATEGORIES, suggestSubdomain, type SellerType, type ShopCategory } from '@sellora/shared';
+import { HumanCheck } from '@sellora/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Invites } from '@/components/invites';
@@ -28,6 +29,7 @@ export default function SignupPage() {
   const [step, setStep] = useState<Step>('phone');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
+  const [human, setHuman] = useState('');
   const [sellerType, setSellerType] = useState<SellerType>('new');
   const [name, setName] = useState('');
   const [subdomain, setSubdomain] = useState('');
@@ -73,9 +75,9 @@ export default function SignupPage() {
   const sendCode = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      await api('/auth/otp/request', { method: 'POST', body: JSON.stringify({ phone }) });
+      await api('/auth/otp/request', { method: 'POST', body: JSON.stringify({ phone, human }) });
       setStep('code');
-    });
+    }).finally(() => setHuman(''));
   };
 
   const verify = (e: FormEvent) => {
@@ -149,6 +151,7 @@ export default function SignupPage() {
               required
             />
           </label>
+          <HumanCheck key={String(busy)} onToken={setHuman} language={language} />
           <div className="flex-1" />
           <PrimaryButton busy={busy}>Send code</PrimaryButton>
           <p className="text-center text-xs text-muted">{t('By continuing you agree to our')} <a href={siteUrl('/terms', language)} target="_blank" rel="noreferrer" className="underline">{t('Terms')}</a> {t('and')} <a href={siteUrl('/privacy', language)} target="_blank" rel="noreferrer" className="underline">{t('Privacy Policy')}</a>.</p>

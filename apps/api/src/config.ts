@@ -16,6 +16,13 @@ const envSchema = z
     /** Phones of the Sellora AI team, with commas. They sign in at ADMIN_URL with the same SMS code as sellers. */
     PLATFORM_ADMINS: z.string().default('').transform((v) => v.split(',').map((p) => p.trim()).filter(Boolean)),
     ADMIN_URL: z.string().url().default('http://localhost:3002'),
+    /**
+     * How many proxies stand in front of the API (load balancer, Cloudflare). The limits per address read the
+     * caller's address through them. Too high, and callers can make up an address.
+     */
+    TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
+    /** Cloudflare Turnstile before login codes. Empty = no check. */
+    TURNSTILE_SECRET_KEY: z.string().default(''),
     /** Folder for uploaded images, relative to apps/api. */
     MEDIA_DIR: z.string().min(1).default('.data/media'),
     /** Public address of that folder. */
@@ -27,7 +34,11 @@ const envSchema = z
     API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
     /** Encrypts courier, Facebook and WhatsApp credentials. Losing it means every seller reconnects. */
     ENCRYPTION_KEY: z.string().min(16).default(DEV_ENCRYPTION_KEY),
-    SMS_PROVIDER: z.enum(['console']).default('console'),
+    /** console = printed in the API log, nothing is sent. alpha = Alpha SMS (sms.net.bd), needs SMS_API_KEY. */
+    SMS_PROVIDER: z.enum(['console', 'alpha']).default('console'),
+    SMS_API_KEY: z.string().default(''),
+    /** An approved sender name. Empty = the SMS company's own number. */
+    SMS_SENDER_ID: z.string().default(''),
     /** Where storefronts live: <shop>.<this>. */
     STOREFRONT_ROOT_DOMAIN: z.string().min(1).default('localhost:3001'),
     /** claude = the real AI (needs ANTHROPIC_API_KEY). sample = made-up answers for development. off = AI hidden. */
@@ -63,6 +74,8 @@ const envSchema = z
     /** Any random text. The same one goes in Meta's webhook settings. */
     META_VERIFY_TOKEN: z.string().default(''),
   })
+  .refine((env) => env.SMS_PROVIDER !== 'alpha' || env.SMS_API_KEY, { path: ['SMS_API_KEY'], message: 'Required with SMS_PROVIDER=alpha' })
+  .refine((env) => env.NODE_ENV !== 'production' || env.SMS_PROVIDER !== 'console', { path: ['SMS_PROVIDER'], message: 'Set a real SMS company in production, or nobody can sign in' })
   .refine((env) => env.DOMAINS_PROVIDER !== 'cloudflare' || (env.CLOUDFLARE_ZONE_ID && env.CLOUDFLARE_API_TOKEN), { path: ['DOMAINS_PROVIDER'], message: 'cloudflare needs CLOUDFLARE_ZONE_ID and CLOUDFLARE_API_TOKEN' })
   .refine((env) => env.NODE_ENV !== 'production' || env.DOMAINS_PROVIDER !== 'mock', { path: ['DOMAINS_PROVIDER'], message: 'Set dns, cloudflare or off in production' })
   .refine((env) => env.PAYMENTS_PROVIDER !== 'sslcommerz' || (env.SSLCOMMERZ_STORE_ID && env.SSLCOMMERZ_STORE_PASSWORD), { path: ['PAYMENTS_PROVIDER'], message: 'sslcommerz needs SSLCOMMERZ_STORE_ID and SSLCOMMERZ_STORE_PASSWORD' })
@@ -115,6 +128,8 @@ export const OTP_TTL_MINUTES = 5;
 export const OTP_MAX_ATTEMPTS = 5;
 export const OTP_MAX_PER_WINDOW = 3;
 export const OTP_WINDOW_MINUTES = 10;
+/** With 5 tries per code, this keeps guessing someone's login code hopeless. */
+export const LOGIN_CODES_PER_PHONE_DAY = 12;
 /** Limits on codes sent to buyers, because every SMS costs money and reaches someone's phone. */
 export const ORDER_CODES_PER_PHONE_DAY = 6;
 export const ORDER_CODES_PER_SHOP_DAY = 200;

@@ -1,3 +1,4 @@
+import { ClosingService } from '../closing/closing.service';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type User } from '@sellora/db';
 import { DAY_MS, PLANS, dhakaMonthStart, type AdminExtendInput, type AdminGiftInput, type AdminPlanInput, type Plan, type SwitchKey } from '@sellora/shared';
@@ -24,6 +25,7 @@ export class AdminService {
     private readonly billing: BillingService,
     private readonly credits: CreditsService,
     private readonly switches: SwitchesService,
+    private readonly closing: ClosingService,
   ) {}
 
   async overview() {
@@ -110,6 +112,7 @@ export class AdminService {
       subdomain: shop.subdomain,
       url: shopUrl(shop),
       suspended: shop.status !== 'active',
+      deleteAt: shop.deleteAt,
       createdAt: shop.createdAt,
       domain: shop.domain && { host: shop.domain.host, status: shop.domain.status },
       subscription: { plan: sub.plan, status: sub.status, cycle: sub.cycle, periodEnd: sub.periodEnd, nextPlan: sub.nextPlan },
@@ -131,6 +134,21 @@ export class AdminService {
     const { count } = await this.prisma.shop.updateMany({ where: { id }, data: { status: suspended ? 'suspended' : 'active' } });
     if (!count) throw new NotFoundException({ error: 'shop_not_found', message: 'Shop not found.' });
     await this.log(admin, id, suspended ? 'suspended' : 'reactivated', note);
+    return this.shop(id);
+  }
+
+  /** For shops nobody has paid for in a long time. The owner gets an SMS and 30 days to come back. */
+  async scheduleDeletion(admin: User, id: string, note: string) {
+    const shop = await this.shop(id);
+    if (!shop.suspended && shop.subscription.status !== 'expired') throw new ConflictException({ error: 'in_use', message: 'Only a paused shop or one we closed can be deleted.' });
+    await this.closing.schedule(id, admin, { by: 'Sellora AI' });
+    await this.log(admin, id, 'deletion_planned', note);
+    return this.shop(id);
+  }
+
+  async cancelDeletion(admin: User, id: string, note: string) {
+    await this.closing.reopen(id, admin);
+    await this.log(admin, id, 'deletion_cancelled', note);
     return this.shop(id);
   }
 
@@ -176,7 +194,7 @@ export class AdminService {
   async payments(status: string | undefined, page = 1) {
     const where: Prisma.PaymentWhereInput = status ? { status: status as never } : { status: { in: ['paid', 'review', 'refunded'] } };
     const [total, rows] = await Promise.all([this.prisma.payment.count({ where }), this.prisma.payment.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (page - 1) * PAGE, take: PAGE, include: { shop: { select: { name: true } } } })]);
-    return { total, pages: Math.ceil(total / PAGE), payments: rows.map((p) => ({ ...paymentView(p), problem: p.problem, shopId: p.shopId, shop: p.shop.name })) };
+    return { total, pages: Math.ceil(total / PAGE), payments: rows.map((p) => ({ ...paymentView(p), problem: p.problem, shopId: p.shopId, shop: p.shop?.name ?? p.shopName ?? 'Deleted shop' })) };
   }
 
   /** A person looked at the payment and it is good: the shop gets what it paid for. */

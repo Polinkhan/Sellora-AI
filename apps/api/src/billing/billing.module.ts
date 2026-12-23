@@ -93,6 +93,7 @@ export class PaymentReturnController {
       (this.pay as MockPay).answers.set(id, answer === 'pay' ? { state: 'paid', amount: payment.amount, method: 'bKash (test)', reference: `TEST-${id}`, risky: false } : { state: 'failed' });
       return res.redirect(303, `${config().API_PUBLIC_URL}/v1/billing/return/${id}`);
     }
+    res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'");
     const link = (a: string, text: string) => `<p><a href="${req.path}?answer=${a}">${text}</a></p>`;
     res.type('html').send(`<!doctype html><meta name="viewport" content="width=device-width"><title>Test payment</title><body style="font:18px system-ui;max-width:24rem;margin:4rem auto;padding:0 1rem"><h1>Test payment</h1><p>${formatTaka(payment.amount)}. No real money moves.</p>${link('pay', 'Pay with test bKash')}${link('fail', 'Let it fail')}</body>`);
   }

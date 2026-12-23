@@ -18,6 +18,7 @@ export class CleanupService {
 
   async run(): Promise<void> {
     await this.prisma.incompleteOrder.deleteMany({ where: { updatedAt: { lt: daysAgo(INCOMPLETE_KEEP_DAYS) } } });
+    await this.prisma.session.deleteMany({ where: { expiresAt: { lt: new Date() } } });
     // The SMS limits look back one day, so codes must outlive that.
     await this.prisma.otpCode.deleteMany({ where: { createdAt: { lt: daysAgo(SMS_CODE_KEEP_DAYS) } } });
   }

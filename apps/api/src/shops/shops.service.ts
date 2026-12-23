@@ -107,6 +107,8 @@ export class ShopsService {
       periodEnd: m.shop.subscription?.periodEnd ?? null,
       /** Closed by us, whatever the plan says. */
       suspended: m.shop.status !== 'active',
+      /** Closed by its owner, and deleted at this time. */
+      deleteAt: m.shop.deleteAt,
       credits: balances[i]!,
     }));
   }

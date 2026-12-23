@@ -15,6 +15,8 @@ export type ShopSummary = {
   subscriptionStatus: 'trial' | 'active' | 'grace' | 'expired' | null;
   periodEnd: string | null;
   suspended: boolean;
+  /** Closed by its owner. Everything is deleted at this time. */
+  deleteAt: string | null;
   credits: number;
 };
 

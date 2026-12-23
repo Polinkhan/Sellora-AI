@@ -25,6 +25,7 @@ export default function ShopPage() {
       <PageHeader title={s.name} note={<a href={s.url} target="_blank" rel="noreferrer" className="hover:underline">{s.url.replace(/^https?:\/\//, '')}</a>}><PlanBadge status={s.subscription.status} suspended={s.suspended} /></PageHeader>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Plan">
+          {s.deleteAt && <p className="rounded-xl bg-danger-tint px-4 py-3 text-sm font-medium text-danger">Closed. Everything is deleted on {day(s.deleteAt)}.</p>}
           <dl className="divide-y divide-line text-sm">
             <div className={row}><dt className="text-slate">Plan</dt><dd className="font-semibold">{PLAN_NAMES[s.subscription.plan]}, {s.subscription.cycle}</dd></div>
             <div className={row}><dt className="text-slate">Until</dt><dd className="font-semibold">{day(s.subscription.periodEnd)}</dd></div>
@@ -38,6 +39,7 @@ export default function ShopPage() {
             {!s.parent && <Act label="Move the end date" field={<input type="number" aria-label="Days" value={days} onChange={(e) => setDays(e.target.value)} className={inputClass} title="Days to add. A minus takes days away" />} run={act('extend', { days: Number(days) })} />}
             {!s.parent && <Act label="Change plan" field={<select aria-label="Plan" value={plan} onChange={(e) => setPlan(e.target.value as Plan)} className={inputClass}>{PLANS.map((p) => <option key={p} value={p}>{PLAN_NAMES[p]}</option>)}</select>} run={act('plan', { plan })} />}
             <Act label="Give credits" field={<input type="number" min={1} aria-label="Credits" value={credits} onChange={(e) => setCredits(e.target.value)} className={inputClass} />} run={act('credits', { credits: Number(credits) })} />
+            {s.deleteAt ? <Act label="Do not delete it" run={act('keep')} /> : (s.suspended || s.subscription.status === 'expired') && <Act label="Delete in 30 days" danger note="Reason, for the log. The owner gets an SMS and can still come back" run={act('delete')} />}
             {s.suspended ? <Act label="Open again" run={act('reactivate')} /> : <Act label="Close this shop" danger note="Reason, for the log. The seller sees that we closed the shop" run={act('suspend')} />}
           </div>
         </Card>

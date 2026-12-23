@@ -1,5 +1,7 @@
 import { Global, Injectable, Logger, Module } from '@nestjs/common';
 import { maskPhone } from '@sellora/shared';
+import { config } from '../config';
+import { AlphaSmsProvider } from './alpha';
 
 /** Every SMS gateway (local providers in production) implements this. */
 export interface SmsProvider {
@@ -22,7 +24,7 @@ export class ConsoleSmsProvider implements SmsProvider {
 
 @Global()
 @Module({
-  providers: [ConsoleSmsProvider, { provide: SMS_PROVIDER, useExisting: ConsoleSmsProvider }],
+  providers: [ConsoleSmsProvider, AlphaSmsProvider, { provide: SMS_PROVIDER, inject: [ConsoleSmsProvider, AlphaSmsProvider], useFactory: (log: ConsoleSmsProvider, alpha: AlphaSmsProvider) => (config().SMS_PROVIDER === 'alpha' ? alpha : log) }],
   exports: [SMS_PROVIDER, ConsoleSmsProvider],
 })
 export class SmsModule {}

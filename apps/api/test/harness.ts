@@ -61,6 +61,7 @@ export async function startApp() {
     pub,
     reset: async () => {
       await prisma.shop.deleteMany();
+      await prisma.payment.deleteMany();
       await prisma.otpCode.deleteMany();
       await prisma.user.deleteMany();
       await prisma.deliveryHistory.deleteMany();

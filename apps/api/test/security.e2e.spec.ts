@@ -119,3 +119,58 @@ describe('Phase 1: database security, page settings and clean-up', () => {
     expect(files).toHaveLength(8);
   });
 });
+
+describe('Security review', () => {
+  let h: Awaited<ReturnType<typeof startApp>>;
+  beforeAll(async () => {
+    h = await startApp();
+    await h.reset();
+  });
+  afterAll(() => h.app.close());
+
+  it('refuses changes that a page on another site makes with the seller’s session', async () => {
+    const seller = await h.newSeller('01711111111', 'rupkotha');
+    const change = (origin: string) => h.as(seller, 'post', '/products').set('Origin', origin).send({ name: 'Saree', price: 1000 });
+    expect((await change('http://rupkotha.localhost:3001').expect(403)).body.error).toBe('wrong_site');
+    await change('http://localhost:3000').expect(201);
+    // Buyers have no session, and order from any shop address.
+    await h.pub(seller, 'get', '').set('Origin', 'https://www.rupkotha.com').expect(200);
+  });
+
+  it('sends headers that keep browsers careful', async () => {
+    const res = await h.http().get('/v1/health');
+    expect(res.headers).toMatchObject({ 'x-content-type-options': 'nosniff', 'content-security-policy': expect.stringContaining("frame-ancestors 'none'") });
+    expect(res.headers['x-powered-by']).toBeUndefined();
+  });
+
+  it('limits login codes per phone and day, and signs out everywhere', async () => {
+    const phone = '01755555555';
+    const cookies = [await h.signIn(phone), await h.signIn(phone)];
+    await h.http().post('/v1/auth/logout-everywhere').set('Cookie', cookies[0]!).expect(204);
+    for (const c of cookies) await h.http().get('/v1/auth/me').set('Cookie', c).expect(401);
+    const old = new Date(Date.now() - 60 * 60_000);
+    await h.prisma.otpCode.createMany({ data: Array.from({ length: 10 }, () => ({ phone, codeHash: 'x', expiresAt: old, createdAt: old })) });
+    await h.http().post('/v1/auth/otp/request').send({ phone }).expect(429);
+  });
+
+  it('asks Turnstile before sending a code, once it is on', async () => {
+    const env = await import('../src/config');
+    const { HumanCheck } = await import('../src/auth/human');
+    const spy = jest.spyOn(env, 'config').mockReturnValue({ ...env.config(), TURNSTILE_SECRET_KEY: 'secret' });
+    const real = global.fetch;
+    let answer: () => Response = () => new Response('{"success":true}');
+    global.fetch = (async () => answer()) as typeof fetch;
+    try {
+      const check = new HumanCheck();
+      await expect(check.require('', '1.1.1.1')).rejects.toThrow();
+      await check.require('token', '1.1.1.1');
+      answer = () => new Response('{"success":false}');
+      await expect(check.require('token', '1.1.1.1')).rejects.toThrow();
+      answer = () => new Response('', { status: 503 });
+      await check.require('token', '1.1.1.1');
+    } finally {
+      global.fetch = real;
+      spy.mockRestore();
+    }
+  });
+});

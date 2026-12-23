@@ -26,5 +26,11 @@ export const listCustomersSchema = z.object({
 });
 export type ListCustomersInput = z.infer<typeof listCustomersSchema>;
 
-export const EXPORTS = ['orders', 'customers', 'products'] as const;
+/** `all` is one JSON file with everything the shop has. The others are sheets. */
+export const EXPORTS = ['orders', 'customers', 'products', 'all'] as const;
 export type ExportKind = (typeof EXPORTS)[number];
+
+/** A closed shop can be opened again for this long. Then it is deleted with everything in it. */
+export const CLOSED_DAYS = 30;
+export const closeShopSchema = z.object({ name: z.string().max(120) });
+export type CloseShopInput = z.infer<typeof closeShopSchema>;

@@ -14,19 +14,22 @@ import { SESSION_COOKIE, SESSION_DAYS, config } from '../config';
 import { ZodPipe } from '../common/zod.pipe';
 import { PrismaService } from '../prisma/prisma.service';
 import { CurrentUser, SessionGuard } from './auth.guard';
+import { HumanCheck } from './human';
 import { AuthService } from './auth.service';
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
+    private readonly human: HumanCheck,
     private readonly prisma: PrismaService,
   ) {}
 
   @Post('otp/request')
   @HttpCode(200)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  requestOtp(@Body(new ZodPipe(requestOtpSchema)) body: RequestOtpInput) {
+  async requestOtp(@Body(new ZodPipe(requestOtpSchema)) body: RequestOtpInput, @Req() req: Request) {
+    await this.human.require(body.human, req.ip);
     return this.auth.requestOtp(body.phone);
   }
 
@@ -65,6 +68,15 @@ export class AuthController {
   @HttpCode(204)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     await this.auth.logout(req.cookies?.[SESSION_COOKIE]);
+    res.clearCookie(SESSION_COOKIE, { path: '/' });
+  }
+
+  /** For a lost phone, or a shared computer. */
+  @Post('logout-everywhere')
+  @HttpCode(204)
+  @UseGuards(SessionGuard)
+  async logoutEverywhere(@CurrentUser() user: User, @Res({ passthrough: true }) res: Response) {
+    await this.prisma.session.deleteMany({ where: { userId: user.id } });
     res.clearCookie(SESSION_COOKIE, { path: '/' });
   }
 

@@ -1,3 +1,4 @@
+import { ClosingModule } from '../closing/closing.module';
 import { BadRequestException, Body, CanActivate, Controller, ExecutionContext, Get, HttpCode, Injectable, Module, NotFoundException, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { User } from '@sellora/db';
@@ -82,6 +83,18 @@ export class AdminController {
   @HttpCode(200)
   reactivate(@CurrentUser() user: User, @Param('id') id: string, @Body(new ZodPipe(adminNoteSchema)) { note }: AdminNoteInput) {
     return this.admin.setSuspended(user, id, false, note);
+  }
+
+  @Post('shops/:id/delete')
+  @HttpCode(200)
+  scheduleDeletion(@CurrentUser() user: User, @Param('id') id: string, @Body(new ZodPipe(adminNoteSchema)) { note }: AdminNoteInput) {
+    return this.admin.scheduleDeletion(user, id, note);
+  }
+
+  @Post('shops/:id/keep')
+  @HttpCode(200)
+  cancelDeletion(@CurrentUser() user: User, @Param('id') id: string, @Body(new ZodPipe(adminNoteSchema)) { note }: AdminNoteInput) {
+    return this.admin.cancelDeletion(user, id, note);
   }
 
   @Post('shops/:id/extend')
@@ -171,7 +184,7 @@ export class ReportsController {
 }
 
 @Module({
-  imports: [AuthModule, BillingModule],
+  imports: [AuthModule, BillingModule, ClosingModule],
   controllers: [AdminController, ReportsController],
   providers: [AdminService, AdminGuard],
 })

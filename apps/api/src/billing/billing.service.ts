@@ -129,7 +129,7 @@ export class BillingService {
   async payment(shopId: string, id: string) {
     const p = await this.prisma.payment.findFirst({ where: { id, shopId }, include: { shop: true } });
     if (!p) throw new NotFoundException({ error: 'payment_not_found', message: 'Payment not found.' });
-    return { ...paymentView(p), shop: { name: p.shop.name, address: p.shop.address } };
+    return { ...paymentView(p), shop: { name: p.shop!.name, address: p.shop!.address } };
   }
 
   /** Asks the payment company what happened, and acts on it once. Safe to call at any time, from anywhere. */
@@ -160,6 +160,7 @@ export class BillingService {
   /** Gives the shop what was paid for. `checked` = a person decided that the price paid is fine. */
   async apply(tx: Tx, p: Payment, facts: Prisma.PaymentUpdateManyMutationInput, where: Prisma.PaymentWhereInput, checked = false) {
     const { shopId } = p;
+    if (!shopId) return this.review(where, facts, 'The shop was deleted before the payment arrived.', tx);
     await lockShop(tx, shopId);
     const sub = await tx.subscription.findUniqueOrThrow({ where: { shopId } });
     let period: { periodStart: Date; periodEnd: Date } | null = null;
@@ -281,7 +282,7 @@ export class BillingService {
     if (!smsReady() || hour < 10 || hour >= 20) return;
     const soon = new Date(now.getTime() + REMIND_DAYS[0] * DAY_MS);
     const subs = await this.prisma.subscription.findMany({
-      where: { parentId: null, OR: [{ status: { in: ['trial', 'active'] }, periodEnd: { lte: soon } }, { status: 'grace', reminded: { not: 'grace' } }, { status: 'expired', reminded: { not: 'paused' } }] },
+      where: { parentId: null, shop: { deleteAt: null }, OR: [{ status: { in: ['trial', 'active'] }, periodEnd: { lte: soon } }, { status: 'grace', reminded: { not: 'grace' } }, { status: 'expired', reminded: { not: 'paused' } }] },
       include: { shop: { include: { members: { where: { role: 'owner' }, include: { user: true } } } } },
       take: 500,
     });

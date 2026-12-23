@@ -97,9 +97,18 @@ export class MediaService {
     for (const { id, key } of unused) {
       // The row first: a file without a row wastes a little space, a row without a file shows a broken photo.
       await this.prisma.media.delete({ where: { id } });
-      await this.storage.remove(`${key}.jpg`);
-      await this.storage.remove(`${key}_s.jpg`);
+      await this.removeFiles(key);
     }
     return unused.length;
+  }
+
+  /** Before a shop is deleted. */
+  async removeAll(shopId: string) {
+    for (const { key } of await this.prisma.media.findMany({ where: { shopId }, select: { key: true } })) await this.removeFiles(key);
+  }
+
+  private async removeFiles(key: string) {
+    await this.storage.remove(`${key}.jpg`);
+    await this.storage.remove(`${key}_s.jpg`);
   }
 }

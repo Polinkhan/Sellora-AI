@@ -22,7 +22,11 @@ export const phoneSchema = z
     return phone;
   });
 
-export const requestOtpSchema = z.object({ phone: phoneSchema });
+export const requestOtpSchema = z.object({
+  phone: phoneSchema,
+  /** From Cloudflare Turnstile, when it is on. */
+  human: z.string().max(3000).default(''),
+});
 
 export const verifyOtpSchema = z.object({
   phone: phoneSchema,
