@@ -150,6 +150,14 @@ describe('Phase 5: comments and Messenger', () => {
       expect((await h.prisma.order.findFirstOrThrow({ where: { number: body.number } })).source).toBe('messenger');
     });
 
+    it('finds an older product in a large shop', async () => {
+      const now = Date.now();
+      await h.prisma.product.createMany({ data: Array.from({ length: 70 }, (_, i) => ({ shopId: seller.shopId, slug: `new-${i}`, name: `New thing ${i}`, price: 5000, status: 'active' as const, createdAt: new Date(now + 1000 * i) })) });
+      says('It is ৳1,500.', [1]);
+      await writes('Is the red SAREE still there?');
+      expect(meta.sent.at(-1)!.text).toContain(`/p/${product.slug}?ref=chat`);
+    });
+
     it('hands over when unsure, when asked, and tells the buyer once', async () => {
       const before = await credits();
       says('', [], true);

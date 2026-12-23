@@ -100,7 +100,7 @@ const checkSchema = z.object({ problems: z.array(z.object({ quote: z.string(), w
 
 const answerSchema = z.object({ reply: z.string(), products: z.array(z.int()), needsPerson: z.boolean() });
 export type BotAnswer = z.infer<typeof answerSchema>;
-export type BotFacts = Omit<Facts['shop'], 'category'> & { phone: string; address: string; products: { name: string; price: string; soldOut: boolean; options: string[]; description: string }[] };
+export type BotFacts = Omit<Facts['shop'], 'category'> & { phone: string; address: string; /** Products of the shop that are not listed. */ more: number; products: { name: string; price: string; soldOut: boolean; options: string[]; description: string }[] };
 
 const RULES = `You write for small online sellers in Bangladesh. Buyers find them on Facebook, read on a phone, and pay cash on delivery.
 
@@ -188,7 +188,7 @@ Your job: write or improve one text for a seller.
 
 const BOT_SYSTEM = `You answer buyers who write to a small Bangladeshi online shop on Messenger. The shop's facts and its numbered products come first, then the conversation. Answer the buyer's last messages.
 
-- Use only the facts given. If the answer isn't in them, set needsPerson.
+- Use only the facts given. If the answer isn't in them, set needsPerson. When the facts say there are more products than listed, never say that the shop doesn't have something: set needsPerson.
 - 1 to 3 short sentences, polite and warm, the way a good shop assistant texts. No lists, no headings, at most one emoji.
 - Answer in the buyer's language. Bangla typed in English letters gets an answer in Bangla script.
 - products: the numbers of up to 3 products the answer is about, best match first. Their order links are added below your answer, so never write a link yourself. Say that they can order from the link when they want to buy. You can't take an order, change one or look one up.
@@ -369,6 +369,7 @@ export class Writer {
       `Return terms: ${shop.returnPolicy || 'not given'}`,
       'Products:',
       ...shop.products.map((p, i) => `${i + 1}. ${p.name}, ${p.price}${p.soldOut ? ', SOLD OUT' : ''}${p.options.length ? `, options: ${p.options.join(' / ')}` : ''}${p.description ? `. ${p.description}` : ''}`),
+      shop.more && `The shop has ${shop.more} more products that are not in this list.`,
     ].filter(Boolean).join('\n');
     return this.ask(log, {
       task: 'bot',

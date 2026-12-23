@@ -278,10 +278,24 @@ export class RepliesService {
     await this.prisma.conversation.updateMany({ where: { id: conversationId, botSeenId: messageId }, data: { unread: 0, needsPerson: false } });
   }
 
+  /** A large shop doesn't fit in one question to the AI: what the buyer wrote about comes first, then the newest. */
+  private async productsFor(shopId: string, talk: { buyer: boolean; text: string }[]) {
+    const words = [...new Set(talk.filter((m) => m.buyer).slice(-4).flatMap((m) => m.text.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u)).filter((w) => w.length > 2))].slice(-20);
+    const find = (more: Prisma.ProductWhereInput) => this.prisma.product.findMany({ where: { shopId, status: 'active', ...more }, include: SELLABLE, orderBy: { createdAt: 'desc' }, take: MAX_PRODUCTS });
+    const [newest, total] = await Promise.all([find({}), this.prisma.product.count({ where: { shopId, status: 'active' } })]);
+    if (total <= newest.length || !words.length) return { products: newest, more: total - newest.length };
+    const named = await find({ OR: words.flatMap((w) => [{ name: { contains: w, mode: 'insensitive' as const } }, { category: { name: { contains: w, mode: 'insensitive' as const } } }]) });
+    // Those with the most of the buyer's words first, so a common word like "saree" doesn't push out "blue saree".
+    const hits = (p: Sellable) => words.filter((w) => p.name.toLowerCase().includes(w)).length;
+    named.sort((a, b) => hits(b) - hits(a));
+    const products = [...new Map([...named.slice(0, MAX_PRODUCTS / 2), ...newest].map((p) => [p.id, p])).values()].slice(0, MAX_PRODUCTS);
+    return { products, more: total - products.length };
+  }
+
   /** The answer with its links, or null when a person should write it. */
   private async write(page: PageChannel, talk: { buyer: boolean; text: string }[]): Promise<string | null> {
     const { shop, shopId } = page;
-    const products = await this.prisma.product.findMany({ where: { shopId, status: 'active' }, include: SELLABLE, orderBy: { createdAt: 'desc' }, take: MAX_PRODUCTS });
+    const { products, more } = await this.productsFor(shopId, talk);
     const facts: BotFacts = {
       name: shop.name,
       about: shop.about,
@@ -289,6 +303,7 @@ export class RepliesService {
       phone: shop.contactPhone ?? '',
       returnPolicy: shop.returnPolicy,
       delivery: `${formatTaka(shop.deliveryInside)} in Dhaka city, ${formatTaka(shop.deliveryOutside)} outside${shop.freeDeliveryMin ? `, free from ${formatTaka(shop.freeDeliveryMin)}` : ''}`,
+      more,
       products: products.map((p) => {
         const { price, priceTo } = priceOf(p);
         return { name: p.name, price: `${formatTaka(price)}${priceTo ? ` to ${formatTaka(priceTo)}` : ''}`, soldOut: soldOut(p), options: p.variants.map((v) => `${v.name}${v.price ? ` ${formatTaka(v.price)}` : ''}${v.stock === 0 ? ' (sold out)' : ''}`), description: p.description.replace(/\s+/g, ' ').slice(0, 300) };
