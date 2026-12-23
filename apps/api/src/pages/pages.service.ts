@@ -8,6 +8,7 @@ import {
   type PageKind,
   type PageSpec,
 } from '@sellora/shared';
+import { OPEN } from '../common/open';
 import { imageView, type ImageView } from '../media/media.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProductsService } from '../products/products.service';
@@ -152,7 +153,7 @@ export class PagesService {
   async publicPage(subdomain: string, slug?: string) {
     const page = await this.prisma.page.findFirst({
       where: {
-        shop: { subdomain: subdomain.toLowerCase(), status: 'active' },
+        shop: { subdomain: subdomain.toLowerCase(), ...OPEN },
         ...(slug === undefined ? { key: HOME } : { product: { slug, status: 'active' } }),
       },
       include: { publishedVersion: true },

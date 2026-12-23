@@ -11,6 +11,7 @@ import {
   type CreateShopInput,
   type ShopSettingsInput,
 } from '@sellora/shared';
+import { isOpen } from '../common/open';
 import { CreditsService } from '../credits/credits.service';
 import { planError } from '../plans/plans.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -43,9 +44,12 @@ export class ShopsService {
           where: { userId: user.id, role: 'owner' },
           include: { shop: { include: { subscription: true } } },
         });
-        const allowed = Math.max(1, ...owned.map((m) => PLAN_FEATURES[m.shop.subscription?.plan ?? 'basic'].shops));
-        if (owned.length >= allowed) {
-          throw planError(`Your plan includes ${allowed} ${allowed === 1 ? 'shop' : 'shops'}. Move to Growth or Pro to open more.`);
+        // The first shop starts a trial. More shops are covered by a paid plan that has room for them.
+        const paying = owned.map((m) => m.shop.subscription!).filter((s) => !s.parentId && (s.status === 'active' || s.status === 'grace'));
+        const parent = paying.find((s) => PLAN_FEATURES[s.plan].shops > 1 + owned.filter((m) => m.shop.subscription!.parentId === s.shopId).length);
+        if (owned.length && !parent) {
+          const allowed = Math.max(1, ...paying.map((s) => PLAN_FEATURES[s.plan].shops));
+          throw planError(`Your plan includes ${allowed} ${allowed === 1 ? 'shop' : 'shops'}. Move to ${allowed === 1 ? 'Growth or Pro' : 'a larger plan'} to open more.`);
         }
         const shop = await tx.shop.create({
           data: {
@@ -55,17 +59,14 @@ export class ShopsService {
             defaultLanguage: input.language,
             members: { create: { userId: user.id, role: 'owner' } },
             subscription: {
-              create: {
-                plan: 'starter',
-                status: 'trial',
-                periodStart: now,
-                periodEnd: new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60_000),
-              },
+              create: parent
+                ? { plan: parent.plan, status: parent.status, cycle: parent.cycle, periodStart: parent.periodStart, periodEnd: parent.periodEnd, parentId: parent.shopId }
+                : { plan: 'starter', status: 'trial', periodStart: now, periodEnd: new Date(now.getTime() + TRIAL_DAYS * 24 * 60 * 60_000) },
             },
           },
           include: { subscription: true },
         });
-        await this.credits.grant(tx, shop.id, 'trial', TRIAL_CREDITS, shop.subscription!.periodEnd);
+        if (!parent) await this.credits.grant(tx, shop.id, 'trial', TRIAL_CREDITS, shop.subscription!.periodEnd);
         await tx.user.update({
           where: { id: user.id },
           data: { sellerType: input.sellerType, language: input.language },
@@ -98,7 +99,9 @@ export class ShopsService {
       role: m.role,
       plan: m.shop.subscription?.plan ?? null,
       subscriptionStatus: m.shop.subscription?.status ?? null,
-      trialEndsAt: m.shop.subscription?.periodEnd ?? null,
+      periodEnd: m.shop.subscription?.periodEnd ?? null,
+      /** Closed by us, whatever the plan says. */
+      suspended: m.shop.status !== 'active',
       credits: balances[i]!,
     }));
   }
@@ -142,8 +145,8 @@ export class ShopsService {
 
   /** What a storefront may show about a shop. No member or billing details. */
   async publicBySubdomain(subdomain: string) {
-    const shop = await this.prisma.shop.findUnique({ where: { subdomain: subdomain.toLowerCase() } });
-    if (!shop || shop.status !== 'active') throw new NotFoundException({ error: 'shop_not_found' });
+    const shop = await this.prisma.shop.findUnique({ where: { subdomain: subdomain.toLowerCase() }, include: { subscription: { select: { status: true } } } });
+    if (!shop || !isOpen(shop)) throw new NotFoundException({ error: 'shop_not_found' });
     return this.publicView(shop);
   }
 

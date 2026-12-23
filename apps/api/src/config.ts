@@ -35,6 +35,14 @@ const envSchema = z
     /** Safety stops, far above normal use: what one shop may cost in 30 days, and everyone together in a day. */
     AI_SHOP_MONTHLY_USD: z.coerce.number().positive().default(25),
     AI_DAILY_USD: z.coerce.number().positive().default(100),
+    /** mock = a pretend payment page. sslcommerz needs the values below. off = nobody can pay, and no plan runs out. */
+    PAYMENTS_PROVIDER: z.enum(['mock', 'sslcommerz', 'off']).default('mock'),
+    SSLCOMMERZ_STORE_ID: z.string().default(''),
+    SSLCOMMERZ_STORE_PASSWORD: z.string().default(''),
+    /** false = their sandbox, with test cards. */
+    SSLCOMMERZ_LIVE: z.enum(['true', 'false']).default('false'),
+    /** Given to the payment company, which insists on an email address. */
+    BILLING_EMAIL: z.string().email().default('billing@example.com'),
     /** mock = a pretend Facebook and WhatsApp on this computer. live needs the values below. off = "opens soon". */
     META_PROVIDER: z.enum(['mock', 'live', 'off']).default('mock'),
     META_APP_ID: z.string().default(''),
@@ -45,6 +53,8 @@ const envSchema = z
     /** Any random text. The same one goes in Meta's webhook settings. */
     META_VERIFY_TOKEN: z.string().default(''),
   })
+  .refine((env) => env.PAYMENTS_PROVIDER !== 'sslcommerz' || (env.SSLCOMMERZ_STORE_ID && env.SSLCOMMERZ_STORE_PASSWORD), { path: ['PAYMENTS_PROVIDER'], message: 'sslcommerz needs SSLCOMMERZ_STORE_ID and SSLCOMMERZ_STORE_PASSWORD' })
+  .refine((env) => env.NODE_ENV !== 'production' || env.PAYMENTS_PROVIDER !== 'mock', { path: ['PAYMENTS_PROVIDER'], message: 'Set sslcommerz or off in production' })
   .refine((env) => env.META_PROVIDER !== 'live' || (env.META_APP_ID && env.META_APP_SECRET !== 'dev-meta-secret' && env.META_APP_SECRET.length >= 16 && env.META_VERIFY_TOKEN), {
     path: ['META_PROVIDER'],
     message: 'live needs META_APP_ID, META_APP_SECRET and META_VERIFY_TOKEN',

@@ -106,7 +106,7 @@ export default function ChannelsPage() {
 
 function InPlan({ plan }: { plan: string }) {
   const t = useT();
-  return <p className="text-sm text-slate">{t('Part of the {plan} plan and larger ones.', { plan })} <Link href="/settings#plan" className="font-semibold text-brand hover:underline">{t('See plans')}</Link></p>;
+  return <p className="text-sm text-slate">{t('Part of the {plan} plan and larger ones.', { plan })} <Link href="/settings/plan" className="font-semibold text-brand hover:underline">{t('See plans')}</Link></p>;
 }
 
 const NAMES: Record<OrderMessage, { title: string; text: string }> = {

@@ -16,6 +16,7 @@ import { limitToShop } from '../prisma/shop-scope';
 import { PrismaService } from '../prisma/prisma.service';
 
 const ROLES = 'shop_roles';
+const PAUSED_OK = 'works_when_paused';
 type ShopRequest = AuthedRequest & { shopId?: string };
 
 /**
@@ -33,7 +34,11 @@ export class ShopGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<ShopRequest>();
     const shopId = String(req.params.shopId ?? '');
     const member =
-      req.user && (await this.prisma.shopMember.findUnique({ where: { shopId_userId: { shopId, userId: req.user.id } } }));
+      req.user &&
+      (await this.prisma.shopMember.findUnique({
+        where: { shopId_userId: { shopId, userId: req.user.id } },
+        include: { shop: { select: { status: true, subscription: { select: { status: true } } } } },
+      }));
     if (!member) throw new NotFoundException({ error: 'shop_not_found', message: 'Shop not found.' });
 
     const roles = this.reflector.getAllAndOverride<MemberRole[] | undefined>(ROLES, [
@@ -42,6 +47,12 @@ export class ShopGuard implements CanActivate {
     ]);
     if (roles && !roles.includes(member.role)) {
       throw new ForbiddenException({ error: 'not_allowed', message: "Your role in this shop doesn't allow this." });
+    }
+    // Everything stays readable, so sellers can still finish calls and download their data.
+    const reads = req.method === 'GET' || req.method === 'HEAD';
+    if (!reads && !this.reflector.getAllAndOverride<boolean | undefined>(PAUSED_OK, [context.getHandler(), context.getClass()])) {
+      if (member.shop.status !== 'active') throw new ForbiddenException({ error: 'suspended', message: 'Sellora AI closed this shop. Contact us to sort it out.' });
+      if (member.shop.subscription?.status === 'expired') throw new ForbiddenException({ error: 'paused', message: 'Your plan has ended, so nothing can be changed. Pay to carry on.' });
     }
     req.shopId = member.shopId;
     limitToShop(member.shopId);
@@ -54,6 +65,9 @@ export const ShopMemberOnly = () => applyDecorators(UseGuards(SessionGuard, Shop
 
 /** Limits a route to some roles. Without it, every member may use the route. */
 export const Roles = (...roles: MemberRole[]) => SetMetadata(ROLES, roles);
+
+/** Changes allowed even when the plan has ended or the shop was closed. */
+export const WorksWhenPaused = () => SetMetadata(PAUSED_OK, true);
 
 /** The shop id that ShopGuard checked. */
 export const ShopId = createParamDecorator(

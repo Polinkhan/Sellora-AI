@@ -10,6 +10,7 @@ import { CreditsModule } from './credits/credits.service';
 import { HealthController } from './health/health.controller';
 import { JobsModule } from './jobs/jobs.service';
 import { MediaModule } from './media/media.module';
+import { BillingModule } from './billing/billing.module';
 import { MetaModule } from './meta/meta.module';
 import { OrdersModule } from './orders/orders.module';
 import { PagesModule } from './pages/pages.module';
@@ -42,6 +43,7 @@ import { SmsModule } from './sms/sms';
     AiModule,
     PostsModule,
     MetaModule,
+    BillingModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

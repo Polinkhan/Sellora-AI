@@ -110,6 +110,12 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
       </fieldset>
       {canEdit && <Button type="submit" disabled={busy} className="self-start">{busy ? 'Saving…' : 'Save settings'}</Button>}
     </form>
+      {isOwner && (
+        <Card title={t('Plan and payments')}>
+          <p className="text-sm text-slate">{t('Your plan, what you use of it, and receipts.')}</p>
+          <Link href="/settings/plan" className={`${buttonClass('secondary')} self-start`}>{t('Open plan')}</Link>
+        </Card>
+      )}
       {canEdit && <CreditsCard />}
       <Account />
       {isOwner && (

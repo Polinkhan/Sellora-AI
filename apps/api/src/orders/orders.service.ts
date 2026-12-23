@@ -32,9 +32,11 @@ import {
 import { HistoryService } from '../checks/history.service';
 import { IncompleteService } from '../checks/incomplete.service';
 import { CodesService } from '../codes/codes.service';
+import { isOpen } from '../common/open';
 import { lockShop } from '../common/lock';
 import { OTP_TTL_MINUTES } from '../config';
 import { JobsService } from '../jobs/jobs.service';
+import { PlansService, planError } from '../plans/plans.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const PAGE_SIZE = 25;
@@ -63,14 +65,15 @@ export class OrdersService {
     private readonly codes: CodesService,
     private readonly history: HistoryService,
     private readonly jobs: JobsService,
+    private readonly plans: PlansService,
   ) {}
 
   async placeFromStorefront(subdomain: string, { code, extra, elapsedMs, ref, ...input }: StorefrontOrderInput) {
     const shop = await this.prisma.shop.findUnique({
       where: { subdomain: subdomain.toLowerCase() },
-      include: { blocklist: true },
+      include: { blocklist: true, subscription: { select: { status: true } } },
     });
-    if (!shop || shop.status !== 'active') {
+    if (!shop || !isOpen(shop)) {
       throw new NotFoundException({ error: 'shop_not_found', message: 'This shop is not available.' });
     }
     const repeat = await this.prisma.order.findUnique({
@@ -128,6 +131,10 @@ export class OrdersService {
         where: { shopId_idempotencyKey: { shopId, idempotencyKey: input.idempotencyKey } },
       });
       if (repeat) return repeat;
+      if (!(await this.plans.hasOrderRoom(shopId, source !== 'manual', tx))) {
+        if (source === 'manual') throw planError('You reached the orders your plan includes this month. Move to a larger plan to add more.');
+        throw new ForbiddenException({ error: 'refused', message: "The shop can't take this order online. Please call the shop." });
+      }
 
       const lines = mergeLines(input.items);
       const productIds = [...new Set(lines.map((l) => l.productId))];

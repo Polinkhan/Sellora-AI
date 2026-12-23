@@ -6,6 +6,7 @@ import { useEffect, type ReactNode } from 'react';
 import { api, storefrontUrl } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { useShop } from '@/lib/shop';
+import { PlanNotice } from './plan-notice';
 import { INBOX_READ, usePolled } from './messages';
 
 type Item = { href: string; label: string; icon: string; editorsOnly?: boolean; /** Has its own tab on phones. */ tab?: boolean };
@@ -103,7 +104,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <button type="button" onClick={signOut} className="mt-1 font-semibold text-slate hover:text-ink">{t('Sign out')}</button>
         </div>
       </aside>
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-28 pt-6 md:px-8 md:pb-12 md:pt-8 print:max-w-none print:p-0">{children}</main>
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-28 pt-6 md:px-8 md:pb-12 md:pt-8 print:max-w-none print:p-0"><PlanNotice />{children}</main>
       <nav aria-label={t('Main')} className="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-white px-2 pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
         {tabs.map((i) => link(i, isOn(i.href), true))}
         {link(MORE, !tabs.some((i) => isOn(i.href)), true)}

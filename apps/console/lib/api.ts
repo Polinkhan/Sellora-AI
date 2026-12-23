@@ -1,5 +1,5 @@
 import { downloadBlob } from './download';
-import type { BlockKind, ConnectableCourier, Courier, Language, OrderRules, OrderStatus, PageKind, PageSpec, ProductStatus, RiskLevel, ShipmentStatus, StaffRole } from '@sellora/shared';
+import type { BillingCycle, BlockKind, ConnectableCourier, Courier, Language, OrderRules, OrderStatus, PageKind, PageSpec, Plan, ProductStatus, RiskLevel, ShipmentStatus, StaffRole } from '@sellora/shared';
 
 export const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
@@ -10,8 +10,9 @@ export type ShopSummary = {
   category: string;
   role: string;
   plan: string | null;
-  subscriptionStatus: string | null;
-  trialEndsAt: string | null;
+  subscriptionStatus: 'trial' | 'active' | 'grace' | 'expired' | null;
+  periodEnd: string | null;
+  suspended: boolean;
   credits: number;
 };
 
@@ -213,6 +214,36 @@ export type EditorPage = {
   aiJobId: string | null;
   /** Passed to the preview as it is. */
   preview: { shop: unknown; products: unknown[]; product: { name: string; images: Image[] } | null };
+};
+
+export type Payment = {
+  id: string;
+  number: number;
+  kind: 'subscription' | 'credits' | 'sms';
+  status: 'pending' | 'paid' | 'failed' | 'cancelled' | 'review' | 'refunded';
+  title: string;
+  amount: number;
+  discount: number;
+  method: string | null;
+  reference: string | null;
+  periodStart: string | null;
+  periodEnd: string | null;
+  paidAt: string | null;
+  createdAt: string;
+};
+export type Quote = { action: 'start' | 'renew' | 'upgrade'; amount: number; discount: number; periodEnd: string } | { action: 'later'; from: string } | { action: 'none'; why: 'prepaid' | 'use_yearly' };
+export type Billing = {
+  ready: boolean;
+  plan: Plan;
+  status: 'trial' | 'active' | 'grace' | 'expired';
+  cycle: BillingCycle;
+  periodEnd: string;
+  pausesAt: string;
+  nextPlan: Plan | null;
+  covered: boolean;
+  usage: Record<'orders' | 'products' | 'staff', { used: number; limit: number | null }> & { sms: { used: number; limit: number; extra: number } | null };
+  quotes: Record<Plan, Record<BillingCycle, Quote>> | null;
+  payments: Payment[];
 };
 
 export type PageVersion = { id: string; createdAt: string; live: boolean };

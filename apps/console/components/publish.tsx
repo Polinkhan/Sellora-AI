@@ -79,7 +79,7 @@ export function PublishCard({ post, onChange }: { post: Post; onChange: (p: Post
           <Button kind="secondary" className="self-start" disabled={busy} onClick={() => run('DELETE')}>{t('Cancel this time')}</Button>
         </>
       ) : !data.plan.facebook ? (
-        <p className="text-sm text-slate">{t('Part of the {plan} plan and larger ones.', { plan: 'Starter' })} <Link href="/settings#plan" className="font-semibold text-brand hover:underline">{t('See plans')}</Link></p>
+        <p className="text-sm text-slate">{t('Part of the {plan} plan and larger ones.', { plan: 'Starter' })} <Link href="/settings/plan" className="font-semibold text-brand hover:underline">{t('See plans')}</Link></p>
       ) : !pages.length ? (
         <>
           <p className="text-sm text-slate">{data.ready ? t('Connect your Facebook Page once, then publish from here.') : t('Publishing from here opens soon. Until then, share it yourself below.')}</p>

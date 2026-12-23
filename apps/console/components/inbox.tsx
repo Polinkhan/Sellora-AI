@@ -23,7 +23,7 @@ export function InboxView({ open }: { open?: string }) {
       {!data && !error && <p className="text-slate">{t('Loading messages…')}</p>}
       {data && !data.inPlan && (
         <Empty title={t('Answer WhatsApp messages here')} text={t('You and your staff share one inbox, with each buyer’s orders beside the chat. Part of the Growth plan and larger ones.')}>
-          {canEdit && <Link href="/settings#plan" className={buttonClass()}>{t('See plans')}</Link>}
+          {canEdit && <Link href="/settings/plan" className={buttonClass()}>{t('See plans')}</Link>}
         </Empty>
       )}
       {data?.inPlan && none && (

@@ -16,7 +16,7 @@ type Current = State & {
   switchShop: (id: string) => void;
 };
 const ShopContext = createContext<Current | null>(null);
-const CHOSEN = 'sellora-shop';
+export const CHOSEN = 'sellora-shop';
 
 /** Loads the signed-in seller and their shops once for every console page. Sends visitors to sign-up. */
 export function ShopProvider({ children }: { children: ReactNode }) {

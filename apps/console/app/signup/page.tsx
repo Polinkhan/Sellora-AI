@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Invites } from '@/components/invites';
 import { useLanguage } from '@/lib/i18n';
+import { CHOSEN } from '@/lib/shop';
 import { ApiError, api, storefrontUrl } from '@/lib/api';
 
 type Step = 'phone' | 'code' | 'type' | 'shop';
@@ -91,10 +92,11 @@ export default function SignupPage() {
   const createShop = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      await api('/shops', {
+      const shop = await api<{ id: string }>('/shops', {
         method: 'POST',
         body: JSON.stringify({ name, subdomain, category, sellerType, language }),
       });
+      localStorage.setItem(CHOSEN, shop.id);
       // People who already sell have a product list; the others start with one product.
       router.replace(sellerType === 'existing' ? '/products/import' : '/products/new');
     });

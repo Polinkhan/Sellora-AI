@@ -148,7 +148,7 @@ export function AiCost({ type, ai }: { type: AiJobType; ai: AiOverview | null })
   const t = useT();
   const { shop } = useShop();
   if (!ai) return null;
-  if (!ai.inPlan) return <p className="text-sm text-slate">{t('AI is part of the Starter plan and larger ones.')} <Link href="/settings#plan" className="font-semibold text-brand hover:underline">{t('See plans')}</Link></p>;
+  if (!ai.inPlan) return <p className="text-sm text-slate">{t('AI is part of the Starter plan and larger ones.')} <Link href="/settings/plan" className="font-semibold text-brand hover:underline">{t('See plans')}</Link></p>;
   if (!ai.on) return <p className="text-sm text-slate">{t("The AI isn't switched on yet.")}</p>;
   const cost = CREDIT_COSTS[type];
   return (

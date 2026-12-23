@@ -141,6 +141,8 @@ model Shop {
   maxPerOrder     Int?
   blockAction     BlockAction    @default(refuse)
   saveIncomplete  Boolean        @default(true)
+  /// SMS codes bought on top of the plan's. They don't expire.
+  smsExtra        Int            @default(0)
   /// Last order number given out. Order numbers count up per shop.
   lastOrderNumber Int            @default(1000)
   createdAt       DateTime       @default(now())
@@ -150,6 +152,8 @@ model Shop {
   subscription    Subscription?
   credits         CreditLedger[]
   creditGrants    CreditGrant[]
+  payments        Payment[]
+  smsUsage        SmsUsage[]
   aiJobs          AiJob[]
   aiCalls         AiCall[]
   posts           Post[]
@@ -208,11 +212,94 @@ model Subscription {
   status      SubscriptionStatus @default(trial)
   periodStart DateTime
   periodEnd   DateTime
+  cycle       BillingCycle       @default(monthly)
+  /// What was paid for the period, in paisa. An upgrade counts the unused part.
+  paid        Int                @default(0)
+  /// A smaller plan chosen for the next period.
+  nextPlan    Plan?
+  /// Monthly credits were given up to here.
+  creditsUntil DateTime?
+  /// The last reminder sent for this period: 7, 3, grace or paused.
+  reminded    String             @default("")
+  /// The shop whose plan covers this one (Growth: 2 shops, Pro: 5). BillingService keeps both rows equal.
+  parentId    String?
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
   shop        Shop               @relation(fields: [shopId], references: [id], onDelete: Cascade)
 
+  @@index([parentId])
+  @@index([status, periodEnd])
   @@map("subscriptions")
+}
+
+enum BillingCycle {
+  monthly
+  yearly
+}
+
+enum PaymentKind {
+  subscription
+  credits
+  sms
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  failed
+  cancelled
+  /// Paid, but a person has to look at it first.
+  review
+  refunded
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  /// Printed on the receipt.
+  number      Int           @unique @default(autoincrement())
+  shopId      String
+  kind        PaymentKind
+  status      PaymentStatus @default(pending)
+  /// Paisa.
+  amount      Int
+  plan        Plan?
+  cycle       BillingCycle?
+  /// Credits or SMS codes bought.
+  quantity    Int?
+  /// Taken off for the unused part of the old plan.
+  discount    Int           @default(0)
+  /// When the period ended at the time the price was worked out.
+  quotedEnd   DateTime?
+  /// What this payment paid for, for the receipt.
+  periodStart DateTime?
+  periodEnd   DateTime?
+  /// bKash, Nagad, a card brand.
+  method      String?
+  /// The payment company's own number for it.
+  reference   String?       @unique
+  problem     String?
+  createdById String
+  checkedAt   DateTime      @default(now())
+  paidAt      DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  shop        Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, createdAt])
+  @@index([status, checkedAt])
+  @@map("payments")
+}
+
+/// SMS codes a shop used in a month. Bought ones are in Shop.smsExtra.
+model SmsUsage {
+  shopId String
+  /// In Dhaka, such as 2026-12.
+  month  String
+  used   Int    @default(0)
+  shop   Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@id([shopId, month])
+  @@map("sms_usage")
 }
 
 /// Append-only history of credit movements. What is left is in CreditGrant.

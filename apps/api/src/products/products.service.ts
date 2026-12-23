@@ -9,6 +9,7 @@ import {
   type UpdateProductInput,
 } from '@sellora/shared';
 import { randomBytes } from 'node:crypto';
+import { OPEN } from '../common/open';
 import { lockShop } from '../common/lock';
 import { imageView } from '../media/media.service';
 import { PlansService } from '../plans/plans.service';
@@ -88,6 +89,7 @@ export class ProductsService {
       await lockShop(tx, shopId);
       const current = await tx.product.findFirst({ where: { id, shopId }, include: { variants: true } });
       if (!current) throw productNotFound();
+      if (current.status !== 'archived' && fields.status !== 'archived') await this.plans.requireEditable(shopId, current, tx);
       if (current.status === 'archived' && fields.status && fields.status !== 'archived') await this.requireRoom(tx, shopId, 1);
       checkComparePrice(
         fields.price ?? current.price,
@@ -167,7 +169,7 @@ export class ProductsService {
   /** What buyers see. Only active products of active shops. */
   async publicList(subdomain: string) {
     const products = await this.prisma.product.findMany({
-      where: { status: 'active', shop: { subdomain: subdomain.toLowerCase(), status: 'active' } },
+      where: { status: 'active', shop: { subdomain: subdomain.toLowerCase(), ...OPEN } },
       include: forBuyers,
       orderBy: { createdAt: 'desc' },
       take: 200,
@@ -184,7 +186,7 @@ export class ProductsService {
 
   async publicGet(subdomain: string, slug: string) {
     const product = await this.prisma.product.findFirst({
-      where: { slug, status: 'active', shop: { subdomain: subdomain.toLowerCase(), status: 'active' } },
+      where: { slug, status: 'active', shop: { subdomain: subdomain.toLowerCase(), ...OPEN } },
       include: forBuyers,
     });
     if (!product) throw productNotFound();

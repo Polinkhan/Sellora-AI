@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { IncompleteOrder, Prisma } from '@sellora/db';
 import type { SaveIncompleteInput } from '@sellora/shared';
+import { OPEN } from '../common/open';
 import { INCOMPLETE_KEEP_DAYS } from '../config';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -19,7 +20,7 @@ export class IncompleteService {
   /** Called while a buyer types. It never fails visibly: this must not get in the way of an order. */
   async save(subdomain: string, { phone, name, items }: SaveIncompleteInput): Promise<void> {
     const shop = await this.prisma.shop.findFirst({
-      where: { subdomain: subdomain.toLowerCase(), status: 'active', saveIncomplete: true },
+      where: { subdomain: subdomain.toLowerCase(), ...OPEN, saveIncomplete: true },
       select: { id: true },
     });
     if (!shop) return;

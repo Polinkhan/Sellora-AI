@@ -14,8 +14,8 @@ export default function DashboardPage() {
   const { data, error } = useShopData<Overview>('/overview');
   const url = storefrontUrl(shop.subdomain);
   const trialEnds =
-    shop.subscriptionStatus === 'trial' && shop.trialEndsAt
-      ? new Date(shop.trialEndsAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Asia/Dhaka' })
+    shop.subscriptionStatus === 'trial' && shop.periodEnd
+      ? new Date(shop.periodEnd).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Asia/Dhaka' })
       : null;
 
   return (

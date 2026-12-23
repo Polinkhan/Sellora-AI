@@ -10,6 +10,7 @@ import {
   OTP_WINDOW_MINUTES,
   config,
 } from '../config';
+import { PlansService } from '../plans/plans.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SMS_PROVIDER, type SmsProvider } from '../sms/sms';
 
@@ -24,6 +25,7 @@ export class CodesService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(SMS_PROVIDER) private readonly sms: SmsProvider,
+    private readonly plans: PlansService,
   ) {}
 
   private hash(phone: string, code: string): string {
@@ -53,6 +55,7 @@ export class CodesService {
       },
     });
     await this.sms.send(phone, text(code));
+    if (purpose === 'order' && shopId) await this.plans.useSms(shopId);
   }
 
   /** Returns the code's id when it is right. The caller uses it up with consume(). */
@@ -78,12 +81,12 @@ export class CodesService {
 
   /**
    * Whether buyers can be asked for a code right now. Without a real SMS gateway in production,
-   * or past the shop's daily limit, orders go through unverified instead of getting stuck.
+   * past the shop's daily limit or with its SMS codes used up, orders go through unverified instead of getting stuck.
    */
   async canAskBuyers(shopId: string): Promise<boolean> {
     if (!smsReady()) return false;
     const today = await this.prisma.otpCode.count({ where: { shopId, createdAt: { gte: ago(24 * 60 * MINUTE) } } });
-    return today < ORDER_CODES_PER_SHOP_DAY;
+    return today < ORDER_CODES_PER_SHOP_DAY && (await this.plans.sms(shopId)).left > 0;
   }
 }
 
