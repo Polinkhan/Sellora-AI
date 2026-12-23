@@ -12,6 +12,10 @@ Goal: a seller can run a shop end to end without AI. Scope comes from the [maste
 - [x] Staff invited by phone number, as manager or order handler; one person can work in several shops
 - [x] CSV download of orders, customers and products
 - [x] Plan limits on products, staff and shops, all checked in one place (`PlansService`)
+- [x] Couriers: Steadfast, Pathao, RedX and "another courier"; booking one order or many, status sync by webhook and every 30 minutes, cancelling a booking
+- [x] Edit an order before it is booked, and record money paid in advance
+- [x] Bulk status changes, invoices and packing slips (print or PDF)
+- [x] Background jobs (`JobsService`): BullMQ, run inside the API in development and as `pnpm start:worker` in production
 - [x] Photo upload: checked, resized, metadata (GPS) removed
 - [x] Storefront in English or Bangla: product grid, product page, link previews; a shop with one product opens on it
 - [x] Order form with cash on delivery, no account needed
@@ -32,14 +36,12 @@ Goal: a seller can run a shop end to end without AI. Scope comes from the [maste
 
 ## Left
 
+- [ ] **Try the three courier connections with real merchant accounts.** The formats come from the couriers' API guides and open-source clients; they are tested against recorded answers only
 - [ ] Section types from the masterplan not built yet: comparison table
 - [ ] Page settings: Facebook Pixel ID, own title, description and share image
 - [ ] Clean-up of uploaded photos no product or page uses
 - [ ] Fake-order checks that need an account: Cloudflare Turnstile, a courier's own fraud check, WhatsApp confirmation (Phase 3)
 - [ ] Instructions for an advance payment from high-risk buyers
-- [ ] Limit what one shop can add to the shared delivery history, before launch (see Decisions)
-- [ ] Couriers: Steadfast, Pathao, RedX; booking and status sync
-- [ ] Bulk actions, invoices and packing slips
 - [ ] Console in Bangla
 - [ ] Row-level security in PostgreSQL, before pilot sellers join
 - [ ] Image storage on R2, an SMS gateway and a staging server (all need accounts)
@@ -59,6 +61,12 @@ Goal: a seller can run a shop end to end without AI. Scope comes from the [maste
 - **A risk level never cancels an order.** It tells the seller whom to call. Only the seller's own blocklist can refuse one, and the buyer is told to call the shop.
 - **SMS codes have a purpose.** A code sent for an order can't sign anyone in, and works in one shop only. Each code allows 5 tries.
 - **Orders never get stuck on SMS.** Without a gateway, or after 200 codes in a day for one shop, orders arrive unconfirmed with their risk level.
-- **The shared delivery history holds a keyed hash of the phone and two counts**, no shop or buyer details. It needs 3 finished orders before it says anything. A dishonest seller could still add false returns for a number, so one shop's share needs a limit before launch.
+- **The shared delivery history holds a keyed hash of the phone and two counts**, no shop or buyer details. It needs 3 finished orders before it says anything. One shop counts at most twice in each direction for a phone, so a dishonest seller can't ruin a buyer's record alone.
 - **Buyers are told their number is saved** while they type. Sellers can switch this off. Unfinished orders are deleted after 30 days and SMS codes after 2.
 - **Product text has one language**, whichever the seller writes. The second language comes with AI in Phase 2.
+- **A booking is saved before the courier is called, and never sent twice.** If the courier doesn't answer, the seller is told to look in the courier's panel first, because the parcel may exist.
+- **Courier webhooks only make us ask the courier.** What the message claims is ignored, so a forged one can't mark an order delivered.
+- **A new order can't be booked.** The seller confirms it first, which is where risky orders get their call.
+- **Booking doesn't change the order's status.** It becomes "With courier" when the courier reports it on the way, or when the seller marks it.
+- **Workers are the API's code with another start command**, not a separate app: jobs need the same rules, plan limits and encryption as the routes.
+- **Jobs only point at rows.** The state is in PostgreSQL, and a sweep every 5 minutes finds rows whose job was lost.

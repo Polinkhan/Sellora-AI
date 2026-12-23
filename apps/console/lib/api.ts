@@ -1,5 +1,5 @@
 import { downloadBlob } from './download';
-import type { BlockKind, Language, OrderRules, OrderStatus, PageKind, PageSpec, ProductStatus, RiskLevel, StaffRole } from '@sellora/shared';
+import type { BlockKind, ConnectableCourier, Courier, Language, OrderRules, OrderStatus, PageKind, PageSpec, ProductStatus, RiskLevel, ShipmentStatus, StaffRole } from '@sellora/shared';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
@@ -43,6 +43,54 @@ export type Product = {
 
 export type Category = { id: string; name: string; slug: string; products: number };
 
+export type Shipment = {
+  id: string;
+  provider: Courier;
+  courier: string;
+  status: ShipmentStatus;
+  trackingCode: string | null;
+  trackingUrl: string | null;
+  cod: number;
+  charge: number | null;
+  courierStatus: string | null;
+  problem: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Couriers = {
+  available: ConnectableCourier[];
+  accounts: {
+    provider: ConnectableCourier;
+    isDefault: boolean;
+    stores: { id: string; name: string }[];
+    storeId: string | null;
+    needsArea: boolean;
+    problem: string | null;
+  }[];
+};
+
+export type PrintData = {
+  shop: { name: string; phone: string | null };
+  orders: {
+    id: string;
+    number: number;
+    createdAt: string;
+    name: string;
+    phone: string;
+    address: string;
+    area: string;
+    district: string;
+    note: string;
+    subtotal: number;
+    deliveryCharge: number;
+    total: number;
+    advancePaid: number;
+    items: { name: string; variantName: string | null; unitPrice: number; quantity: number }[];
+    shipment: Shipment | null;
+  }[];
+};
+
 export type OrderRow = {
   id: string;
   number: number;
@@ -56,6 +104,7 @@ export type OrderRow = {
   riskFlags: string[];
   phoneVerified: boolean;
   createdAt: string;
+  shipment: Shipment | null;
   summary: { name: string; variantName: string | null; quantity: number }[];
 };
 
@@ -65,6 +114,7 @@ export type OrderPage = {
   page: number;
   pages: number;
   counts: Partial<Record<OrderStatus, number>>;
+  notBooked: number;
   toCheck: number;
 };
 
@@ -83,7 +133,9 @@ export type IncompleteOrder = {
   items: { productId: string; variantId: string | null; name: string; variantName: string | null; unitPrice: number; quantity: number }[];
 };
 
-export type OrderDetail = Omit<OrderRow, 'summary'> & {
+export type OrderDetail = Omit<OrderRow, 'summary' | 'shipment'> & {
+  shipments: Shipment[];
+  advancePaid: number;
   address: string;
   area: string;
   note: string;
@@ -104,6 +156,7 @@ export type Overview = {
   activeProducts: number;
   toCheck: number;
   incomplete: number;
+  notBooked: number;
 };
 
 export type CustomerPage = {
@@ -165,6 +218,11 @@ export class ApiError extends Error {
   ) {
     super(message);
   }
+}
+
+/** Messages per form field, or null when the error isn't about a field. */
+export function fieldErrors(e: unknown): Record<string, string> | null {
+  return e instanceof ApiError && e.fields.length ? Object.fromEntries(e.fields.map((f) => [f.field, f.message])) : null;
 }
 
 /** Calls the Sellora API with the session cookie and turns error bodies into readable messages. */

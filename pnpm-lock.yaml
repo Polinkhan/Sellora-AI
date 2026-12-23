@@ -38,9 +38,15 @@ importers:
       '@sellora/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      bullmq:
+        specifier: ^5.53.0
+        version: 5.81.6
       cookie-parser:
         specifier: ^1.4.7
         version: 1.4.7
+      ioredis:
+        specifier: ^5.6.1
+        version: 5.11.1
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -161,22 +167,6 @@ importers:
       tailwindcss:
         specifier: ^4.1.8
         version: 4.3.5
-      typescript:
-        specifier: ^5.8.3
-        version: 5.9.3
-
-  apps/worker:
-    dependencies:
-      bullmq:
-        specifier: ^5.53.0
-        version: 5.81.6
-      ioredis:
-        specifier: ^5.6.1
-        version: 5.11.1
-    devDependencies:
-      '@types/node':
-        specifier: ^22.15.0
-        version: 22.20.7
       typescript:
         specifier: ^5.8.3
         version: 5.9.3

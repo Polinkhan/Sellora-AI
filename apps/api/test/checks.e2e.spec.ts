@@ -126,11 +126,11 @@ describe('Phase 1: order checks and incomplete orders', () => {
       const mine = await newest();
       expect(mine).toMatchObject({ riskLevel: 'high', riskFlags: ['refused_elsewhere'] });
       const detail = (await as(seller, 'get', `/orders/${mine.id}`).expect(200)).body;
-      expect(detail).toMatchObject({ successRate: 25, customer: { otherOrders: 0, returned: 0 } });
+      expect(detail).toMatchObject({ successRate: 33, customer: { otherOrders: 0, returned: 0 } });
       expect(JSON.stringify(detail)).not.toContain(rival.shopId);
 
       const [row] = await prisma.deliveryHistory.findMany();
-      expect(row).toMatchObject({ delivered: 1, returned: 3 });
+      expect(row).toMatchObject({ delivered: 1, returned: 2 }); // One shop counts at most twice.
       expect(JSON.stringify(row)).not.toContain(BUYER.slice(1));
     });
   });

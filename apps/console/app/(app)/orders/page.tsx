@@ -1,13 +1,15 @@
 'use client';
 
-import { ORDER_STATUSES, districtName, formatTaka, type OrderStatus } from '@sellora/shared';
+import { MAX_BULK, ORDER_STATUSES, districtName, formatTaka, type BulkResult, type OrderStatus } from '@sellora/shared';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import { BulkBook, ShipmentBadge } from '@/components/courier';
 import { RiskBadge } from '@/components/risk';
 import { Button, Empty, ErrorNote, ORDER_LABELS, OrderBadge, PageHeader, buttonClass, dateTime, inputClass } from '@/components/ui';
-import type { OrderPage } from '@/lib/api';
-import { useShopData } from '@/lib/shop';
+import { api, downloadFrom, errorMessage, type OrderPage } from '@/lib/api';
+import { useT } from '@/lib/i18n';
+import { useShop, useShopData } from '@/lib/shop';
 
 export default function OrdersPage() {
   return (
@@ -18,28 +20,62 @@ export default function OrdersPage() {
 }
 
 function Orders() {
+  const t = useT();
+  const { shop, canEdit } = useShop();
   // The dashboard links straight to the orders to check.
   const params = useSearchParams();
-  const [status, setStatus] = useState<OrderStatus | 'check' | ''>(params.has('check') ? 'check' : '');
+  const [status, setStatus] = useState<OrderStatus | 'check' | 'failed' | ''>(params.has('check') ? 'check' : params.has('failed') ? 'failed' : '');
   const [typed, setTyped] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
 
   useEffect(() => {
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       setSearch(typed.trim());
       setPage(1);
     }, 300);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [typed]);
 
-  const query = new URLSearchParams({ page: String(page), search, ...(status === 'check' ? { check: '1' } : status ? { status } : {}) });
-  const { data, error } = useShopData<OrderPage>(`/orders?${query}`);
+  const query = new URLSearchParams({ page: String(page), search, ...(status === 'check' || status === 'failed' ? { [status]: '1' } : status ? { status } : {}) });
+  const { data, setData, error } = useShopData<OrderPage>(`/orders?${query}`);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [booking, setBooking] = useState(false);
+  const [problem, setProblem] = useState('');
+  const [result, setResult] = useState<BulkResult | null>(null);
+  const rows = data?.orders ?? [];
+  const waiting = rows.some((o) => o.shipment?.status === 'queued' || o.shipment?.status === 'sending');
+
+  // Bookings made in bulk finish in the background.
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setInterval(() => void api<OrderPage>(`/shops/${shop.id}/orders?${query}`).then(setData, () => undefined), 3000);
+    return () => clearInterval(timer);
+  });
+
+  async function bulk(path: string, body: object) {
+    setBusy(true);
+    setProblem('');
+    setResult(null);
+    try {
+      const done = await api<BulkResult>(`/shops/${shop.id}/orders/bulk/${path}`, { method: 'POST', body: JSON.stringify({ ids: picked, ...body }) });
+      setResult(done);
+      setPicked(done.problems.map((p) => p.id));
+      setBooking(false);
+      setData(await api<OrderPage>(`/shops/${shop.id}/orders?${query}`));
+    } catch (e) {
+      setProblem(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   const all = Object.values(data?.counts ?? {}).reduce((a, b) => a + b, 0);
 
   return (
     <>
       <PageHeader title="Orders">
+        {canEdit && <Button kind="secondary" onClick={() => downloadFrom(`/shops/${shop.id}/export/orders`, `${shop.subdomain}-orders.csv`).catch((e) => setProblem(errorMessage(e)))}>{t('Download')}</Button>}
         <Link href="/orders/incomplete" className={buttonClass('secondary')}>Incomplete orders</Link>
         <Link href="/orders/new" className={buttonClass()}>Add order</Link>
       </PageHeader>
@@ -52,7 +88,7 @@ function Orders() {
         onChange={(e) => setTyped(e.target.value)}
       />
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
-        {(['', 'check', ...ORDER_STATUSES] as const).map((s) => (
+        {(['', 'check', ...(data?.notBooked || status === 'failed' ? (['failed'] as const) : []), ...ORDER_STATUSES] as const).map((s) => (
           <button
             key={s}
             type="button"
@@ -63,12 +99,41 @@ function Orders() {
             }}
             className={`h-10 shrink-0 rounded-full border px-4 text-sm font-semibold ${status === s ? 'border-ink bg-ink text-white' : 'border-line bg-white text-slate hover:border-ink'}`}
           >
-            {s === 'check' ? 'To check' : s ? ORDER_LABELS[s] : 'All'}{' '}
-            <span className="font-normal tabular-nums">{s === 'check' ? (data?.toCheck ?? 0) : s ? (data?.counts[s] ?? 0) : all}</span>
+            {s === 'check' ? t('To check') : s === 'failed' ? t('Not booked') : s ? ORDER_LABELS[s] : 'All'}{' '}
+            <span className="font-normal tabular-nums">{s === 'check' ? (data?.toCheck ?? 0) : s === 'failed' ? (data?.notBooked ?? 0) : s ? (data?.counts[s] ?? 0) : all}</span>
           </button>
         ))}
       </div>
-      <ErrorNote>{error}</ErrorNote>
+      <ErrorNote>{error || problem}</ErrorNote>
+      {result && (
+        <div role="status" className="rounded-2xl border border-line bg-white p-4 text-sm">
+          <p className="font-semibold">{t('Done: {n}', { n: result.done })}{result.problems.length > 0 && `. ${t('Not done: {n}', { n: result.problems.length })}`}</p>
+          {result.problems.length > 0 && (
+            <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-slate">
+              {result.problems.map((p) => <li key={p.id}>{p.number && <span className="font-semibold">#{p.number}</span>} {t(p.message)}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
+      {booking && picked.length > 0 && <BulkBook count={picked.length} busy={busy} onClose={() => setBooking(false)} onBook={(provider, weight) => bulk('book', { provider, weight })} />}
+      {rows.length > 0 && (
+        <div className="sticky top-0 z-10 -mx-4 flex min-h-14 flex-wrap items-center gap-2 bg-paper px-4 py-1.5 md:mx-0 md:px-0">
+          <label className="flex h-11 items-center gap-3 px-4 text-sm font-semibold">
+            <input type="checkbox" className="size-5 accent-brand" checked={rows.every((o) => picked.includes(o.id))} onChange={(e) => setPicked(e.target.checked ? [...new Set([...picked, ...rows.map((o) => o.id)])].slice(0, MAX_BULK) : [])} />
+            {picked.length ? t('{n} chosen', { n: picked.length }) : t('Choose all')}
+          </label>
+          {picked.length > 0 && (
+            <>
+              <select aria-label={t('Mark as')} disabled={busy} className={`${inputClass} !w-auto`} value="" onChange={(e) => bulk('status', { status: e.target.value })}>
+                <option value="" disabled>{t('Mark as…')}</option>
+                {(['confirmed', 'packed', 'shipped', 'delivered'] as const).map((s) => <option key={s} value={s}>{t(ORDER_LABELS[s])}</option>)}
+              </select>
+              <Button kind="secondary" disabled={busy} onClick={() => setBooking(true)}>{t('Book courier')}</Button>
+              <a href={`/print/orders?ids=${picked.join(',')}`} target="_blank" className={buttonClass('secondary')}>{t('Print')}</a>
+            </>
+          )}
+        </div>
+      )}
       {!data && !error && <p className="text-slate">Loading orders…</p>}
       {data?.orders.length === 0 && (
         <Empty
@@ -79,8 +144,18 @@ function Orders() {
       {!!data?.orders.length && (
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
           {data.orders.map((o) => (
-            <li key={o.id}>
-              <Link href={`/orders/${o.id}`} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 p-4 hover:bg-paper md:grid-cols-[1.2fr_1.6fr_auto_96px]">
+            <li key={o.id} className="flex items-stretch hover:bg-paper">
+              <label className="flex w-12 shrink-0 cursor-pointer items-center justify-center pl-2">
+                <input
+                  type="checkbox"
+                  aria-label={t('Choose order {n}', { n: o.number })}
+                  className="size-5 accent-brand"
+                  checked={picked.includes(o.id)}
+                  disabled={!picked.includes(o.id) && picked.length >= MAX_BULK}
+                  onChange={(e) => setPicked(e.target.checked ? [...picked, o.id] : picked.filter((x) => x !== o.id))}
+                />
+              </label>
+              <Link href={`/orders/${o.id}`} className="grid min-w-0 flex-1 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-4 pl-2 pr-4 md:grid-cols-[1.2fr_1.6fr_190px_96px]">
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{o.name}</span>
                   <span className="block text-sm text-muted">#{o.number}, {dateTime(o.createdAt)}</span>
@@ -89,8 +164,9 @@ function Orders() {
                   <span className="block truncate">{o.summary.map((i) => `${i.quantity} × ${i.name}${i.variantName ? ` (${i.variantName})` : ''}`).join(', ')}</span>
                   <span className="block truncate text-muted">{districtName(o.district)}</span>
                 </span>
-                <span className="order-4 flex gap-1.5 md:order-none md:justify-end">
+                <span className="order-4 flex flex-wrap gap-1.5 md:order-none md:justify-end">
                   {o.status === 'new' && <RiskBadge level={o.riskLevel} />}
+                  {o.shipment && !['delivered', 'returned', 'cancelled'].includes(o.shipment.status) && <ShipmentBadge status={o.shipment.status} />}
                   <OrderBadge status={o.status} />
                 </span>
                 <span className="text-right font-semibold tabular-nums">{formatTaka(o.total)}</span>

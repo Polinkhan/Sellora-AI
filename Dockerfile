@@ -1,6 +1,6 @@
 # One image per app, built from the monorepo:
 #   docker build --build-arg APP=api -t sellora-api .
-#   docker build --build-arg APP=worker -t sellora-worker .
+#   (background jobs: the same api image, started with `pnpm start:worker`)
 #   docker build --build-arg APP=console -t sellora-console .
 #   docker build --build-arg APP=storefront -t sellora-storefront .
 # Simple and reliable for staging. Slimming the image (pnpm deploy / Next standalone) is a later step.

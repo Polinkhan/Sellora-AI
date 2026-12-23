@@ -11,7 +11,6 @@ One product photo in, a working online shop out: AI storefronts, Facebook posts,
 | `apps/api` | NestJS API at `/v1`: phone OTP login, shops, products, photos, orders, page designs |
 | `apps/console` | Next.js seller console: sign-up, products, orders, page editor, settings (port 3000) |
 | `apps/storefront` | Next.js storefronts with the cart and order form, served at `<shop>.<root domain>` (port 3001) |
-| `apps/worker` | BullMQ background worker (one `system` queue for now) |
 | `packages/db` | Prisma schema and migrations (PostgreSQL) |
 | `packages/shared` | Rules shared by API and console: phone numbers, money, districts, delivery charges, order steps, page format, themes, templates, input schemas |
 | `packages/ui` | Design tokens (Tailwind v4 theme) |
@@ -25,7 +24,7 @@ cp .env.example .env
 pnpm install
 pnpm db:up              # Postgres and Redis in Docker
 pnpm db:deploy          # apply migrations
-pnpm dev                # API :4000, console :3000, storefront :3001, worker
+pnpm dev                # API :4000, console :3000, storefront :3001 (background jobs run inside the API)
 ```
 
 The root scripts load `.env` for you. A new variable the apps need in development must also be listed under `dev.passThroughEnv` in `turbo.json`, or Turborepo drops it.
@@ -75,7 +74,8 @@ TypeScript reports the places you miss. In production, set `NEXT_PUBLIC_CONSOLE_
 ## Deploy images
 
 ```bash
-docker build --build-arg APP=api -t sellora-api .     # also: worker, console, storefront
+docker build --build-arg APP=api -t sellora-api .     # also: console, storefront
+# background jobs: the api image, started with `pnpm start:worker`
 ```
 
 ## Conventions

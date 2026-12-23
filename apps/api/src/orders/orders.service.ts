@@ -2,13 +2,17 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, type Order, type OrderSource, type User } from '@sellora/db';
+import { Prisma, type Order, type OrderItem, type OrderSource, type OrderStatus, type Shipment, type User } from '@sellora/db';
 import {
+  COURIER_NAMES,
+  LIVE_SHIPMENTS,
   MAX_ORDER_TOTAL,
   MAX_QUANTITY,
+  OPEN_SHIPMENTS,
   canMoveOrder,
   deliveryCharge,
   isBlocked,
@@ -16,6 +20,9 @@ import {
   normalizeBdPhone,
   scoreOrder,
   successRate,
+  type BulkMoveInput,
+  type BulkResult,
+  type EditOrderInput,
   type ListOrdersInput,
   type ManualOrderInput,
   type MoveOrderInput,
@@ -228,14 +235,14 @@ export class OrdersService {
     });
   }
 
-  async list(shopId: string, { status, search, page, check }: ListOrdersInput) {
+  async list(shopId: string, { status, search, page, check, failed }: ListOrdersInput) {
     const match: Prisma.OrderWhereInput = { shopId, ...searchFilter(search) };
     const toCheck: Prisma.OrderWhereInput = { ...match, ...TO_CHECK };
-    const where: Prisma.OrderWhereInput = check ? toCheck : status ? { ...match, status } : match;
-    const [orders, total, groups, checks] = await Promise.all([
+    const where: Prisma.OrderWhereInput = check ? toCheck : failed ? { ...match, ...NOT_BOOKED } : status ? { ...match, status } : match;
+    const [orders, total, groups, checks, notBooked] = await Promise.all([
       this.prisma.order.findMany({
         where,
-        include: { items: true },
+        include: { items: true, shipments: SHIPMENTS },
         orderBy: { number: 'desc' },
         take: PAGE_SIZE,
         skip: (page - 1) * PAGE_SIZE,
@@ -243,6 +250,7 @@ export class OrdersService {
       this.prisma.order.count({ where }),
       this.prisma.order.groupBy({ by: ['status'], where: match, _count: true }),
       this.prisma.order.count({ where: toCheck }),
+      this.prisma.order.count({ where: { ...match, ...NOT_BOOKED } }),
     ]);
     return {
       orders: orders.map((o) => ({
@@ -258,6 +266,7 @@ export class OrdersService {
         riskFlags: o.riskFlags,
         phoneVerified: o.phoneVerified,
         createdAt: o.createdAt,
+        shipment: shipmentView(o.shipments[0]),
         summary: o.items.map((i) => ({ name: i.name, variantName: i.variantName, quantity: i.quantity })),
       })),
       total,
@@ -265,13 +274,14 @@ export class OrdersService {
       pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
       counts: Object.fromEntries(groups.map((g) => [g.status, g._count])),
       toCheck: checks,
+      notBooked,
     };
   }
 
   async get(shopId: string, id: string) {
     const order = await this.prisma.order.findFirst({
       where: { id, shopId },
-      include: { items: true, events: { orderBy: { createdAt: 'asc' } } },
+      include: { items: true, events: { orderBy: { createdAt: 'asc' } }, shipments: SHIPMENTS },
     });
     if (!order) throw orderNotFound();
     const history = await this.prisma.order.groupBy({
@@ -281,7 +291,7 @@ export class OrdersService {
     });
     const count = (s: string) => history.find((h) => h.status === s)?._count ?? 0;
     const everywhere = await this.history.find(this.prisma, order.phone);
-    const { idempotencyKey: _key, shopId: _shop, items, events, ...rest } = order;
+    const { idempotencyKey: _key, shopId: _shop, items, events, shipments, ...rest } = order;
     return {
       ...rest,
       items: items.map((i) => ({
@@ -292,6 +302,7 @@ export class OrdersService {
         unitPrice: i.unitPrice,
         quantity: i.quantity,
       })),
+      shipments: shipments.map((x) => shipmentView(x)),
       events: events.map((e) => ({ id: e.id, status: e.status, note: e.note, createdAt: e.createdAt })),
       /** This buyer's other orders in this shop. */
       customer: {
@@ -309,7 +320,7 @@ export class OrdersService {
   async move(shopId: string, user: User, id: string, { status: to, note }: MoveOrderInput) {
     await this.prisma.$transaction(async (tx) => {
       await lockShop(tx, shopId);
-      const order = await tx.order.findFirst({ where: { id, shopId }, include: { items: true } });
+      const order = await tx.order.findFirst({ where: { id, shopId }, include: { items: true, shipments: true } });
       if (!order) throw orderNotFound();
       if (!canMoveOrder(order.status, to)) {
         throw new ConflictException({
@@ -317,31 +328,140 @@ export class OrdersService {
           message: `This order is ${order.status}, so it can't be marked ${to}. Reload to see the latest status.`,
         });
       }
-      await tx.order.update({
-        where: { id },
-        data: { status: to, events: { create: { shopId, status: to, note, actorId: user.id } } },
-      });
-      await this.history.record(tx, order.phone, order.status, to);
-      if (to === 'cancelled' || to === 'returned') {
-        for (const item of order.items) {
-          const where = { shopId, stock: { not: null } };
-          const data = { stock: { increment: item.quantity } };
-          if (item.variantId) await tx.productVariant.updateMany({ where: { id: item.variantId, ...where }, data });
-          // A line that had an option which was since deleted has no stock to return to.
-          else if (item.productId && !item.variantName) {
-            await tx.product.updateMany({ where: { id: item.productId, ...where }, data });
-          }
-        }
+      if (to === 'cancelled' && order.shipments.some((s) => (OPEN_SHIPMENTS as readonly string[]).includes(s.status))) {
+        throw new ConflictException({ error: 'booked', message: 'Cancel the courier booking first, so no one picks up the parcel.' });
       }
+      await this.step(tx, order, to, user.id, note);
     });
     return this.get(shopId, id);
+  }
+
+  /** What the courier reports. Fills in the steps in between; a finished order stays as the seller left it. */
+  async advance(shopId: string, id: string, target: OrderStatus): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await lockShop(tx, shopId);
+      let order = await tx.order.findFirst({ where: { id, shopId }, include: { items: true } });
+      const path: OrderStatus[] = ['confirmed', 'packed', 'shipped', target];
+      while (order && order.status !== target) {
+        const next = canMoveOrder(order.status, target) ? target : path[path.indexOf(order.status) + 1];
+        if (!next || !canMoveOrder(order.status, next)) return;
+        await this.step(tx, order, next, null, '');
+        order = { ...order, status: next };
+      }
+    });
+  }
+
+  private async step(tx: Prisma.TransactionClient, order: Order & { items: OrderItem[] }, to: OrderStatus, actorId: string | null, note: string) {
+    const { id, shopId } = order;
+    await tx.order.update({ where: { id }, data: { status: to, events: { create: { shopId, status: to, note, actorId } } } });
+    await this.history.record(tx, order, to);
+    if (to !== 'cancelled' && to !== 'returned') return;
+    for (const item of order.items) {
+      const where = { shopId, stock: { not: null } };
+      const data = { stock: { increment: item.quantity } };
+      if (item.variantId) await tx.productVariant.updateMany({ where: { id: item.variantId, ...where }, data });
+      // A line that had an option which was since deleted has no stock to return to.
+      else if (item.productId && !item.variantName) {
+        await tx.product.updateMany({ where: { id: item.productId, ...where }, data });
+      }
+    }
+  }
+
+  /** Corrects the buyer's details or the amounts, until the parcel is booked. */
+  async edit(shopId: string, user: User, id: string, input: EditOrderInput) {
+    await this.prisma.$transaction(async (tx) => {
+      await lockShop(tx, shopId);
+      const order = await tx.order.findFirst({ where: { id, shopId }, include: { shipments: true } });
+      if (!order) throw orderNotFound();
+      if (!['new', 'confirmed', 'packed'].includes(order.status) || order.shipments.some((s) => (LIVE_SHIPMENTS as readonly string[]).includes(s.status))) {
+        throw new ConflictException({ error: 'too_late', message: "This order is booked or finished, so it can't be changed." });
+      }
+      const total = order.subtotal + (input.deliveryCharge ?? order.deliveryCharge);
+      if ((input.advancePaid ?? order.advancePaid) > total) {
+        throw new BadRequestException({ error: 'invalid_input', fields: [{ field: 'advancePaid', message: 'This is more than the order total.' }] });
+      }
+      let { customerId } = order;
+      if (input.phone && input.phone !== order.phone) {
+        const customer = await tx.customer.upsert({
+          where: { shopId_phone: { shopId, phone: input.phone } },
+          create: { shopId, phone: input.phone, name: input.name ?? order.name },
+          update: {},
+        });
+        customerId = customer.id;
+        // The other number has no orders left: it was a typo.
+        if (!(await tx.order.count({ where: { customerId: order.customerId, id: { not: id } } }))) {
+          await tx.order.update({ where: { id }, data: { customerId } });
+          await tx.customer.delete({ where: { id: order.customerId } });
+        }
+      }
+      await tx.order.update({
+        where: { id },
+        data: { ...input, customerId, total, ...(input.phone && input.phone !== order.phone ? { phoneVerified: false } : {}) },
+      });
+      await tx.auditLog.create({
+        data: { shopId, actorId: user.id, action: 'order.edited', entity: 'order', entityId: id, data: { fields: Object.keys(input) } },
+      });
+    });
+    return this.get(shopId, id);
+  }
+
+  /** Does the same thing to many orders. One that can't doesn't stop the others. */
+  async each(shopId: string, ids: string[], run: (order: { id: string; number: number }) => Promise<unknown>): Promise<BulkResult> {
+    const found = await this.prisma.order.findMany({ where: { shopId, id: { in: ids } }, select: { id: true, number: true }, orderBy: { number: 'asc' } });
+    const result: BulkResult = {
+      done: 0,
+      problems: ids.filter((id) => !found.some((o) => o.id === id)).map((id) => ({ id, number: null, message: 'Order not found.' })),
+    };
+    for (const order of found) {
+      try {
+        await run(order);
+        result.done++;
+      } catch (e) {
+        if (!(e instanceof HttpException)) throw e;
+        const { message } = e.getResponse() as { message?: string };
+        result.problems.push({ ...order, message: message ?? e.message });
+      }
+    }
+    return result;
+  }
+
+  moveMany(shopId: string, user: User, { ids, status }: BulkMoveInput): Promise<BulkResult> {
+    return this.each(shopId, ids, ({ id }) => this.move(shopId, user, id, { status, note: '' }));
+  }
+
+  /** Everything an invoice or packing slip shows. */
+  async forPrinting(shopId: string, ids: string[]) {
+    const [shop, orders] = await Promise.all([
+      this.prisma.shop.findUniqueOrThrow({ where: { id: shopId } }),
+      this.prisma.order.findMany({ where: { shopId, id: { in: ids } }, include: { items: true, shipments: SHIPMENTS }, orderBy: { number: 'asc' } }),
+    ]);
+    return {
+      shop: { name: shop.name, phone: shop.contactPhone },
+      orders: orders.map((o) => ({
+        id: o.id,
+        number: o.number,
+        createdAt: o.createdAt,
+        name: o.name,
+        phone: o.phone,
+        address: o.address,
+        area: o.area,
+        district: o.district,
+        note: o.note,
+        subtotal: o.subtotal,
+        deliveryCharge: o.deliveryCharge,
+        total: o.total,
+        advancePaid: o.advancePaid,
+        items: o.items.map((i) => ({ name: i.name, variantName: i.variantName, unitPrice: i.unitPrice, quantity: i.quantity })),
+        shipment: liveShipment(o.shipments),
+      })),
+    };
   }
 
   /** Numbers for the console home page. "Today" is the day in Dhaka. */
   async overview(shopId: string) {
     const now = Date.now() + DHAKA_OFFSET;
     const today = new Date(now - (now % DAY) - DHAKA_OFFSET);
-    const [newOrders, todayTotals, toShip, activeProducts, toCheck, incomplete] = await Promise.all([
+    const [newOrders, todayTotals, toShip, activeProducts, toCheck, incomplete, notBooked] = await Promise.all([
       this.prisma.order.count({ where: { shopId, status: 'new' } }),
       this.prisma.order.aggregate({
         where: { shopId, createdAt: { gte: today }, status: { not: 'cancelled' } },
@@ -352,6 +472,7 @@ export class OrdersService {
       this.prisma.product.count({ where: { shopId, status: 'active' } }),
       this.prisma.order.count({ where: { shopId, ...TO_CHECK } }),
       this.prisma.incompleteOrder.count({ where: IncompleteService.waiting(shopId) }),
+      this.prisma.order.count({ where: { shopId, ...NOT_BOOKED } }),
     ]);
     return {
       newOrders,
@@ -361,6 +482,7 @@ export class OrdersService {
       activeProducts,
       toCheck,
       incomplete,
+      notBooked,
     };
   }
 
@@ -376,8 +498,40 @@ export class OrdersService {
   }
 }
 
+/** The courier refused, or didn't answer, and no other booking worked. */
+const NOT_BOOKED = {
+  status: { in: ['confirmed', 'packed'] },
+  shipments: { some: { status: 'failed' }, none: { status: { in: [...LIVE_SHIPMENTS] } } },
+} satisfies Prisma.OrderWhereInput;
+
 /** New orders worth a call before they are confirmed. */
 const TO_CHECK = { status: 'new', riskLevel: { in: ['medium', 'high'] } } satisfies Prisma.OrderWhereInput;
+
+/** Newest first. */
+const SHIPMENTS = { orderBy: { createdAt: 'desc' } } satisfies Prisma.Order$shipmentsArgs;
+
+function shipmentView(s: Shipment | undefined) {
+  return s
+    ? {
+        id: s.id,
+        provider: s.provider,
+        courier: s.courierName ?? COURIER_NAMES[s.provider],
+        status: s.status,
+        trackingCode: s.trackingCode,
+        trackingUrl: s.trackingUrl,
+        cod: s.cod,
+        charge: s.charge,
+        courierStatus: s.courierStatus,
+        problem: s.problem,
+        createdAt: s.createdAt,
+        updatedAt: s.updatedAt,
+      }
+    : null;
+}
+
+function liveShipment(shipments: Shipment[]) {
+  return shipmentView(shipments.find((s) => (LIVE_SHIPMENTS as readonly string[]).includes(s.status)));
+}
 
 /** What the buyer sees after ordering. */
 function receipt(order: Order) {

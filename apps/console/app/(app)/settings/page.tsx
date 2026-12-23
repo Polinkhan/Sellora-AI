@@ -95,6 +95,10 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
         </Card>
       )}
       {canEdit && <Exports />}
+      <Card title={t('Couriers')}>
+        <p className="text-sm text-slate">{t('Book Steadfast, Pathao or RedX from an order, and follow the parcel here.')}</p>
+        <Link href="/settings/couriers" className={`${buttonClass('secondary')} self-start`}>{t('Manage couriers')}</Link>
+      </Card>
       {canEdit && (
         <Card title="Order checks">
           <p className="text-sm text-slate">Phone codes, item limits, the blocklist and incomplete orders.</p>

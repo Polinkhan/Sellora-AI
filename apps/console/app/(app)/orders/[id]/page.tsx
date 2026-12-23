@@ -1,12 +1,15 @@
 'use client';
 
-import { ORDER_MOVES, districtName, formatTaka, type OrderStatus } from '@sellora/shared';
+import { ORDER_MOVES, cashToCollect, districtName, formatTaka, type OrderStatus } from '@sellora/shared';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
+import { CourierCard, isLive } from '@/components/courier';
+import { EditOrder } from '@/components/order-edit';
 import { RiskPanel } from '@/components/risk';
-import { Badge, Button, Card, ErrorNote, ORDER_LABELS, OrderBadge, PageHeader, dateTime } from '@/components/ui';
+import { Badge, Button, Card, ErrorNote, ORDER_LABELS, OrderBadge, PageHeader, buttonClass, dateTime } from '@/components/ui';
 import { api, errorMessage, type OrderDetail } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
 
 const ACTIONS: Record<OrderStatus, string> = {
@@ -21,7 +24,9 @@ const ACTIONS: Record<OrderStatus, string> = {
 
 export default function OrderPage() {
   const { id } = useParams<{ id: string }>();
+  const t = useT();
   const { shop } = useShop();
+  const [editing, setEditing] = useState(false);
   const { data: order, setData, error: loadError } = useShopData<OrderDetail>(`/orders/${id}`);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -51,6 +56,7 @@ export default function OrderPage() {
       <Link href="/orders" className="self-start text-sm font-semibold text-brand hover:underline">Back to orders</Link>
       <PageHeader title={`Order #${order.number}`} note={`${dateTime(order.createdAt)}, ${order.source === 'manual' ? 'added by hand' : 'from your shop'}`}>
         <OrderBadge status={order.status} />
+        <a href={`/print/orders?ids=${order.id}`} target="_blank" className={buttonClass('secondary')}>{t('Print')}</a>
       </PageHeader>
       <ErrorNote>{error}</ErrorNote>
       {order.status === 'new' && <RiskPanel order={order} />}
@@ -75,6 +81,17 @@ export default function OrderPage() {
         </div>
       )}
 
+      {editing && (
+        <EditOrder
+          order={order}
+          onClose={() => setEditing(false)}
+          onSaved={(o) => {
+            setData(o);
+            setEditing(false);
+          }}
+        />
+      )}
+
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr] lg:items-start">
         <Card title="Items">
           <ul className="flex flex-col gap-3">
@@ -91,11 +108,13 @@ export default function OrderPage() {
           <dl className="grid grid-cols-[1fr_auto] gap-y-1.5 border-t border-line pt-4 text-sm tabular-nums">
             <dt className="text-slate">Subtotal</dt><dd className="text-right">{formatTaka(order.subtotal)}</dd>
             <dt className="text-slate">Delivery</dt><dd className="text-right">{order.deliveryCharge ? formatTaka(order.deliveryCharge) : 'Free'}</dd>
-            <dt className="pt-1 text-base font-bold">Collect on delivery</dt><dd className="pt-1 text-right text-base font-bold">{formatTaka(order.total)}</dd>
+            {order.advancePaid > 0 && <><dt className="text-slate">{t('Paid in advance')}</dt><dd className="text-right">−{formatTaka(order.advancePaid)}</dd></>}
+            <dt className="pt-1 text-base font-bold">Collect on delivery</dt><dd className="pt-1 text-right text-base font-bold">{formatTaka(cashToCollect(order))}</dd>
           </dl>
         </Card>
 
         <div className="flex flex-col gap-4">
+          <CourierCard order={order} onChange={setData} />
           <Card title="Buyer">
             <div>
               <p className="font-medium">{order.name}</p>
@@ -103,6 +122,9 @@ export default function OrderPage() {
               {order.phoneVerified && <span className="ml-2"><Badge tone="brand">Phone confirmed</Badge></span>}
               <p className="mt-2 text-sm text-slate">{order.address}, {order.area}, {districtName(order.district)}</p>
               {order.note && <p className="mt-3 rounded-xl bg-paper p-3 text-sm">{order.note}</p>}
+              {!editing && !isLive(order.shipments[0]) && ['new', 'confirmed', 'packed'].includes(order.status) && (
+                <button type="button" className="mt-1 h-11 text-sm font-semibold text-brand hover:underline" onClick={() => setEditing(true)}>{t('Edit order')}</button>
+              )}
             </div>
             <p className="border-t border-line pt-4 text-sm text-slate">
               {customer.otherOrders === 0

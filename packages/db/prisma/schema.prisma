@@ -149,6 +149,8 @@ model Shop {
   pages           Page[]
   blocklist       Block[]
   incomplete      IncompleteOrder[]
+  couriers        CourierAccount[]
+  shipments       Shipment[]
 
   @@map("shops")
 }
@@ -362,6 +364,8 @@ model Order {
   subtotal       Int
   deliveryCharge Int
   total          Int
+  /// Paid before delivery, for example by bKash. The courier collects the rest.
+  advancePaid    Int          @default(0)
   /// Set when the order comes in. Flags are the RISK_REASONS behind the level.
   riskLevel      RiskLevel    @default(low)
   riskFlags      String[]     @default([])
@@ -374,6 +378,7 @@ model Order {
   customer       Customer     @relation(fields: [customerId], references: [id], onDelete: Cascade)
   items          OrderItem[]
   events         OrderEvent[]
+  shipments      Shipment[]
 
   @@unique([shopId, number])
   @@unique([shopId, idempotencyKey])
@@ -404,6 +409,88 @@ model OrderItem {
 }
 
 /// Status history. actorId is null when the buyer or the system did it.
+enum Courier {
+  steadfast
+  pathao
+  redx
+  manual
+  mock
+}
+
+enum ShipmentStatus {
+  queued
+  sending
+  failed
+  booked
+  in_transit
+  held
+  delivered
+  partial
+  returned
+  cancelled
+}
+
+/// A seller's own merchant account at a courier.
+model CourierAccount {
+  id          String     @id @default(cuid())
+  shopId      String
+  provider    Courier
+  /// Encrypted, see Vault in the API.
+  credentials String
+  /// Pickup stores the courier knows, as [{ id, name }], and the chosen one.
+  stores      Json       @default("[]")
+  storeId     String?
+  isDefault   Boolean    @default(false)
+  /// Part of the webhook address the seller gives the courier.
+  webhookKey  String     @unique
+  /// Why the courier last refused these credentials. Null = working.
+  problem     String?
+  createdAt   DateTime   @default(now())
+  shop        Shop       @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  shipments   Shipment[]
+
+  @@unique([shopId, provider])
+  @@map("courier_accounts")
+}
+
+model Shipment {
+  id            String          @id @default(cuid())
+  shopId        String
+  orderId       String
+  provider      Courier
+  /// Null for manual ones, or once the courier account is removed.
+  accountId     String?
+  status        ShipmentStatus
+  /// Name typed by the seller for `manual`.
+  courierName   String?
+  consignmentId String?
+  trackingCode  String?
+  trackingUrl   String?
+  cod           Int
+  weight        Int
+  /// The courier's delivery area, for couriers that need one.
+  areaId        String?
+  note          String          @default("")
+  /// The courier's fee in paisa, when it tells us.
+  charge        Int?
+  /// The courier's own word for the status.
+  courierStatus String?
+  problem       String?
+  bookedById    String?
+  nextCheckAt   DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  shop          Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  order         Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  account       CourierAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+
+  @@unique([accountId, consignmentId])
+  @@index([orderId, createdAt])
+  @@index([shopId, status])
+  @@index([nextCheckAt])
+  @@map("shipments")
+}
+
 model OrderEvent {
   id        String      @id @default(cuid())
   shopId    String

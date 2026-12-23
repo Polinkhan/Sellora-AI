@@ -1,11 +1,16 @@
-import { Body, Controller, Get, HttpCode, Module, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Module, Param, Patch, Post, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { User } from '@sellora/db';
 import {
+  bulkMoveSchema,
+  editOrderSchema,
   listOrdersSchema,
   manualOrderSchema,
   moveOrderSchema,
+  printSchema,
   storefrontOrderSchema,
+  type BulkMoveInput,
+  type EditOrderInput,
   type ListOrdersInput,
   type ManualOrderInput,
   type MoveOrderInput,
@@ -33,6 +38,17 @@ export class OrdersController {
     return this.orders.list(shopId, query);
   }
 
+  @Get('orders/print')
+  print(@ShopId() shopId: string, @Query(new ZodPipe(printSchema)) { ids }: { ids: string[] }) {
+    return this.orders.forPrinting(shopId, ids);
+  }
+
+  @Post('orders/bulk/status')
+  @HttpCode(200)
+  moveMany(@ShopId() shopId: string, @CurrentUser() user: User, @Body(new ZodPipe(bulkMoveSchema)) body: BulkMoveInput) {
+    return this.orders.moveMany(shopId, user, body);
+  }
+
   @Get('orders/:id')
   get(@ShopId() shopId: string, @Param('id') id: string) {
     return this.orders.get(shopId, id);
@@ -46,6 +62,11 @@ export class OrdersController {
   ) {
     const order = await this.orders.place(shopId, body, { source: 'manual', actor: user });
     return this.orders.get(shopId, order.id);
+  }
+
+  @Patch('orders/:id')
+  edit(@ShopId() shopId: string, @CurrentUser() user: User, @Param('id') id: string, @Body(new ZodPipe(editOrderSchema)) body: EditOrderInput) {
+    return this.orders.edit(shopId, user, id, body);
   }
 
   @Post('orders/:id/status')
@@ -76,5 +97,6 @@ export class PublicOrdersController {
   imports: [AuthModule, ChecksModule],
   controllers: [OrdersController, PublicOrdersController],
   providers: [OrdersService],
+  exports: [OrdersService],
 })
 export class OrdersModule {}

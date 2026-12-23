@@ -5,10 +5,12 @@ import Link from 'next/link';
 import { Invites } from '@/components/invites';
 import { ErrorNote, PageHeader, buttonClass } from '@/components/ui';
 import { storefrontUrl, type Overview } from '@/lib/api';
+import { useT } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
 
 export default function DashboardPage() {
   const { shop, canEdit, refresh } = useShop();
+  const t = useT();
   const { data, error } = useShopData<Overview>('/overview');
   const url = storefrontUrl(shop.subdomain);
   const trialEnds =
@@ -35,11 +37,12 @@ export default function DashboardPage() {
         )}
       </section>
 
-      {data && data.toCheck + data.incomplete > 0 && (
+      {data && data.toCheck + data.incomplete + data.notBooked > 0 && (
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
           {data.toCheck > 0 && (
             <Todo href="/orders?check=1" text={`${data.toCheck} new ${data.toCheck === 1 ? 'order needs' : 'orders need'} a call before you ship`} />
           )}
+          {data.notBooked > 0 && <Todo href="/orders?failed=1" text={t('Orders the courier did not accept: {n}', { n: data.notBooked })} />}
           {data.incomplete > 0 && (
             <Todo href="/orders/incomplete" text={`${data.incomplete} ${data.incomplete === 1 ? 'buyer' : 'buyers'} left without finishing an order`} />
           )}

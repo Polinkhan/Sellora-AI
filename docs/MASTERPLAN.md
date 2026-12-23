@@ -359,9 +359,7 @@ apps/
   console/        Next.js seller console (app.<domain>)
   storefront/     Next.js storefront renderer (*.<domain>)
   admin/          Next.js platform super-admin
-  api/            NestJS API
-  worker/         BullMQ workers (ai, social, whatsapp, courier, billing)
-  webhooks/       Small service that receives Meta, courier and payment webhooks
+  api/            NestJS API, webhook receiver and BullMQ workers (one codebase, two start commands)
 packages/
   db/             Prisma schema, migrations, seed data
   sections/       Storefront section components + section catalog for AI

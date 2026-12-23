@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+const DEV_ENCRYPTION_KEY = 'dev-encryption-key-change-me';
 const DEV_PHONE_SECRET = 'dev-phone-secret-change-me';
 
 const envSchema = z
@@ -16,10 +17,21 @@ const envSchema = z
     MEDIA_DIR: z.string().min(1).default('.data/media'),
     /** Public address of that folder. */
     MEDIA_PUBLIC_URL: z.string().url().default('http://localhost:4000/v1/media'),
+    REDIS_URL: z.string().min(1).default('redis://localhost:6379'),
+    /** Runs background jobs inside the API. In production a separate worker does this (dist/worker.js). */
+    RUN_JOBS: z.enum(['true', 'false']).default('true'),
+    /** Public address of this API, for webhooks. */
+    API_PUBLIC_URL: z.string().url().default('http://localhost:4000'),
+    /** Encrypts courier, Facebook and WhatsApp credentials. Losing it means every seller reconnects. */
+    ENCRYPTION_KEY: z.string().min(16).default(DEV_ENCRYPTION_KEY),
     SMS_PROVIDER: z.enum(['console']).default('console'),
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.PHONE_HASH_SECRET !== DEV_PHONE_SECRET, {
     path: ['PHONE_HASH_SECRET'],
+    message: 'Required in production',
+  })
+  .refine((env) => env.NODE_ENV !== 'production' || env.ENCRYPTION_KEY !== DEV_ENCRYPTION_KEY, {
+    path: ['ENCRYPTION_KEY'],
     message: 'Required in production',
   });
 

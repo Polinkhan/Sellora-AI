@@ -127,15 +127,15 @@ export function deliveryCharge(rules: DeliveryRules, district: string, subtotal:
   return district === INSIDE_DHAKA ? rules.deliveryInside : rules.deliveryOutside;
 }
 
-const charge = z.number().int().min(0).max(100_000, 'The highest delivery charge is ৳1,000.');
+export const chargeSchema = z.number().int().min(0).max(100_000, 'The highest delivery charge is ৳1,000.');
 
 export const shopSettingsSchema = z
   .object({
     name: z.string().trim().min(2, 'Shop name is too short.').max(60, 'Shop name is too long.'),
     language: z.enum(LANGUAGES),
     contactPhone: phoneSchema.nullable(),
-    deliveryInside: charge,
-    deliveryOutside: charge,
+    deliveryInside: chargeSchema,
+    deliveryOutside: chargeSchema,
     freeDeliveryMin: z.number().int().min(100).max(MAX_PRICE).nullable(),
   })
   .partial();
@@ -143,7 +143,8 @@ export type ShopSettingsInput = z.infer<typeof shopSettingsSchema>;
 
 // Orders
 
-const orderFields = z.object({
+/** Who gets the parcel and where. */
+export const orderBuyerFields = {
   name: z.string().trim().min(2, 'Enter your full name.').max(80, 'Name is too long.'),
   phone: phoneSchema,
   address: z
@@ -154,6 +155,10 @@ const orderFields = z.object({
   area: z.string().trim().min(2, 'Enter the area or thana.').max(80, 'Area is too long.'),
   district: z.string().refine(isDistrict, 'Choose a district.'),
   note: z.string().trim().max(500, 'Note is too long.').default(''),
+};
+
+const orderFields = z.object({
+  ...orderBuyerFields,
   items: z
     .array(
       z.object({
@@ -174,7 +179,7 @@ const orderFields = z.object({
 
 export const placeOrderSchema = orderFields;
 /** Orders the seller types in from a call or Messenger. The charge can be agreed by hand. */
-export const manualOrderSchema = orderFields.extend({ deliveryCharge: charge.optional() });
+export const manualOrderSchema = orderFields.extend({ deliveryCharge: chargeSchema.optional() });
 
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 export type ManualOrderInput = z.infer<typeof manualOrderSchema>;
@@ -190,6 +195,8 @@ export const listOrdersSchema = z.object({
   search: z.string().trim().max(80).default(''),
   /** Only new orders with a medium or high risk. */
   check: z.enum(['1']).optional(),
+  /** Only orders the courier didn't accept. */
+  failed: z.enum(['1']).optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
 });
 export type ListOrdersInput = z.infer<typeof listOrdersSchema>;
