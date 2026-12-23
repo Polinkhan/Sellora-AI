@@ -94,6 +94,7 @@ describe('Phase 0 gate: a new seller signs up and gets a live subdomain', () => 
       delivery: { deliveryInside: 6000, deliveryOutside: 12000, freeDeliveryMin: null },
       theme: { palette: 'bottle', font: 'modern', corners: 'soft' },
       hasCart: false,
+      categories: [],
       savesIncomplete: true,
     });
 

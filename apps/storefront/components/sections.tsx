@@ -6,6 +6,7 @@ import { Countdown } from './countdown';
 import { Gallery } from './gallery';
 import { OrderBar } from './order-bar';
 import { OrderForm } from './order-form';
+import { CategoryNav, Price, ProductGrid } from './product-grid';
 
 /** What sections can draw on. `product` is set on product pages only. */
 export type PageData = { shop: Shop; products: Product[]; product: Product | null; images: Images };
@@ -133,15 +134,6 @@ function Photo({ image, alt = '', className, eager }: { image: Image; alt?: stri
   );
 }
 
-function Price({ shop, product, large }: { shop: Shop; product: Product; large?: boolean }) {
-  return (
-    <span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-      <span className={`font-bold text-brand ${large ? 'text-2xl' : ''}`}>{formatTaka(product.price, shop.language)}</span>
-      {product.comparePrice && <s className={`text-muted ${large ? 'text-lg' : ''}`}>{formatTaka(product.comparePrice, shop.language)}</s>}
-    </span>
-  );
-}
-
 function Hero({ section: { variant, props }, data, main }: PartProps<'hero'>) {
   const { shop, product, products, images } = data;
   const image = (props.imageId && images[props.imageId]) || (product ? product.images[0] : products.find((p) => p.images[0])?.images[0]);
@@ -200,30 +192,10 @@ function Products({ section: { variant, props }, data }: PartProps<'products'>) 
       </Wrap>
     );
   }
-  const large = variant === 'large';
-  const columns = products.length === 1 ? 'max-w-md' : large ? 'sm:grid-cols-2' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4';
   return (
     <Wrap id="products" heading={props.heading}>
-      <ul className={`grid gap-x-4 gap-y-8 sm:gap-x-6 ${columns}`}>
-        {products.map((p) => (
-          <li key={p.id}>
-            <a href={`/p/${p.slug}`} className="group block">
-              <span className={`flex items-center justify-center overflow-hidden rounded-2xl bg-paper text-5xl font-bold text-line ${large ? 'aspect-[4/5]' : 'aspect-square'}`}>
-                {p.images[0] ? (
-                  <img src={large ? p.images[0].url : p.images[0].thumbUrl} alt="" loading="lazy" className="size-full object-cover" />
-                ) : (
-                  p.name[0]
-                )}
-              </span>
-              <span className={`mt-3 line-clamp-2 block font-semibold group-hover:underline ${large ? 'text-lg' : ''}`}>{p.name}</span>
-              <span className="mt-1 flex flex-wrap items-baseline gap-x-2">
-                <Price shop={shop} product={p} />
-                {p.maxQuantity < 1 && <span className="text-sm font-medium text-danger">{t.soldOut}</span>}
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      {products.length > 1 && <CategoryNav shop={shop} />}
+      <ProductGrid shop={shop} products={products} large={variant === 'large'} />
     </Wrap>
   );
 }

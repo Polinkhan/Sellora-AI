@@ -1,11 +1,15 @@
-import { Body, Controller, Get, Module, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Module, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import type { User } from '@sellora/db';
 import {
   PRODUCT_STATUSES,
+  categoriesSchema,
   createProductSchema,
+  importProductsSchema,
   updateProductSchema,
+  type CategoriesInput,
   type CreateProductInput,
+  type ImportProductsInput,
   type ProductStatus,
   type UpdateProductInput,
 } from '@sellora/shared';
@@ -14,6 +18,7 @@ import { CurrentUser } from '../auth/auth.guard';
 import { AuthModule } from '../auth/auth.module';
 import { ZodPipe } from '../common/zod.pipe';
 import { Roles, ShopId, ShopMemberOnly } from '../shops/shop.guard';
+import { CategoriesService } from './categories.service';
 import { ProductsService } from './products.service';
 
 const listSchema = z.object({ status: z.enum(PRODUCT_STATUSES).optional() });
@@ -31,6 +36,16 @@ export class ProductsController {
   @Get(':id')
   get(@ShopId() shopId: string, @Param('id') id: string) {
     return this.products.get(shopId, id);
+  }
+
+  @Post('import')
+  @Roles('owner', 'manager')
+  importMany(
+    @ShopId() shopId: string,
+    @CurrentUser() user: User,
+    @Body(new ZodPipe(importProductsSchema)) body: ImportProductsInput,
+  ) {
+    return this.products.importMany(shopId, user, body);
   }
 
   @Post()
@@ -55,6 +70,23 @@ export class ProductsController {
   }
 }
 
+@Controller('shops/:shopId/categories')
+@ShopMemberOnly()
+export class CategoriesController {
+  constructor(private readonly categories: CategoriesService) {}
+
+  @Get()
+  list(@ShopId() shopId: string) {
+    return this.categories.list(shopId);
+  }
+
+  @Put()
+  @Roles('owner', 'manager')
+  save(@ShopId() shopId: string, @Body(new ZodPipe(categoriesSchema)) body: CategoriesInput) {
+    return this.categories.save(shopId, body);
+  }
+}
+
 /** Read by the storefront server on behalf of every buyer, so the per-IP limit doesn't apply. */
 @Controller('public/shops/:subdomain/products')
 @SkipThrottle()
@@ -74,8 +106,8 @@ export class PublicProductsController {
 
 @Module({
   imports: [AuthModule],
-  controllers: [ProductsController, PublicProductsController],
-  providers: [ProductsService],
+  controllers: [ProductsController, CategoriesController, PublicProductsController],
+  providers: [ProductsService, CategoriesService],
   exports: [ProductsService],
 })
 export class ProductsModule {}

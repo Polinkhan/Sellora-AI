@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ThrottlerStorage } from '@nestjs/throttler';
-import { pageFromTemplate } from '@sellora/shared';
+import { pageFromTemplate, readProductSheet } from '@sellora/shared';
 import sharp from 'sharp';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -220,6 +220,35 @@ describe('Phase 1: products and orders', () => {
         { name: 'L', stock: 1 },
       ]);
       await pub('post', '/orders').send(orderFor(product.id, {}, { variantId: s.id })).expect(400);
+    });
+
+    it('groups products, and keeps them when a category is removed', async () => {
+      const saved = (await as(seller, 'put', '/categories').send({ categories: [{ name: 'Sarees' }, { name: 'শাল' }] }).expect(200)).body;
+      const [sarees, shawls] = saved;
+      const product = await newProduct({ categoryId: sarees.id });
+      expect((await pub('get', '').expect(200)).body.categories).toEqual([{ name: 'Sarees', slug: 'sarees' }]);
+      expect((await pub('get', '/products').expect(200)).body[0].category).toBe('sarees');
+
+      const theirs = (await as(rival, 'put', '/categories').send({ categories: [{ name: 'Sarees' }] }).expect(200)).body[0];
+      await as(seller, 'patch', `/products/${product.id}`).send({ categoryId: theirs.id }).expect(400);
+      await as(seller, 'put', '/categories').send({ categories: [{ id: theirs.id, name: 'Mine now' }] }).expect(400);
+      expect((await as(rival, 'get', '/categories').expect(200)).body[0].name).toBe('Sarees');
+
+      const after = await as(seller, 'put', '/categories').send({ categories: [{ id: shawls.id, name: 'Shawls' }] }).expect(200);
+      expect(after.body).toEqual([{ id: shawls.id, name: 'Shawls', slug: shawls.slug, products: 0 }]);
+      expect((await as(seller, 'get', `/products/${product.id}`).expect(200)).body.category).toBeNull();
+    });
+
+    it('imports a sheet in one go, or not at all', async () => {
+      const { products } = readProductSheet('Name,Price,Category,Option,Stock\nT-shirt,500,Tops,M,3\nT-shirt,550,Tops,L,2\nMug,200,Home,,9\nMug 2,200,home,,');
+      expect((await as(seller, 'post', '/products/import').send({ products, show: true }).expect(201)).body).toEqual({ added: 3 });
+      expect((await as(seller, 'get', '/categories').expect(200)).body.map((c: { name: string; products: number }) => [c.name, c.products])).toEqual([['Tops', 1], ['Home', 2]]);
+      expect((await pub('get', '/products/t-shirt').expect(200)).body.variants).toMatchObject([{ name: 'M', price: 50000 }, { name: 'L', price: 55000 }]);
+
+      const many = Array.from({ length: 31 }, (_, i) => ({ ...products[1], name: `Item ${i}`, category: `Group ${i}` }));
+      await as(seller, 'post', '/products/import').send({ products: many }).expect(400);
+      expect((await as(seller, 'get', '/products').expect(200)).body).toHaveLength(3);
+      await as(rival, 'post', '/products/import', seller.shopId).send({ products }).expect(404);
     });
 
     it('rejects an old price that is not higher, and files that are not images', async () => {

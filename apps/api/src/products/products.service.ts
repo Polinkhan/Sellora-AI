@@ -4,6 +4,7 @@ import {
   MAX_QUANTITY,
   suggestSubdomain,
   type CreateProductInput,
+  type ImportProductsInput,
   type ProductStatus,
   type UpdateProductInput,
 } from '@sellora/shared';
@@ -11,15 +12,19 @@ import { randomBytes } from 'node:crypto';
 import { lockShop } from '../common/lock';
 import { imageView } from '../media/media.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ensureCategories } from './categories.service';
 
 const include = {
+  category: { select: { name: true, slug: true } },
   variants: { orderBy: { position: 'asc' } },
   images: { orderBy: { position: 'asc' } },
 } satisfies Prisma.ProductInclude;
 
 const forBuyers = { ...include, shop: { select: { maxPerOrder: true } } } satisfies Prisma.ProductInclude;
 
-type FullProduct = Product & { variants: ProductVariant[]; images: Media[] };
+type FullProduct = Product & {
+  category: { name: string; slug: string } | null;
+  variants: ProductVariant[]; images: Media[] };
 
 @Injectable()
 export class ProductsService {
@@ -46,6 +51,7 @@ export class ProductsService {
     checkComparePrice(fields.price, fields.comparePrice);
     return this.prisma.$transaction(async (tx) => {
       await lockShop(tx, shopId);
+      await checkCategory(tx, shopId, fields.categoryId);
       const product = await tx.product.create({
         data: {
           ...fields,
@@ -81,6 +87,7 @@ export class ProductsService {
         fields.price ?? current.price,
         fields.comparePrice === undefined ? current.comparePrice : fields.comparePrice,
       );
+      await checkCategory(tx, shopId, fields.categoryId);
       await tx.product.update({ where: { id }, data: fields });
 
       if (variants) {
@@ -114,6 +121,35 @@ export class ProductsService {
       }
       return sellerView(await tx.product.findUniqueOrThrow({ where: { id }, include }));
     });
+  }
+
+  /** Adds many products at once. Either all of them are added or none. */
+  async importMany(shopId: string, user: User, { products, show }: ImportProductsInput) {
+    return this.prisma.$transaction(
+      async (tx) => {
+        await lockShop(tx, shopId);
+        const categories = await ensureCategories(tx, shopId, products.flatMap((p) => p.category ?? []));
+        for (const { category, variants, ...fields } of products) {
+          await tx.product.create({
+            data: {
+              ...fields,
+              shopId,
+              slug: await freeSlug(tx, shopId, fields.name),
+              status: show ? 'active' : 'draft',
+              categoryId: category ? categories.get(category.toLowerCase()) : null,
+              variants: {
+                create: variants.map((v, position) => ({ shopId, name: v.name, price: v.price, stock: v.stock ?? null, position })),
+              },
+            },
+          });
+        }
+        await tx.auditLog.create({
+          data: { shopId, actorId: user.id, action: 'product.imported', entity: 'shop', entityId: shopId, data: { count: products.length } },
+        });
+        return { added: products.length };
+      },
+      { timeout: 30_000 },
+    );
   }
 
   /** What buyers see. Only active products of active shops. */
@@ -154,6 +190,8 @@ function sellerView(p: FullProduct) {
     comparePrice: p.comparePrice,
     stock: p.stock,
     status: p.status,
+    categoryId: p.categoryId,
+    category: p.category?.name ?? null,
     images: p.images.map(imageView),
     variants: p.variants.map((v) => ({ id: v.id, name: v.name, price: v.price, stock: v.stock })),
     createdAt: p.createdAt,
@@ -177,6 +215,7 @@ function buyerView(p: FullProduct & { shop: { maxPerOrder: number | null } }) {
     description: p.description,
     price: p.price,
     comparePrice: p.comparePrice,
+    category: p.category?.slug ?? null,
     images: p.images.map(imageView),
     variants,
     maxQuantity: variants.length ? Math.max(...variants.map((v) => v.maxQuantity)) : orderable(p.stock),
@@ -185,6 +224,12 @@ function buyerView(p: FullProduct & { shop: { maxPerOrder: number | null } }) {
 
 function productNotFound() {
   return new NotFoundException({ error: 'product_not_found', message: 'Product not found.' });
+}
+
+async function checkCategory(tx: Prisma.TransactionClient, shopId: string, id?: string | null) {
+  if (id && !(await tx.category.count({ where: { id, shopId } }))) {
+    throw new BadRequestException({ error: 'unknown_category', message: 'This category was removed. Choose another.' });
+  }
 }
 
 function checkComparePrice(price: number, comparePrice: number | null) {

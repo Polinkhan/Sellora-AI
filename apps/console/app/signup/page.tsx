@@ -92,7 +92,8 @@ export default function SignupPage() {
         method: 'POST',
         body: JSON.stringify({ name, subdomain, category, sellerType, language: 'en' }),
       });
-      router.replace('/dashboard?welcome=1');
+      // People who already sell have a product list; the others start with one product.
+      router.replace(sellerType === 'existing' ? '/products/import' : '/products/new');
     });
   };
 

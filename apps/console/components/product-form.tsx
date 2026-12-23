@@ -3,8 +3,8 @@
 import { MAX_IMAGES, MAX_UPLOAD_BYTES, paisaToTaka, takaToPaisa, toAsciiDigits, type ProductStatus } from '@sellora/shared';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { ApiError, api, errorMessage, storefrontUrl, type Image, type Product } from '@/lib/api';
-import { useShop } from '@/lib/shop';
+import { ApiError, api, errorMessage, storefrontUrl, type Category, type Image, type Product } from '@/lib/api';
+import { useShop, useShopData } from '@/lib/shop';
 import { Button, Card, ErrorNote, Field, PageHeader, TakaInput, buttonClass, inputClass } from './ui';
 
 type VariantRow = { key: string; id?: string; name: string; price: string; stock: string; savedStock?: string };
@@ -23,6 +23,8 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
   const [price, setPrice] = useState(paisaToTaka(product?.price));
   const [comparePrice, setComparePrice] = useState(paisaToTaka(product?.comparePrice));
   const [stock, setStock] = useState(stockString(product?.stock ?? null));
+  const [categoryId, setCategoryId] = useState(product?.categoryId ?? '');
+  const { data: categories } = useShopData<Category[]>('/categories');
   const [images, setImages] = useState<Image[]>(product?.images ?? []);
   const [variants, setVariants] = useState<VariantRow[]>(toRows(product));
   const [uploading, setUploading] = useState(0);
@@ -83,6 +85,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
         price: paisa,
         comparePrice: compare,
         status,
+        categoryId: categoryId || null,
         imageIds: images.map((i) => i.id),
         // Unchanged stock is left out, so saving can't undo a sale made while this page was open.
         ...(!variants.length && (!product || stock !== stockString(product.stock)) ? { stock: stockValue(stock) } : {}),
@@ -186,6 +189,14 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
           <Field label="Product name" error={errors.name}>
             <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
+          {!!categories?.length && (
+            <Field label="Category" hint="Buyers can browse your shop by category." error={errors.categoryId}>
+              <select className={inputClass} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+                <option value="">No category</option>
+                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </Field>
+          )}
           <Field label="Description" hint="Material, size, what's in the box. Buyers see this below the price." error={errors.description}>
             <textarea rows={5} className={`${inputClass} h-auto py-3`} value={description} onChange={(e) => setDescription(e.target.value)} />
           </Field>

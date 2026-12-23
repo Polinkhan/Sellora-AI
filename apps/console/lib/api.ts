@@ -34,9 +34,13 @@ export type Product = {
   comparePrice: number | null;
   stock: number | null;
   status: ProductStatus;
+  categoryId: string | null;
+  category: string | null;
   images: Image[];
   variants: { id: string; name: string; price: number | null; stock: number | null }[];
 };
+
+export type Category = { id: string; name: string; slug: string; products: number };
 
 export type OrderRow = {
   id: string;

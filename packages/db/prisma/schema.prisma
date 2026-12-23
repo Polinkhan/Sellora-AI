@@ -141,6 +141,7 @@ model Shop {
   credits         CreditLedger[]
   auditLogs       AuditLog[]
   products        Product[]
+  categories      Category[]
   media           Media[]
   customers       Customer[]
   orders          Order[]
@@ -213,6 +214,20 @@ enum ProductStatus {
   archived
 }
 
+model Category {
+  id       String    @id @default(cuid())
+  shopId   String
+  name     String
+  /// Part of the public link, so it never changes after creation.
+  slug     String
+  position Int       @default(0)
+  shop     Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  products Product[]
+
+  @@unique([shopId, slug])
+  @@map("categories")
+}
+
 model Product {
   id           String           @id @default(cuid())
   shopId       String
@@ -225,9 +240,11 @@ model Product {
   /// Null = stock is not tracked. Ignored when the product has variants.
   stock        Int?
   status       ProductStatus    @default(draft)
+  categoryId   String?
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
   shop         Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  category     Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   variants     ProductVariant[]
   images       Media[]
   page         Page?

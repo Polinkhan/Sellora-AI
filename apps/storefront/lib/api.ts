@@ -10,6 +10,8 @@ export type Shop = {
   delivery: DeliveryRules;
   theme: Theme;
   hasCart: boolean;
+  /** Only those with something to buy. */
+  categories: { name: string; slug: string }[];
   /** Phone numbers are saved while buyers type, so the shop can call them. */
   savesIncomplete: boolean;
 };
@@ -24,6 +26,8 @@ export type Product = {
   description: string;
   price: number;
   comparePrice: number | null;
+  /** Slug of its category. */
+  category: string | null;
   images: Image[];
   variants: { id: string; name: string; price: number; maxQuantity: number }[];
   maxQuantity: number;

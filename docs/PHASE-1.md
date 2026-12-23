@@ -7,6 +7,7 @@ Goal: a seller can run a shop end to end without AI. Scope comes from the [maste
 ## Built
 
 - [x] Products: name, description, price, old price, photos, options with their own price and stock; live, hidden and archived
+- [x] Categories buyers can browse, and product import from a spreadsheet (pasted cells or CSV, Bangla headings and digits too)
 - [x] Photo upload: checked, resized, metadata (GPS) removed
 - [x] Storefront in English or Bangla: product grid, product page, link previews; a shop with one product opens on it
 - [x] Order form with cash on delivery, no account needed
@@ -30,7 +31,6 @@ Goal: a seller can run a shop end to end without AI. Scope comes from the [maste
 - [ ] Section types from the masterplan not built yet: comparison table
 - [ ] Page settings: Facebook Pixel ID, own title, description and share image
 - [ ] Clean-up of uploaded photos no product or page uses
-- [ ] Product categories and spreadsheet import
 - [ ] Fake-order checks that need an account: Cloudflare Turnstile, a courier's own fraud check, WhatsApp confirmation (Phase 3)
 - [ ] Instructions for an advance payment from high-risk buyers
 - [ ] Limit what one shop can add to the shared delivery history, before launch (see Decisions)

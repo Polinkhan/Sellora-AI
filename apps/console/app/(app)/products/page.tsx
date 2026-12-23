@@ -17,6 +17,8 @@ export default function ProductsPage() {
   return (
     <>
       <PageHeader title="Products">
+        {canEdit && <Link href="/products/categories" className={buttonClass('secondary')}>Categories</Link>}
+        {canEdit && <Link href="/products/import" className={buttonClass('secondary')}>Import</Link>}
         {canEdit && <Link href="/products/new" className={buttonClass()}>Add product</Link>}
       </PageHeader>
       <ErrorNote>{error}</ErrorNote>
@@ -25,7 +27,7 @@ export default function ProductsPage() {
         (archived ? (
           <Empty title="Nothing archived" text="Products you archive appear here. You can bring them back at any time." />
         ) : (
-          <Empty title="Add your first product" text="A photo, a name and a price are enough to start taking orders." />
+          <Empty title="Add your first product" text="A photo, a name and a price are enough to start taking orders. Already have a product list? Import it from a spreadsheet." />
         ))}
       {!!data?.length && (
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
@@ -38,7 +40,7 @@ export default function ProductsPage() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{p.name}</span>
-                  <span className="block text-sm text-muted">{stockText(p)}</span>
+                  <span className="block text-sm text-muted">{p.category && `${p.category}, `}{stockText(p)}</span>
                 </span>
                 <span className="hidden sm:block"><Badge tone={p.status === 'active' ? 'brand' : 'neutral'}>{LABELS[p.status]}</Badge></span>
                 <span className="w-24 text-right font-semibold tabular-nums">{formatTaka(p.price)}</span>

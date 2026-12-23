@@ -134,12 +134,18 @@ export class ShopsService {
   }
 
   private async publicView(shop: Shop) {
-    const [home, products] = await Promise.all([
+    const [home, products, categories] = await Promise.all([
       this.prisma.page.findUnique({
         where: { shopId_key: { shopId: shop.id, key: 'home' } },
         select: { publishedVersion: { select: { spec: true } } },
       }),
       this.prisma.product.count({ where: { shopId: shop.id, status: 'active' } }),
+      // Empty categories would lead buyers to an empty page.
+      this.prisma.category.findMany({
+        where: { shopId: shop.id, products: { some: { status: 'active' } } },
+        orderBy: { position: 'asc' },
+        select: { name: true, slug: true },
+      }),
     ]);
     const spec = pageSpecSchema.safeParse(home?.publishedVersion?.spec);
     return {
@@ -157,6 +163,7 @@ export class ShopsService {
       theme: (spec.success && spec.data.theme) || DEFAULT_THEME,
       /** One product is ordered straight from its page; several can go in a cart. */
       hasCart: products > 1,
+      categories,
       /** Tells the order form to save a buyer's phone before they finish, and to say so. */
       savesIncomplete: shop.saveIncomplete,
     };

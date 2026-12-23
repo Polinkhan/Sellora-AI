@@ -41,6 +41,17 @@ export function canMoveOrder(from: OrderStatus, to: OrderStatus): boolean {
 
 // Products
 
+export const MAX_CATEGORIES = 30;
+export const categoryNameSchema = z.string().trim().min(2, 'Category name is too short.').max(40, 'Category name is too long.');
+/** The whole list, in the order the shop shows it. Categories left out are removed; their products stay. */
+export const categoriesSchema = z.object({
+  categories: z
+    .array(z.object({ id: z.string().optional(), name: categoryNameSchema }))
+    .max(MAX_CATEGORIES, `Add up to ${MAX_CATEGORIES} categories.`)
+    .refine((c) => new Set(c.map((x) => x.name.toLowerCase())).size === c.length, 'Two categories have the same name.'),
+});
+export type CategoriesInput = z.infer<typeof categoriesSchema>;
+
 const price = z
   .number()
   .int()
@@ -77,6 +88,7 @@ const productFields = z.object({
   comparePrice: price.nullable(),
   stock,
   status: z.enum(PRODUCT_STATUSES),
+  categoryId: z.string().max(40).nullable(),
   imageIds: z.array(z.string()).max(MAX_IMAGES, `Add up to ${MAX_IMAGES} photos.`),
   variants: z
     .array(variantSchema)
@@ -92,6 +104,7 @@ export const createProductSchema = productFields.extend({
   comparePrice: productFields.shape.comparePrice.default(null),
   stock: productFields.shape.stock.default(null),
   status: productFields.shape.status.default('draft'),
+  categoryId: productFields.shape.categoryId.default(null),
   imageIds: productFields.shape.imageIds.default([]),
   variants: productFields.shape.variants.default([]),
 });
