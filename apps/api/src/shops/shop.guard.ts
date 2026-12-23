@@ -12,6 +12,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import type { MemberRole } from '@sellora/db';
 import { SessionGuard, type AuthedRequest } from '../auth/auth.guard';
+import { limitToShop } from '../prisma/shop-scope';
 import { PrismaService } from '../prisma/prisma.service';
 
 const ROLES = 'shop_roles';
@@ -43,6 +44,7 @@ export class ShopGuard implements CanActivate {
       throw new ForbiddenException({ error: 'not_allowed', message: "Your role in this shop doesn't allow this." });
     }
     req.shopId = member.shopId;
+    limitToShop(member.shopId);
     return true;
   }
 }
