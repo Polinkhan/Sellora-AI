@@ -17,7 +17,19 @@
     "dev": {
       "dependsOn": ["^build"],
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "REDIS_URL",
+        "API_PORT",
+        "CONSOLE_URL",
+        "OTP_SECRET",
+        "SESSION_SECRET",
+        "SMS_PROVIDER",
+        "NEXT_PUBLIC_*",
+        "STOREFRONT_ROOT_DOMAIN",
+        "API_INTERNAL_URL"
+      ]
     }
   }
 }

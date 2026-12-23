@@ -24,17 +24,17 @@ Needs Node 22+, pnpm 11 and Docker.
 cp .env.example .env
 pnpm install
 pnpm db:up              # Postgres and Redis in Docker
-set -a; . ./.env; set +a
 pnpm db:deploy          # apply migrations
 pnpm dev                # API :4000, console :3000, storefront :3001, worker
 ```
+
+The root scripts load `.env` for you. A new variable the apps need in development must also be listed under `dev.passThroughEnv` in `turbo.json`, or Turborepo drops it.
 
 Then open http://localhost:3000. Login codes are printed in the API log (`SMS_PROVIDER=console`), so no SMS gateway is needed. After you create a shop, it's live at `http://<subdomain>.localhost:3001` (browsers send `*.localhost` to your own machine).
 
 ## Tests
 
 ```bash
-set -a; . ./.env; set +a
 pnpm test:setup         # creates the sellora_test database and migrates it
 pnpm test
 ```

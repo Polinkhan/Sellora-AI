@@ -6,17 +6,17 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "turbo run dev",
-    "build": "turbo run build",
+    "dev": ". ./scripts/env.sh && turbo run dev",
+    "build": ". ./scripts/env.sh && turbo run build",
     "typecheck": "turbo run typecheck",
-    "test": "turbo run test",
+    "test": ". ./scripts/env.sh && turbo run test",
     "format": "prettier --write .",
     "db:up": "docker compose up -d postgres redis",
     "db:down": "docker compose down",
     "db:generate": "pnpm --filter @sellora/db generate",
-    "db:migrate": "pnpm --filter @sellora/db migrate:dev",
-    "db:deploy": "pnpm --filter @sellora/db migrate:deploy",
-    "test:setup": "docker compose exec -T postgres psql -U sellora -tc \"SELECT 1 FROM pg_database WHERE datname='sellora_test'\" | grep -q 1 || docker compose exec -T postgres createdb -U sellora sellora_test; DATABASE_URL=$TEST_DATABASE_URL pnpm --filter @sellora/db migrate:deploy"
+    "db:migrate": ". ./scripts/env.sh && pnpm --filter @sellora/db migrate:dev",
+    "db:deploy": ". ./scripts/env.sh && pnpm --filter @sellora/db migrate:deploy",
+    "test:setup": ". ./scripts/env.sh && docker compose exec -T postgres psql -U sellora -tc \"SELECT 1 FROM pg_database WHERE datname='sellora_test'\" | grep -q 1 || docker compose exec -T postgres createdb -U sellora sellora_test; DATABASE_URL=$TEST_DATABASE_URL pnpm --filter @sellora/db migrate:deploy"
   },
   "devDependencies": {
     "prettier": "^3.5.3",
