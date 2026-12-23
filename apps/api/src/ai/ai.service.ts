@@ -129,7 +129,8 @@ export class AiService {
     }
   }
 
-  private async checkSpending(shopId: string) {
+  /** Stops AI work when it costs us far more than it should. */
+  async checkSpending(shopId: string) {
     const spent = (where: Prisma.AiCallWhereInput) => this.prisma.aiCall.aggregate({ where, _sum: { costMicros: true } }).then((r) => (r._sum.costMicros ?? 0) / 1e6);
     const [shop, everyone] = await Promise.all([
       spent({ shopId, createdAt: { gt: new Date(Date.now() - 30 * DAY) } }),

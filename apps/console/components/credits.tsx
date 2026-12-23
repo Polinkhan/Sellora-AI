@@ -11,6 +11,7 @@ const REASONS: Record<string, string> = {
   topup_grant: 'Credits you bought',
   gift_grant: 'Gift from Sellora AI',
   ai_job: 'AI work',
+  bot: 'Messenger answer',
   ai_refund: 'Given back, the work failed',
   expired: 'Expired',
 };

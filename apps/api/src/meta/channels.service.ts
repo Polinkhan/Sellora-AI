@@ -6,7 +6,9 @@ import {
   WHATSAPP_RATES,
   messagesPerOrder,
   templateName,
+  facebookSettingsSchema,
   whatsappSettingsSchema,
+  type FacebookSettings,
   type ConnectPagesInput,
   type ConnectWhatsappInput,
   type FinishFacebookInput,
@@ -61,10 +63,10 @@ export class ChannelsService {
     return {
       ready: this.ready,
       mock: this.meta.mock,
-      plan: { facebook: features.facebookPages, whatsapp: features.whatsapp },
+      plan: { facebook: features.facebookPages, whatsapp: features.whatsapp, marketing: features.marketing },
       /** For Meta's own sign-up window. Not secret. */
       signup: { appId: META_APP_ID, version: META_GRAPH_VERSION, configId: META_WHATSAPP_CONFIG_ID },
-      pages: channels.filter((c) => c.kind === 'facebook').map((c) => ({ id: c.id, name: c.name, problem: c.problem })),
+      pages: channels.filter((c) => c.kind === 'facebook').map((c) => ({ id: c.id, name: c.name, problem: c.problem, settings: readReplies(c) })),
       whatsapp: number
         ? {
             id: number.id,
@@ -84,7 +86,8 @@ export class ChannelsService {
 
   async loginUrl(shopId: string, user: User) {
     await this.requireFacebook(shopId);
-    return { url: this.meta.loginUrl(sign({ shopId, userId: user.id, until: Date.now() + STATE_MS })) };
+    const { marketing } = await this.plans.features(shopId);
+    return { url: this.meta.loginUrl(sign({ shopId, userId: user.id, until: Date.now() + STATE_MS }), marketing) };
   }
 
   /** After Facebook sends the seller back: the Pages they may connect. Tokens stay sealed in the ticket. */
@@ -121,6 +124,26 @@ export class ChannelsService {
   private async requireFacebook(shopId: string) {
     if (!this.ready) throw notReady();
     if (!(await this.plans.features(shopId)).facebookPages) throw planError('Publishing to a Facebook Page is part of the Starter plan and larger ones.');
+  }
+
+  /** Which automatic answers a Page gives. Meta only tells us about a Page while one of them is on. */
+  async updateReplies(shopId: string, id: string, settings: FacebookSettings) {
+    if (!(await this.plans.features(shopId)).marketing) throw planError('Automatic replies are part of the Pro plan.');
+    const page = await this.prisma.channel.findFirst({ where: { id, shopId, kind: 'facebook' } });
+    if (!page) throw new NotFoundException({ error: 'not_connected', message: 'Connect this Page first.' });
+    const { token } = this.secrets(page);
+    if (settings.comments === 'off' && !settings.bot) await this.meta.leavePage(page.externalId, token).catch(() => undefined);
+    else {
+      try {
+        await this.meta.followPage(page.externalId, token);
+      } catch (e) {
+        // The Page was connected before Pro, so Facebook hasn't asked for these permissions yet.
+        if (e instanceof OutsideError && e.kind === 'auth') throw new BadRequestException({ error: 'more_permissions', message: 'Facebook needs your permission for this. Press "Add or reconnect a Page", allow everything it asks, and try again.' });
+        await this.ask(() => Promise.reject(e));
+      }
+    }
+    await this.prisma.channel.update({ where: { id }, data: { settings } });
+    return this.list(shopId);
   }
 
   /* WhatsApp */
@@ -196,6 +219,7 @@ export class ChannelsService {
     for (const { id, shopId, kind, name } of channels) {
       await this.prisma.$transaction([
         this.prisma.post.updateMany({ where: { channelId: id, status: 'scheduled' }, data: { status: 'draft', scheduledAt: null, problem: `${name} was disconnected, so this post was not published.` } }),
+        this.prisma.comment.deleteMany({ where: { post: { channelId: id } } }),
         this.prisma.channel.deleteMany({ where: { id } }),
         this.prisma.auditLog.create({ data: { shopId, actorId, action: 'channel.disconnected', entity: 'channel', entityId: id, data: { kind, name } } }),
       ]);
@@ -270,6 +294,7 @@ export class ChannelsService {
 }
 
 export const readSettings = (c: Pick<Channel, 'settings'>): WhatsappSettings => whatsappSettingsSchema.catch(whatsappSettingsSchema.parse({})).parse(c.settings);
+export const readReplies = (c: Pick<Channel, 'settings'>): FacebookSettings => facebookSettingsSchema.catch(facebookSettingsSchema.parse({})).parse(c.settings);
 export const approved = (templates: { name: string; language: Language; status: string }[], name: string, language: Language) => templates.some((t) => t.name === name && t.language === language && t.status === 'approved');
 
 const notReady = () => new ForbiddenException({ error: 'channels_off', message: 'Connecting Facebook and WhatsApp opens soon.' });

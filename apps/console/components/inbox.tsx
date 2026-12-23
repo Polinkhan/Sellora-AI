@@ -8,7 +8,7 @@ import type { Inbox, Thread } from '@/lib/channels';
 import { useT } from '@/lib/i18n';
 import { useShop } from '@/lib/shop';
 import { Bubble, INBOX_READ, usePolled } from './messages';
-import { Button, Empty, ErrorNote, OrderBadge, PageHeader, buttonClass, dateTime, inputClass } from './ui';
+import { Badge, Button, Empty, ErrorNote, OrderBadge, PageHeader, buttonClass, dateTime, inputClass } from './ui';
 
 /** The list, with the open conversation beside it. On phones one at a time. */
 export function InboxView({ open }: { open?: string }) {
@@ -22,12 +22,18 @@ export function InboxView({ open }: { open?: string }) {
       <ErrorNote>{error && !data && t(error)}</ErrorNote>
       {!data && !error && <p className="text-slate">{t('Loading messages…')}</p>}
       {data && !data.inPlan && (
-        <Empty title={t('Answer WhatsApp messages here')} text={t('You and your staff share one inbox, with each buyer’s orders beside the chat. Part of the Growth plan and larger ones.')}>
+        <Empty title={t('Answer buyers here')} text={t('You and your staff share one inbox, with each buyer’s orders beside the chat. Part of the Growth plan and larger ones.')}>
           {canEdit && <Link href="/settings/plan" className={buttonClass()}>{t('See plans')}</Link>}
         </Empty>
       )}
+      {!!data?.comments && (
+        <Link href="/inbox/comments" className={`flex items-center justify-between gap-4 rounded-2xl border border-line bg-white px-5 py-4 font-semibold hover:border-ink ${open ? '!hidden' : ''}`}>
+          <span>{t('Comments waiting for an answer: {n}', { n: data.comments })}</span>
+          <span className="text-sm text-brand">{t('Read them')}</span>
+        </Link>
+      )}
       {data?.inPlan && none && (
-        <Empty title={t('No messages yet')} text={data.connected ? t('Messages buyers send to your WhatsApp number appear here.') : t('Connect your WhatsApp number, and messages from buyers appear here.')}>
+        <Empty title={t('No messages yet')} text={data.connected ? t('Messages buyers send to your WhatsApp number or your Page appear here.') : t('Connect your WhatsApp number, and messages from buyers appear here.')}>
           {!data.connected && canEdit && <Link href="/settings/channels" className={buttonClass()}>{t('Connect WhatsApp')}</Link>}
         </Empty>
       )}
@@ -39,6 +45,7 @@ export function InboxView({ open }: { open?: string }) {
                 <Link href={`/inbox/${c.id}`} aria-current={c.id === open ? 'page' : undefined} className={`flex flex-col gap-1 px-4 py-3 hover:bg-paper ${c.id === open ? 'bg-paper' : ''}`}>
                   <span className="flex items-center justify-between gap-2">
                     <span className={`truncate ${c.unread ? 'font-bold' : 'font-semibold'}`}>{c.name || c.contact}</span>
+                    {c.needsPerson && <Badge tone="danger">{t('Needs you')}</Badge>}
                     {c.unread > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-xs font-bold text-white">{c.unread}<span className="sr-only"> {t('unread')}</span></span>}
                   </span>
                   <span className="flex items-center justify-between gap-3 text-sm text-muted">
@@ -77,6 +84,18 @@ function Conversation({ id, onRead }: { id: string; onRead: () => void }) {
     }).catch(() => undefined);
   }, [unread, count, shop.id, id, onRead]);
 
+  async function switchBot(on: boolean) {
+    setBusy(true);
+    setError('');
+    try {
+      setData(await api<Thread>(`/shops/${shop.id}/inbox/${id}/bot`, { method: 'POST', body: JSON.stringify({ on }) }));
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function send(e: FormEvent) {
     e.preventDefault();
     if (!text.trim() || busy) return;
@@ -98,11 +117,18 @@ function Conversation({ id, onRead }: { id: string; onRead: () => void }) {
       <header className="flex flex-col gap-2 border-b border-line bg-white px-4 py-3">
         <div className="flex items-center gap-3">
           <Link href="/inbox" className="text-sm font-semibold text-brand hover:underline md:hidden">{t('Back')}</Link>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h2 className="truncate font-bold">{data.name || data.contact}</h2>
-            {/^\d+$/.test(data.contact) && <a href={`tel:${data.contact}`} className="text-sm text-brand hover:underline">{data.contact}</a>}
+            {data.kind === 'messenger' ? <p className="text-sm text-muted">Messenger</p> : /^\d+$/.test(data.contact) && <a href={`tel:${data.contact}`} className="text-sm text-brand hover:underline">{data.contact}</a>}
           </div>
         </div>
+        {data.bot && (
+          <label className="flex cursor-pointer flex-wrap items-center gap-2 text-sm">
+            <input type="checkbox" className="size-5 accent-brand" disabled={busy} checked={data.bot === 'on'} onChange={(e) => void switchBot(e.target.checked)} />
+            <span className="font-semibold">{t('Answer automatically')}</span>
+            {data.needsPerson && <span className="text-danger">{t('This buyer waits for you.')}</span>}
+          </label>
+        )}
         {data.orders.length > 0 && (
           <ul className="flex gap-2 overflow-x-auto">
             {data.orders.map((o) => (
@@ -120,7 +146,7 @@ function Conversation({ id, onRead }: { id: string; onRead: () => void }) {
             <Button type="submit" disabled={busy || !text.trim()}>{t('Send')}</Button>
           </form>
         ) : (
-          <p className="px-1 py-2 text-sm text-slate">{t('You can write for 24 hours after a buyer’s last message. After that, WhatsApp only allows approved messages, so call them instead.')}</p>
+          <p className="px-1 py-2 text-sm text-slate">{data.kind === 'messenger' ? t('You can write once this person writes to you, for 24 hours.') : t('You can write for 24 hours after a buyer’s last message. After that, WhatsApp only allows approved messages, so call them instead.')}</p>
         )}
       </div>
     </section>

@@ -2,14 +2,19 @@ import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get,
 import { SkipThrottle } from '@nestjs/throttler';
 import type { User } from '@sellora/db';
 import {
+  answerCommentSchema,
+  botSwitchSchema,
   connectPagesSchema,
   connectWhatsappSchema,
+  facebookSettingsSchema,
   finishFacebookSchema,
   publishPostSchema,
   replySchema,
   whatsappSettingsSchema,
+  type AnswerCommentInput,
   type ConnectPagesInput,
   type ConnectWhatsappInput,
+  type FacebookSettings,
   type FinishFacebookInput,
   type PublishPostInput,
   type ReplyInput,
@@ -18,6 +23,7 @@ import {
 import { createHmac, randomBytes } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { CurrentUser } from '../auth/auth.guard';
+import { AiModule } from '../ai/ai.module';
 import { AuthModule } from '../auth/auth.module';
 import { ZodPipe } from '../common/zod.pipe';
 import { config } from '../config';
@@ -29,6 +35,7 @@ import { ChannelsService, sameText } from './channels.service';
 import { MessagesService } from './messages.service';
 import { LiveMeta, MetaApi, MockMeta } from './meta-api';
 import { PublishingService } from './publishing.service';
+import { RepliesService } from './replies.service';
 import { WebhooksService, type MetaEvent } from './webhooks.service';
 
 @Controller('shops/:shopId/channels')
@@ -69,6 +76,11 @@ export class ChannelsController {
     return this.channels.updateWhatsapp(shopId, body);
   }
 
+  @Put(':id/replies')
+  replies(@ShopId() shopId: string, @Param('id') id: string, @Body(new ZodPipe(facebookSettingsSchema)) body: FacebookSettings) {
+    return this.channels.updateReplies(shopId, id, body);
+  }
+
   @Delete(':id')
   disconnect(@ShopId() shopId: string, @CurrentUser() user: User, @Param('id') id: string) {
     return this.channels.disconnect(shopId, user, id);
@@ -97,7 +109,10 @@ export class PublishingController {
 @Controller('shops/:shopId')
 @ShopMemberOnly()
 export class InboxController {
-  constructor(private readonly messages: MessagesService) {}
+  constructor(
+    private readonly messages: MessagesService,
+    private readonly replies: RepliesService,
+  ) {}
 
   @Get('inbox')
   inbox(@ShopId() shopId: string) {
@@ -124,6 +139,23 @@ export class InboxController {
     res.send(data);
   }
 
+  @Get('comments')
+  comments(@ShopId() shopId: string) {
+    return this.replies.comments(shopId);
+  }
+
+  @Post('comments/:id/answer')
+  @HttpCode(200)
+  answer(@ShopId() shopId: string, @Param('id') id: string, @Body(new ZodPipe(answerCommentSchema)) { text }: AnswerCommentInput) {
+    return this.replies.answerByHand(shopId, id, text);
+  }
+
+  @Post('comments/:id/done')
+  @HttpCode(200)
+  done(@ShopId() shopId: string, @Param('id') id: string) {
+    return this.replies.done(shopId, id);
+  }
+
   @Get('inbox/:id')
   thread(@ShopId() shopId: string, @Param('id') id: string) {
     return this.messages.thread(shopId, id);
@@ -133,6 +165,12 @@ export class InboxController {
   @HttpCode(200)
   read(@ShopId() shopId: string, @Param('id') id: string) {
     return this.messages.markRead(shopId, id);
+  }
+
+  @Post('inbox/:id/bot')
+  @HttpCode(200)
+  bot(@ShopId() shopId: string, @Param('id') id: string, @Body(new ZodPipe(botSwitchSchema)) { on }: { on: boolean }) {
+    return this.messages.switchBot(shopId, id, on);
   }
 
   @Post('inbox/:id/messages')
@@ -203,9 +241,9 @@ function readSignedRequest(request: unknown): string {
 }
 
 @Module({
-  imports: [AuthModule, MediaModule, OrdersModule, PostsModule],
+  imports: [AiModule, AuthModule, MediaModule, OrdersModule, PostsModule],
   controllers: [ChannelsController, PublishingController, InboxController, MetaWebhooksController],
-  providers: [ChannelsService, PublishingService, MessagesService, WebhooksService, { provide: MetaApi, useFactory: () => (config().META_PROVIDER === 'live' ? new LiveMeta() : new MockMeta()) }],
+  providers: [ChannelsService, PublishingService, MessagesService, RepliesService, WebhooksService, { provide: MetaApi, useFactory: () => (config().META_PROVIDER === 'live' ? new LiveMeta() : new MockMeta()) }],
   exports: [ChannelsService, MessagesService, WebhooksService, MetaApi],
 })
 export class MetaModule {}

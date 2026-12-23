@@ -1,12 +1,12 @@
-import type { OrderStatus, WhatsappSettings } from '@sellora/shared';
+import type { FacebookSettings, OrderStatus, WhatsappSettings } from '@sellora/shared';
 
 export type Channels = {
   /** Off until this server has a Meta app. */
   ready: boolean;
   mock: boolean;
-  plan: { facebook: boolean; whatsapp: 'off' | 'notifications' | 'inbox' | 'campaigns' };
+  plan: { facebook: boolean; whatsapp: 'off' | 'notifications' | 'inbox' | 'campaigns'; marketing: boolean };
   signup: { appId: string; version: string; configId: string };
-  pages: { id: string; name: string; problem: string | null }[];
+  pages: { id: string; name: string; problem: string | null; settings: FacebookSettings }[];
   whatsapp: {
     id: string;
     name: string;
@@ -33,8 +33,8 @@ export type Message = {
   createdAt: string;
 };
 
-export type Conversation = { id: string; kind: string; contact: string; name: string; unread: number; canReply: boolean; lastMessageAt: string };
-export type Inbox = { inPlan: boolean; connected: boolean; conversations: (Conversation & { last: Message | null })[] };
+export type Conversation = { id: string; kind: string; contact: string; name: string; unread: number; canReply: boolean; lastMessageAt: string; /** Null where nothing answers by itself. */ bot: 'on' | 'paused' | null; needsPerson: boolean };
+export type Inbox = { inPlan: boolean; connected: boolean; /** Comments that wait for a person. */ comments: number; conversations: (Conversation & { last: Message | null })[] };
 export type Thread = Conversation & { messages: Message[]; orders: { id: string; number: number; status: OrderStatus; total: number; createdAt: string }[] };
 
 export const MESSAGE_STATUS: Record<Message['status'], string> = {

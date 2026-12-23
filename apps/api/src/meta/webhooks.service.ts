@@ -6,6 +6,7 @@ import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ChannelsService, sameText } from './channels.service';
 import { MessagesService } from './messages.service';
+import { RepliesService, type FeedValue, type MessengerEvent } from './replies.service';
 
 const MAX_TRIES = 5;
 const KEEP_DAYS = 30;
@@ -30,7 +31,7 @@ type WhatsappValue = {
   message_template_id?: number | string;
   reason?: string;
 };
-export type MetaEvent = { object?: string; entry?: { id: string; changes?: { field: string; value: WhatsappValue }[] }[] };
+export type MetaEvent = { object?: string; entry?: { id: string; changes?: { field: string; value: WhatsappValue & FeedValue }[]; messaging?: MessengerEvent[] }[] };
 
 /** Takes in what Meta sends: checks the signature, stores the event, and handles it from a job. */
 @Injectable()
@@ -42,6 +43,7 @@ export class WebhooksService {
     private readonly jobs: JobsService,
     private readonly messages: MessagesService,
     private readonly channels: ChannelsService,
+    private readonly replies: RepliesService,
   ) {
     jobs.handle('webhook.handle', ({ id }: { id: string }) => this.handle(id));
     jobs.every('webhooks.sweep', 2 * 60_000, () => this.sweep());
@@ -82,7 +84,9 @@ export class WebhooksService {
     for (const entry of event.entry ?? []) {
       for (const { field, value } of entry.changes ?? []) {
         if (event.object === 'whatsapp_business_account') await this.whatsapp(field, value);
+        if (event.object === 'page' && field === 'feed') await this.replies.comment(entry.id, value);
       }
+      if (event.object === 'page') for (const m of entry.messaging ?? []) await this.replies.message(entry.id, m);
     }
   }
 

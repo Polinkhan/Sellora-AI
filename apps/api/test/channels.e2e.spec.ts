@@ -67,7 +67,7 @@ describe('Phase 3: Facebook and WhatsApp', () => {
     it('connects a Page once, to one shop, and never shows its token', async () => {
       const connected = await connectPage();
       expect(connected.status).toBe(201);
-      expect(connected.body.pages).toEqual([{ id: expect.any(String), name: 'My Test Page', problem: null }]);
+      expect(connected.body.pages).toEqual([{ id: expect.any(String), name: 'My Test Page', problem: null, settings: { comments: 'off', bot: false } }]);
       expect(JSON.stringify(connected.body)).not.toContain('token-1');
       expect((await h.prisma.channel.findFirstOrThrow()).credentials).not.toContain('token-1');
       // Again is fine: it renews the token.

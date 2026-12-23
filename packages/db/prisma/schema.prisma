@@ -179,6 +179,7 @@ model Shop {
   domain          Domain?
   reports         Report[]
   visits          Visits[]
+  comments        Comment[]
 
   @@index([deleteAt])
   @@map("shops")
@@ -444,6 +445,7 @@ model Post {
   updatedAt   DateTime   @updatedAt
   channel     Channel?   @relation(fields: [channelId], references: [id], onDelete: SetNull)
   orders      Order[]
+  comments    Comment[]
   shop        Shop       @relation(fields: [shopId], references: [id], onDelete: Cascade)
   product     Product?   @relation(fields: [productId], references: [id], onDelete: SetNull)
 
@@ -525,6 +527,12 @@ model Conversation {
   /// The buyer's last message. Free text can be sent for 24 hours after it.
   lastInboundAt DateTime?
   lastMessageAt DateTime  @default(now())
+  /// The bot stays quiet until then, because a person took over.
+  botOffUntil   DateTime?
+  /// The buyer's message the bot dealt with last, so two workers don't both answer it.
+  botSeenId     String?
+  /// The bot couldn't answer, so someone from the shop has to.
+  needsPerson   Boolean   @default(false)
   createdAt     DateTime  @default(now())
   shop          Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
   messages      Message[]
@@ -574,6 +582,28 @@ model Message {
   @@index([orderId, createdAt])
   @@index([status, updatedAt])
   @@map("messages")
+}
+
+/// Comments under posts published from here. Deleted after 90 days, or when the writer deletes them.
+model Comment {
+  id         String   @id @default(cuid())
+  shopId     String
+  postId     String
+  /// Meta's id. A repeated webhook finds the comment by it.
+  externalId String   @unique
+  /// The writer's id on this Page.
+  fromId     String
+  name       String
+  text       String
+  /// answered, waiting, failed or seen.
+  status     String   @default("waiting")
+  createdAt  DateTime @default(now())
+  shop       Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, status, createdAt])
+  @@index([postId, createdAt])
+  @@map("comments")
 }
 
 /// Events from other companies, kept as they came until they are handled. Deleted after 30 days.

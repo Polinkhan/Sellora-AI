@@ -24,6 +24,7 @@ export const SWITCHES = {
   ai: { name: 'AI', effect: 'No new AI work starts. Running work finishes.' },
   publishing: { name: 'Facebook posts', effect: 'Posts wait, and go out when this is on again.' },
   whatsapp: { name: 'WhatsApp messages', effect: 'Messages wait. Order news older than 6 hours is dropped.' },
+  replies: { name: 'Automatic replies', effect: 'Comments and Messenger messages wait for a person.' },
   payments: { name: 'Payments', effect: 'Nobody can start a payment. Started ones still count.' },
 } as const;
 export type SwitchKey = keyof typeof SWITCHES;

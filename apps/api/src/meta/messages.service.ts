@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma, type Channel, type Conversation, type Message, type MessageStatus, type OrderEvent, type User } from '@sellora/db';
 import {
+  BOT_PAUSE_HOURS,
   COURIER_NAMES,
   ORDER_MESSAGE_TEXT,
   REPLY_WINDOW_MS,
@@ -20,7 +21,7 @@ import { JobsService } from '../jobs/jobs.service';
 import { OrdersService } from '../orders/orders.service';
 import { PlansService, planError } from '../plans/plans.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { ChannelsService, approved, readSettings } from './channels.service';
+import { ChannelsService, approved, readReplies, readSettings } from './channels.service';
 import { MetaApi, MetaError, type TemplateSend } from './meta-api';
 
 const MAX_TRIES = 5;
@@ -35,6 +36,9 @@ const ERRORS: Record<number, string> = {
   131042: 'WhatsApp has no payment method for your account. Add one in WhatsApp Manager.',
   131049: 'WhatsApp held this message back to limit marketing.',
   131050: 'This buyer stopped marketing messages.',
+  // Messenger
+  10: 'More than 24 hours passed since the buyer wrote, so Messenger no longer delivers this.',
+  551: "This person can't get messages right now.",
 };
 
 type Inbound = { from: string; name: string; id: string; at: Date; type: string; body: string; data: Prisma.InputJsonObject | null; payload: string | null };
@@ -162,23 +166,25 @@ export class MessagesService {
     return channel;
   }
 
-  private conversation(tx: Prisma.TransactionClient, shopId: string, contact: string, name: string, kind = 'whatsapp'): Promise<Conversation> {
+  conversation(tx: Prisma.TransactionClient, shopId: string, contact: string, name: string, kind = 'whatsapp'): Promise<Conversation> {
     return tx.conversation.upsert({ where: { shopId_kind_contact: { shopId, kind, contact } }, create: { shopId, kind, contact, name }, update: name ? { name } : {} });
   }
 
   /* Sending */
 
   async send(id: string) {
-    if (await this.switches.isOff('whatsapp')) return;
+    const kind = (await this.prisma.message.findUnique({ where: { id }, select: { conversation: { select: { kind: true } } } }))?.conversation.kind;
+    if (!kind || (kind === 'whatsapp' && (await this.switches.isOff('whatsapp')))) return;
+    const app = kind === 'whatsapp' ? 'WhatsApp' : 'Facebook';
     const { count } = await this.prisma.message.updateMany({ where: { id, status: 'queued' }, data: { status: 'sending', attempts: { increment: 1 } } });
     if (!count) return;
     const message = await this.prisma.message.findUniqueOrThrow({ where: { id }, include: { conversation: true } });
     const channel = message.channelId ? await this.prisma.channel.findUnique({ where: { id: message.channelId } }) : null;
-    if (!channel) return this.failed(id, 'The WhatsApp number was disconnected.');
+    if (!channel) return this.failed(id, kind === 'whatsapp' ? 'The WhatsApp number was disconnected.' : 'The Page was disconnected.');
     const { token } = this.channels.secrets(channel);
     const to = message.conversation.contact;
     try {
-      const externalId = message.type === 'template' ? await this.meta.sendTemplate(channel.externalId, token, to, message.data as unknown as TemplateSend) : await this.meta.sendText(channel.externalId, token, to, message.body);
+      const externalId = kind === 'messenger' ? await this.meta.sendMessenger(channel.externalId, token, to, message.body) : message.type === 'template' ? await this.meta.sendTemplate(channel.externalId, token, to, message.data as unknown as TemplateSend) : await this.meta.sendText(channel.externalId, token, to, message.body);
       await this.prisma.message.updateMany({ where: { id, status: 'sending' }, data: { status: 'sent', externalId } });
     } catch (e) {
       await this.channels.failed(channel, e);
@@ -189,7 +195,7 @@ export class MessagesService {
       if (!(e instanceof OutsideError)) this.logger.error(`Message ${id}: ${e}`);
       const known = e instanceof MetaError && e.code ? ERRORS[e.code] : undefined;
       // Without an answer it may have arrived. Sending it again could annoy the buyer.
-      await this.failed(id, known ?? (e instanceof OutsideError && e.kind !== 'unsure' ? e.message : "WhatsApp didn't answer, so this may not have arrived."));
+      await this.failed(id, known ?? (e instanceof OutsideError && e.kind !== 'unsure' ? e.message : `${app} didn't answer, so this may not have arrived.`));
     }
   }
 
@@ -202,7 +208,7 @@ export class MessagesService {
     const old = new Date(Date.now() - 3 * 60_000);
     const waiting = await this.prisma.message.findMany({ where: { status: 'queued', updatedAt: { lt: old } }, select: { id: true }, take: 100 });
     for (const { id } of waiting) await this.jobs.add('message.send', { id });
-    await this.prisma.message.updateMany({ where: { status: 'sending', updatedAt: { lt: old } }, data: { status: 'failed', error: "WhatsApp didn't answer, so this may not have arrived." } });
+    await this.prisma.message.updateMany({ where: { status: 'sending', updatedAt: { lt: old } }, data: { status: 'failed', error: "There was no answer, so this may not have arrived." } });
   }
 
   /* What Meta tells us */
@@ -255,7 +261,7 @@ export class MessagesService {
     }
   }
 
-  private async sendText(channel: Pick<Channel, 'id' | 'shopId'>, conversationId: string, body: string, sentById: string | null, orderId: string | null = null) {
+  async sendText(channel: Pick<Channel, 'id' | 'shopId'>, conversationId: string, body: string, sentById: string | null, orderId: string | null = null) {
     const { id } = await this.prisma.message.create({ data: { shopId: channel.shopId, conversationId, channelId: channel.id, outbound: true, status: 'queued', body, sentById, orderId } });
     await this.prisma.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: new Date() } });
     await this.jobs.add('message.send', { id });
@@ -265,13 +271,16 @@ export class MessagesService {
 
   async inbox(shopId: string) {
     const { whatsapp } = await this.plans.features(shopId);
-    const connected = (await this.prisma.channel.count({ where: { shopId, kind: 'whatsapp' } })) > 0;
-    if (whatsapp !== 'inbox' && whatsapp !== 'campaigns') return { inPlan: false, connected, conversations: [] };
+    const channels = await this.prisma.channel.findMany({ where: { shopId } });
+    const connected = channels.some((c) => c.kind === 'whatsapp' || readReplies(c).bot);
+    if (whatsapp !== 'inbox' && whatsapp !== 'campaigns') return { inPlan: false, connected, comments: 0, conversations: [] };
+    const comments = await this.prisma.comment.count({ where: { shopId, status: { in: ['waiting', 'failed'] } } });
     const conversations = await this.prisma.conversation.findMany({ where: { shopId }, include: { messages: { orderBy: NEWEST, take: 1 } }, orderBy: { lastMessageAt: 'desc' }, take: 100 });
     return {
       inPlan: true,
       connected,
-      conversations: conversations.map((c) => ({ ...conversationView(c), last: c.messages[0] ? messageView(c.messages[0]) : null })),
+      comments,
+      conversations: conversations.map((c) => ({ ...conversationView(c, channels), last: c.messages[0] ? messageView(c.messages[0]) : null })),
     };
   }
 
@@ -281,11 +290,12 @@ export class MessagesService {
 
   async thread(shopId: string, id: string) {
     const c = await this.open(shopId, id);
-    const [messages, orders] = await Promise.all([
+    const [channels, messages, orders] = await Promise.all([
+      this.prisma.channel.findMany({ where: { shopId, kind: 'facebook' } }),
       this.prisma.message.findMany({ where: { conversationId: id }, orderBy: NEWEST, take: 100 }),
       this.prisma.order.findMany({ where: { shopId, phone: c.contact }, orderBy: { createdAt: 'desc' }, take: 5, select: { id: true, number: true, status: true, total: true, createdAt: true } }),
     ]);
-    return { ...conversationView(c), messages: messages.reverse().map(messageView), orders };
+    return { ...conversationView(c, channels), messages: messages.reverse().map(messageView), orders };
   }
 
   async markRead(shopId: string, id: string) {
@@ -301,15 +311,41 @@ export class MessagesService {
 
   async reply(shopId: string, user: User, id: string, text: string) {
     const c = await this.open(shopId, id);
+    if (c.kind === 'messenger') {
+      const page = await this.pageOf(c);
+      if (!canReply(c)) throw new BadRequestException({ error: 'window_closed', message: 'Messenger allows answers for 24 hours after the buyer last wrote.' });
+      // A person took over, so the bot steps back.
+      await this.prisma.conversation.update({ where: { id }, data: { botOffUntil: new Date(Date.now() + BOT_PAUSE_HOURS * HOUR), needsPerson: false } });
+      await this.sendText(page, id, text, user.id);
+      return this.thread(shopId, id);
+    }
     const channel = await this.number(shopId);
     if (!canReply(c)) throw new BadRequestException({ error: 'window_closed', message: 'WhatsApp allows free text for 24 hours after the buyer last wrote. Call them instead.' });
     await this.sendText(channel, id, text, user.id);
     return this.thread(shopId, id);
   }
 
+  /** The Page this person wrote to. Their id only works there. */
+  private async pageOf(c: Conversation): Promise<Channel> {
+    const last = await this.prisma.message.findFirst({ where: { conversationId: c.id, channelId: { not: null } }, orderBy: NEWEST });
+    const page = await this.prisma.channel.findFirst({ where: { id: last?.channelId ?? '', shopId: c.shopId } });
+    if (!page) throw new BadRequestException({ error: 'not_connected', message: 'This Page is no longer connected. Connect it in Channels first.' });
+    if (page.problem) throw new BadRequestException({ error: 'channel_problem', message: page.problem });
+    return page;
+  }
+
+  /** Staff take over a Messenger conversation, or hand it back to the automatic answers. */
+  async switchBot(shopId: string, id: string, on: boolean) {
+    const c = await this.open(shopId, id);
+    if (c.kind !== 'messenger') throw new BadRequestException({ error: 'no_bot', message: 'Automatic answers work in Messenger only.' });
+    await this.prisma.conversation.update({ where: { id }, data: on ? { botOffUntil: null, needsPerson: false } : { botOffUntil: new Date('2100-01-01') } });
+    return this.thread(shopId, id);
+  }
+
   async file(shopId: string, messageId: string) {
     const message = await this.prisma.message.findFirst({ where: { id: messageId, shopId, outbound: false } });
-    const mediaId = (message?.data as { mediaId?: string } | null)?.mediaId;
+    const { mediaId, url } = (message?.data ?? {}) as { mediaId?: string; url?: string };
+    if (url) return this.channels.ask(() => this.meta.attachment(url));
     const channel = message?.channelId ? await this.prisma.channel.findFirst({ where: { id: message.channelId, shopId } }) : null;
     if (!mediaId || !channel) throw new NotFoundException({ error: 'file_not_found', message: 'This file is no longer available.' });
     return this.channels.ask(() => this.meta.media(mediaId, this.channels.secrets(channel).token));
@@ -326,16 +362,20 @@ export class MessagesService {
 
 const canReply = (c: Conversation) => !!c.lastInboundAt && c.lastInboundAt.getTime() > Date.now() - REPLY_WINDOW_MS;
 
-const conversationView = (c: Conversation) => ({ id: c.id, kind: c.kind, contact: c.contact, name: c.name, unread: c.unread, canReply: canReply(c), lastMessageAt: c.lastMessageAt });
+const conversationView = (c: Conversation, channels: Channel[]) => ({
+  /** Null where nothing answers by itself. */
+  bot: c.kind === 'messenger' && channels.some((x) => x.kind === 'facebook' && readReplies(x).bot) ? (c.botOffUntil && c.botOffUntil > new Date() ? 'paused' : 'on') : null,
+  needsPerson: c.needsPerson,
+  id: c.id, kind: c.kind, contact: c.contact, name: c.name, unread: c.unread, canReply: canReply(c), lastMessageAt: c.lastMessageAt });
 
 const messageView = (m: Message) => ({
   id: m.id,
   outbound: m.outbound,
-  automatic: m.outbound && !m.sentById,
+  automatic: m.outbound && !m.sentById && !(m.data as { byHand?: boolean } | null)?.byHand,
   status: m.status,
   type: m.type,
   body: m.body,
-  file: !m.outbound && !!(m.data as { mediaId?: string } | null)?.mediaId,
+  file: !m.outbound && !!((m.data as { mediaId?: string; url?: string } | null)?.mediaId ?? (m.data as { url?: string } | null)?.url),
   orderId: m.orderId,
   error: m.error,
   createdAt: m.createdAt,

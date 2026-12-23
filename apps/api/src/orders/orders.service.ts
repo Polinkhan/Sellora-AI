@@ -11,6 +11,7 @@ import {
   COURIER_NAMES,
   LIVE_SHIPMENTS,
   MAX_ORDER_TOTAL,
+  MESSENGER_REF,
   MAX_QUANTITY,
   OPEN_SHIPMENTS,
   canMoveOrder,
@@ -106,7 +107,7 @@ export class OrdersService {
     try {
       return receipt(
         await this.place(shop.id, input, {
-          source: 'storefront',
+          source: ref === MESSENGER_REF ? 'messenger' : 'storefront',
           form: { bot: extra !== '', elapsedMs },
           code: { rules, id: codeId },
           ref,

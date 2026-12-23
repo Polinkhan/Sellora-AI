@@ -46,7 +46,7 @@ export class CreditsService {
   }
 
   /** Takes credits before the work starts, from the grants that expire first. */
-  async take(tx: Tx, forShop: string, amount: number, jobId: string): Promise<PaidFrom> {
+  async take(tx: Tx, forShop: string, amount: number, jobId: string | null, reason = 'ai_job'): Promise<PaidFrom> {
     await lockShop(tx, forShop);
     const shopId = await this.payer(forShop, tx);
     // Two shops of one plan must not both spend the last credits.
@@ -71,12 +71,12 @@ export class CreditsService {
       paid.push({ grantId: grant.id, amount: part });
       left -= part;
     }
-    await tx.creditLedger.create({ data: { shopId, delta: -amount, reason: 'ai_job', jobId } });
+    await tx.creditLedger.create({ data: { shopId, delta: -amount, reason, jobId } });
     return paid;
   }
 
   /** Gives a failed job's credits back to the grants that paid for it. */
-  async giveBack(tx: Tx, forShop: string, paid: PaidFrom, jobId: string) {
+  async giveBack(tx: Tx, forShop: string, paid: PaidFrom, jobId: string | null) {
     const shopId = await this.payer(forShop, tx);
     const amount = paid.reduce((n, p) => n + p.amount, 0);
     if (!amount) return;

@@ -25,11 +25,23 @@ export class MetaError extends OutsideError {
 /** Everything we ask Meta to do. The mock keeps it all on this computer. */
 export abstract class MetaApi {
   abstract readonly mock: boolean;
-  abstract loginUrl(state: string): string;
+  /** `replies` asks for the extra permissions that automatic answers need. */
+  abstract loginUrl(state: string, replies: boolean): string;
   abstract finishLogin(code: string): Promise<{ userId: string; pages: FacebookPage[] }>;
   /** Throws an `auth` error when the Page can't be used any more. */
   abstract checkPage(pageId: string, token: string): Promise<void>;
   abstract leavePage(pageId: string, token: string): Promise<void>;
+  /** From now on Meta tells us about comments and Messenger messages. */
+  abstract followPage(pageId: string, token: string): Promise<void>;
+  abstract answerComment(commentId: string, token: string, text: string): Promise<void>;
+  /** Writes to someone who commented. Meta allows it once per comment. */
+  abstract answerPrivately(pageId: string, token: string, commentId: string, text: string): Promise<{ id: string; personId: string }>;
+  /** Returns the message's id. */
+  abstract sendMessenger(pageId: string, token: string, personId: string, text: string): Promise<string>;
+  /** Empty when Meta doesn't tell us. */
+  abstract personName(personId: string, token: string): Promise<string>;
+  /** A photo or voice message from Messenger. */
+  abstract attachment(url: string): Promise<{ type: string; data: Buffer }>;
   abstract publish(pageId: string, token: string, post: { message: string; photos: Buffer[]; link: string }): Promise<{ id: string; url: string }>;
   /** Looks for a post that may have been published although no answer came. */
   abstract findPost(pageId: string, token: string, text: string): Promise<{ id: string; url: string } | null>;
@@ -48,6 +60,10 @@ export abstract class MetaApi {
 }
 
 const SCOPES = ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts'];
+const REPLY_SCOPES = ['pages_manage_metadata', 'pages_read_user_content', 'pages_manage_engagement', 'pages_messaging'];
+/** Marks our own messages when Meta reports them back. */
+export const OURS = 'sellora';
+const META_FILES = /(^|\.)(fbsbx\.com|facebook\.com|fbcdn\.net|whatsapp\.net)$/;
 /** 190 = token no longer valid, 10 and 200-299 = permission taken away. */
 const isAuth = (code: number) => code === 190 || code === 10 || code === 102 || (code >= 200 && code <= 299);
 const BUSY = new Set([4, 17, 32, 613, 80007, 130429, 131048, 131056]);
@@ -89,9 +105,9 @@ export class LiveMeta extends MetaApi {
     }
   }
 
-  loginUrl(state: string) {
+  loginUrl(state: string, replies: boolean) {
     const url = new URL(`https://www.facebook.com/${this.env.META_GRAPH_VERSION}/dialog/oauth`);
-    url.search = new URLSearchParams({ client_id: this.env.META_APP_ID, redirect_uri: this.redirect, state, scope: SCOPES.join(','), response_type: 'code' }).toString();
+    url.search = new URLSearchParams({ client_id: this.env.META_APP_ID, redirect_uri: this.redirect, state, scope: [...SCOPES, ...(replies ? REPLY_SCOPES : [])].join(','), response_type: 'code' }).toString();
     return url.toString();
   }
 
@@ -116,6 +132,45 @@ export class LiveMeta extends MetaApi {
 
   async leavePage(pageId: string, token: string) {
     await this.call(`${pageId}/subscribed_apps`, token, { method: 'DELETE' });
+  }
+
+  async followPage(pageId: string, token: string) {
+    await this.call(`${pageId}/subscribed_apps`, token, { method: 'POST', query: { subscribed_fields: 'feed,messages,messaging_postbacks,message_echoes' } });
+  }
+
+  async answerComment(commentId: string, token: string, message: string) {
+    await this.call(`${commentId}/comments`, token, { json: { message } });
+  }
+
+  private async message(pageId: string, token: string, body: object) {
+    return this.call<{ message_id: string; recipient_id?: string }>(`${pageId}/messages`, token, { json: body });
+  }
+
+  async answerPrivately(pageId: string, token: string, commentId: string, text: string) {
+    const sent = await this.message(pageId, token, { recipient: { comment_id: commentId }, message: { text, metadata: OURS } });
+    return { id: sent.message_id, personId: sent.recipient_id ?? '' };
+  }
+
+  async sendMessenger(pageId: string, token: string, personId: string, text: string) {
+    return (await this.message(pageId, token, { recipient: { id: personId }, messaging_type: 'RESPONSE', message: { text, metadata: OURS } })).message_id;
+  }
+
+  async personName(personId: string, token: string) {
+    const p = await this.call<{ first_name?: string; last_name?: string }>(personId, token, { query: { fields: 'first_name,last_name' } }).catch(() => null);
+    return [p?.first_name, p?.last_name].filter(Boolean).join(' ');
+  }
+
+  /** The address comes from a signed event, and still only Meta's own servers are asked. */
+  async attachment(url: string) {
+    return this.download(url, {});
+  }
+
+  private async download(url: string, headers: Record<string, string>) {
+    const address = new URL(url);
+    if (address.protocol !== 'https:' || !META_FILES.test(address.hostname)) throw new MetaError('refused', 'Unexpected file address.', null, false);
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(30_000), redirect: 'error' }).catch(() => null);
+    if (!res?.ok) throw new MetaError('refused', 'This file is no longer available.', null, false);
+    return { type: res.headers.get('content-type') ?? '', data: Buffer.from(await res.arrayBuffer()) };
   }
 
   async publish(pageId: string, token: string, { message, photos, link }: { message: string; photos: Buffer[]; link: string }) {
@@ -205,11 +260,7 @@ export class LiveMeta extends MetaApi {
 
   async media(mediaId: string, token: string) {
     const { url, mime_type } = await this.call<{ url: string; mime_type: string }>(mediaId, token);
-    const host = new URL(url).hostname;
-    if (!/(^|\.)(fbsbx\.com|facebook\.com|fbcdn\.net|whatsapp\.net)$/.test(host)) throw new MetaError('refused', 'Unexpected file address.', null, false);
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000) }).catch(() => null);
-    if (!res?.ok) throw new MetaError('refused', 'This file is no longer available.', null, false);
-    return { type: mime_type, data: Buffer.from(await res.arrayBuffer()) };
+    return { ...(await this.download(url, { Authorization: `Bearer ${token}` })), type: mime_type };
   }
 }
 
@@ -221,6 +272,8 @@ export class MockMeta extends MetaApi {
   readonly posts: { pageId: string; message: string; photos: number }[] = [];
   readonly sent: { to: string; text?: string; template?: TemplateSend }[] = [];
   readonly templatesMade: Template[] = [];
+  readonly followed: string[] = [];
+  readonly answers: { commentId: string; text: string; inPrivate?: boolean }[] = [];
   /** Tests: the next call throws this. */
   failWith: Error | null = null;
 
@@ -241,6 +294,33 @@ export class MockMeta extends MetaApi {
     this.step();
   }
   async leavePage() {}
+  async followPage(pageId: string) {
+    this.step();
+    this.followed.push(pageId);
+  }
+  async answerComment(commentId: string, _token: string, text: string) {
+    this.step();
+    this.answers.push({ commentId, text });
+    this.logger.log(`Under comment ${commentId}: ${text}`);
+  }
+  async answerPrivately(_page: string, _token: string, commentId: string, text: string) {
+    this.step();
+    this.answers.push({ commentId, text, inPrivate: true });
+    this.logger.log(`In private for comment ${commentId}: ${text}`);
+    return { id: `m_${randomUUID()}`, personId: `person-${commentId}` };
+  }
+  async sendMessenger(_page: string, _token: string, to: string, text: string) {
+    this.step();
+    this.sent.push({ to, text });
+    this.logger.log(`Messenger to ${to}: ${text}`);
+    return `m_${randomUUID()}`;
+  }
+  async personName() {
+    return 'Test Person';
+  }
+  async attachment() {
+    return this.media();
+  }
   async publish(pageId: string, _token: string, { message, photos }: { message: string; photos: Buffer[] }) {
     this.step();
     this.posts.push({ pageId, message, photos: photos.length });

@@ -1,6 +1,6 @@
 'use client';
 
-import { FREE_REPLIES, ORDER_MESSAGES, ORDER_MESSAGE_TEXT, WHATSAPP_RATES, fillTemplate, messagesPerOrder, templateName, type OrderMessage, type WhatsappSettings } from '@sellora/shared';
+import { BOT_CREDITS, FREE_REPLIES, ORDER_MESSAGES, ORDER_MESSAGE_TEXT, WHATSAPP_RATES, fillTemplate, messagesPerOrder, templateName, type FacebookSettings, type OrderMessage, type WhatsappSettings } from '@sellora/shared';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Badge, Button, Card, ErrorNote, PageHeader } from '@/components/ui';
@@ -68,6 +68,7 @@ export default function ChannelsPage() {
               <InPlan plan="Starter" />
             )}
           </Card>
+          {data.pages.length > 0 && <Replies data={data} busy={busy} onSave={(id, settings) => run(() => api<Channels>(`${base}/${id}/replies`, { method: 'PUT', body: JSON.stringify(settings) }))} />}
           <Card title="WhatsApp">
             <p className="text-sm text-slate">{t('Buyers confirm orders with one tap and hear when their parcel is on its way.')}</p>
             {data.whatsapp && (
@@ -107,6 +108,50 @@ export default function ChannelsPage() {
 function InPlan({ plan }: { plan: string }) {
   const t = useT();
   return <p className="text-sm text-slate">{t('Part of the {plan} plan and larger ones.', { plan })} <Link href="/settings/plan" className="font-semibold text-brand hover:underline">{t('See plans')}</Link></p>;
+}
+
+const selectClass = 'h-11 rounded-xl border border-line bg-white px-3 text-sm font-semibold outline-none focus:border-brand';
+
+function Replies({ data, busy, onSave }: { data: Channels; busy: boolean; onSave: (id: string, s: FacebookSettings) => void }) {
+  const t = useT();
+  return (
+    <Card title={t('Automatic replies')}>
+      {!data.plan.marketing ? (
+        <p className="text-sm text-slate">{t('Answer price questions under your posts and in Messenger at any hour. Part of the Pro plan.')} <Link href="/settings/plan" className="font-semibold text-brand hover:underline">{t('See plans')}</Link></p>
+      ) : (
+        <>
+          {data.pages.map((p) => (
+            <div key={p.id} className="flex flex-col gap-4 border-t border-line pt-4 first-of-type:border-0 first-of-type:pt-0">
+              {data.pages.length > 1 && <p className="font-semibold">{p.name}</p>}
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="max-w-md">
+                  <p className="font-semibold">{t('Questions under your posts')}</p>
+                  <p className="mt-1 text-sm text-slate">{t('Price, delivery, stock and how to order, with the link. Free. Complaints and other questions wait for you in the inbox.')}</p>
+                </div>
+                <select aria-label={t('Questions under your posts')} disabled={busy || !!p.problem} value={p.settings.comments} onChange={(e) => onSave(p.id, { ...p.settings, comments: e.target.value as FacebookSettings['comments'] })} className={selectClass}>
+                  <option value="off">{t('Don’t answer')}</option>
+                  <option value="public">{t('Under the comment')}</option>
+                  <option value="private">{t('In Messenger')}</option>
+                  <option value="both">{t('Both')}</option>
+                </select>
+              </div>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="max-w-md">
+                  <p className="font-semibold">{t('Messenger answers')}</p>
+                  <p className="mt-1 text-sm text-slate">{t('AI answers from your products and shop details, and hands over to you when it isn’t sure. {n} credit for each answer.', { n: BOT_CREDITS })}</p>
+                </div>
+                <label className="flex h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
+                  <input type="checkbox" className="size-5 accent-brand" disabled={busy || !!p.problem} checked={p.settings.bot} onChange={(e) => onSave(p.id, { ...p.settings, bot: e.target.checked })} />
+                  {t('Answer')}
+                </label>
+              </div>
+            </div>
+          ))}
+          <p className="rounded-xl bg-paper p-4 text-sm text-slate">{t('Only posts you publish from here get answers. Turn off Facebook’s own instant replies for this Page, or buyers get two answers.')}</p>
+        </>
+      )}
+    </Card>
+  );
 }
 
 const NAMES: Record<OrderMessage, { title: string; text: string }> = {

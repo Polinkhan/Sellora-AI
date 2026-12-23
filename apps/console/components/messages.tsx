@@ -60,7 +60,7 @@ export function Bubble({ m }: { m: Message }) {
           ) : (
             <a href={file} target="_blank" rel="noreferrer" className="font-semibold text-brand hover:underline">{t('Open file')}</a>
           ))}
-        {m.body || (!m.file && t('This kind of message can only be seen in WhatsApp.'))}
+        {m.body || (!m.file && t('This kind of message can only be seen in the app it came from.'))}
       </div>
       <p className={`px-1 text-xs ${m.status === 'failed' ? 'text-danger' : 'text-muted'}`}>
         {dateTime(m.createdAt)}{m.outbound && ` · ${t(MESSAGE_STATUS[m.status])}`}{m.automatic && ` · ${t('Automatic')}`}
