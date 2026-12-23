@@ -297,6 +297,13 @@ export async function downloadFrom(path: string, name: string): Promise<void> {
   downloadBlob(name, await res.blob());
 }
 
+/** A page of the public website, in the reader's language. */
+export function siteUrl(path: string, language: string): string {
+  const root = process.env.NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN ?? 'localhost:3001';
+  const protocol = process.env.NEXT_PUBLIC_STOREFRONT_PROTOCOL ?? 'http';
+  return `${protocol}://${root}${language === 'bn' ? '/bn' : ''}${path}`;
+}
+
 export function storefrontUrl(subdomain: string): string {
   const root = process.env.NEXT_PUBLIC_STOREFRONT_ROOT_DOMAIN ?? 'localhost:3001';
   const protocol = process.env.NEXT_PUBLIC_STOREFRONT_PROTOCOL ?? 'http';

@@ -2,6 +2,7 @@
 
 import { pageSpecSchema, type PageSpec } from '@sellora/shared';
 import { useEffect, useRef, useState } from 'react';
+import { NoLinks } from './no-links';
 import { Sections, type PageData } from './sections';
 import { ShopFrame } from './shop-frame';
 
@@ -37,22 +38,10 @@ export function Preview() {
 
   if (!page) return null;
   return (
-    <div
-      data-preview
-      onSubmitCapture={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-      }}
-      onClickCapture={(e) => {
-        const target = (e.target as HTMLElement).closest('a, [data-live-only]');
-        if (!target || target.getAttribute('href')?.startsWith('#')) return;
-        e.preventDefault();
-        e.stopPropagation();
-      }}
-    >
+    <NoLinks>
       <ShopFrame shop={page.data.shop} theme={page.spec.theme} preview>
         <Sections spec={page.spec} data={page.data} />
       </ShopFrame>
-    </div>
+    </NoLinks>
   );
 }

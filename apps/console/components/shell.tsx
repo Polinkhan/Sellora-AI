@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
-import { api } from '@/lib/api';
-import { useT } from '@/lib/i18n';
+import { api, siteUrl } from '@/lib/api';
+import { useLanguage, useT } from '@/lib/i18n';
 import { useShop } from '@/lib/shop';
 import { PlanNotice } from './plan-notice';
 import { INBOX_READ, usePolled } from './messages';
@@ -62,6 +62,7 @@ export function ShopSwitcher() {
 
 export function Shell({ children }: { children: ReactNode }) {
   const t = useT();
+  const { language } = useLanguage();
   const path = usePathname();
   const { shop, phone, canEdit } = useShop();
   const nav = useNav();
@@ -100,6 +101,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <nav aria-label={t('Main')} className="mt-6 flex flex-col gap-1 overflow-y-auto">{nav.map((i) => link(i, isOn(i.href), false))}</nav>
         <div className="mt-auto px-3 pb-2 pt-4 text-sm text-muted">
           {canEdit && <Link href="/settings#credits" className="mb-3 block font-medium text-slate hover:text-ink">{t('{n} AI credits left', { n: shop.credits })}</Link>}
+          <a href={siteUrl('/help', language)} target="_blank" rel="noreferrer" className="mb-3 block font-medium text-slate hover:text-ink">{t('Help')}</a>
           <p>{phone}</p>
           <button type="button" onClick={signOut} className="mt-1 font-semibold text-slate hover:text-ink">{t('Sign out')}</button>
         </div>

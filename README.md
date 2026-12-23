@@ -11,7 +11,7 @@ One product photo in, a working online shop out: AI storefronts, Facebook posts,
 | `apps/api` | NestJS API at `/v1`: phone OTP login, shops, products, photos, orders, page designs |
 | `apps/console` | Next.js seller console: sign-up, products, orders, page editor, settings (port 3000) |
 | `apps/admin` | Next.js admin for the Sellora AI team: shops, payments, reports, AI cost (port 3002, needs `PLATFORM_ADMINS`) |
-| `apps/storefront` | Next.js storefronts with the cart and order form, served at `<shop>.<root domain>` (port 3001) |
+| `apps/storefront` | The public website at the root domain, and Next.js storefronts with the cart and order form, served at `<shop>.<root domain>` (port 3001) |
 | `packages/db` | Prisma schema and migrations (PostgreSQL) |
 | `packages/shared` | Rules shared by API and console: phone numbers, money, districts, delivery charges, order steps, page format, themes, templates, input schemas |
 | `packages/ui` | Design tokens (Tailwind v4 theme) |

@@ -29,7 +29,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, []);
   // Known before signing in, so the sign-up page can already be in Bangla.
   useEffect(() => {
-    if (localStorage.getItem(KEY) === 'bn') setLanguage('bn');
+    // The Bangla website links here with ?lang=bn.
+    const asked = new URLSearchParams(window.location.search).get('lang');
+    if (asked === 'bn' || asked === 'en') setLanguage(asked);
+    else if (localStorage.getItem(KEY) === 'bn') setLanguage('bn');
   }, [setLanguage]);
   const value = useMemo(() => ({ language, setLanguage }), [language, setLanguage]);
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;

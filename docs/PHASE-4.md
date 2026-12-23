@@ -65,6 +65,18 @@ Refunds are only written down here. The money goes back in the SSLCommerz panel.
 
 The library of page sections has no screen: sections are code in `packages/shared/src/pages.ts` and `apps/storefront/components/sections.tsx`.
 
+## Public website
+
+At the storefront's root domain: English at `/`, Bangla at `/bn`. The language goes along to the sign-up page.
+
+- [x] Landing page with a real sample shop in it, drawn by the same code as sellers' shops
+- [x] Prices, taken from `packages/shared/src/plans.ts`, so the website and the console can't disagree
+- [x] Help answers, in `apps/storefront/lib/site/help.ts`. Menu names there must match the console
+- [x] Terms and privacy, in `apps/storefront/lib/site/legal.ts`. **These are drafts: a lawyer must read both languages before launch**
+- [x] Sitemap and robots file
+
+The product photo in the samples is drawn, not photographed. Replace `apps/storefront/app/site/sample.webp` with a real one when there is one with permission.
+
 ## Not checked yet
 
 - No call to the real SSLCommerz has been made, not even its sandbox. The adapter in `apps/api/src/billing/payments.ts` follows their v4 documentation. Run a paid, a failed and a cancelled payment in the sandbox first

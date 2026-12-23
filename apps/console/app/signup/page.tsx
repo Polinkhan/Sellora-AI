@@ -4,9 +4,9 @@ import { SHOP_CATEGORIES, suggestSubdomain, type SellerType, type ShopCategory }
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Invites } from '@/components/invites';
-import { useLanguage } from '@/lib/i18n';
+import { useLanguage, useT } from '@/lib/i18n';
 import { CHOSEN } from '@/lib/shop';
-import { ApiError, api, storefrontUrl } from '@/lib/api';
+import { ApiError, api, siteUrl, storefrontUrl } from '@/lib/api';
 
 type Step = 'phone' | 'code' | 'type' | 'shop';
 
@@ -23,6 +23,7 @@ const STEPS: Step[] = ['phone', 'code', 'type', 'shop'];
 
 export default function SignupPage() {
   const router = useRouter();
+  const t = useT();
   const { language, setLanguage } = useLanguage();
   const [step, setStep] = useState<Step>('phone');
   const [phone, setPhone] = useState('');
@@ -49,12 +50,12 @@ export default function SignupPage() {
 
   useEffect(() => {
     if (step !== 'shop' || !subdomain) return setAvailability(null);
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       api<{ available: boolean; message?: string }>(`/shops/availability?subdomain=${encodeURIComponent(subdomain)}`)
         .then(setAvailability)
         .catch(() => setAvailability(null));
     }, 300);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [subdomain, step]);
 
   async function run(fn: () => Promise<void>) {
@@ -150,7 +151,7 @@ export default function SignupPage() {
           </label>
           <div className="flex-1" />
           <PrimaryButton busy={busy}>Send code</PrimaryButton>
-          <p className="text-center text-xs text-muted">By continuing you agree to the Terms and Privacy Policy.</p>
+          <p className="text-center text-xs text-muted">{t('By continuing you agree to our')} <a href={siteUrl('/terms', language)} target="_blank" rel="noreferrer" className="underline">{t('Terms')}</a> {t('and')} <a href={siteUrl('/privacy', language)} target="_blank" rel="noreferrer" className="underline">{t('Privacy Policy')}</a>.</p>
         </form>
       )}
 

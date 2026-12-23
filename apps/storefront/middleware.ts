@@ -38,7 +38,9 @@ export async function middleware(req: NextRequest) {
     return NextResponse.rewrite(url);
   }
   if (host === ROOT.toLowerCase() || host.endsWith(`.${ROOT.toLowerCase()}`)) {
-    url.pathname = '/root-domain';
+    // The public website: /pricing is English, /bn/pricing is Bangla.
+    if (!/^\/(robots\.txt|sitemap\.xml)$/.test(page)) url.pathname = `/site${/^\/(bn|example)(\/|$)/.test(page) ? '' : '/en'}${page}`;
+    else url.pathname = `/site${page}`;
     return NextResponse.rewrite(url);
   }
   const own = await shopWithDomain(host.replace(/:\d+$/, ''));
