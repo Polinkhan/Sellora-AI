@@ -44,7 +44,9 @@ export class PublishingService {
     if (at && (time.getTime() < Date.now() + 60_000 || time.getTime() > Date.now() + MAX_SCHEDULE_DAYS * 24 * 60 * 60_000)) {
       throw new BadRequestException({ error: 'invalid_input', fields: [{ field: 'at', message: `Choose a time from now up to ${MAX_SCHEDULE_DAYS} days ahead.` }] });
     }
-    await this.prisma.post.update({ where: { id }, data: { status: 'scheduled', channelId, scheduledAt: time, problem: null } });
+    // The worker may have taken it since we looked. Scheduling it again would post it twice.
+    const { count } = await this.prisma.post.updateMany({ where: { id, shopId, status: { notIn: ['publishing', 'published'] } }, data: { status: 'scheduled', channelId, scheduledAt: time, problem: null } });
+    if (!count) throw new BadRequestException({ error: 'post_published', message: 'This post is on Facebook already.' });
     await this.prisma.auditLog.create({ data: { shopId, actorId: user.id, action: at ? 'post.scheduled' : 'post.published', entity: 'post', entityId: id } });
     await this.jobs.add('post.publish', { id }, { delayMs: Math.max(0, time.getTime() - Date.now()) });
     return this.posts.get(shopId, id);

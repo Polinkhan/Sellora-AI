@@ -34,6 +34,8 @@ export class ExportService {
       pages: () => this.prisma.page.findMany({ where, select: { key: true, productId: true, draft: true, publishedVersion: { select: { spec: true, createdAt: true } } } }),
       posts: () => this.prisma.post.findMany({ where, omit: { shopId: true } }),
       blocklist: () => this.prisma.block.findMany({ where, omit: { shopId: true } }),
+      campaigns: () => this.prisma.campaign.findMany({ where, omit: { shopId: true, createdById: true, requestId: true } }),
+      comments: () => this.prisma.comment.findMany({ where, omit: { shopId: true } }),
       payments: () => this.prisma.payment.findMany({ where, omit: { shopId: true, shopName: true, createdById: true } }),
     };
     for (const [name, read] of Object.entries(small)) yield `,"${name}":${JSON.stringify(await read())}`;

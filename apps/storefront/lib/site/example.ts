@@ -44,7 +44,7 @@ export function examplePage(look: Look, language: Language): { spec: PageSpec; d
         theme: TEMPLATES[look].theme, hasCart: false, categories: [], savesIncomplete: false, messagesBuyers: false, asksOffers: false,
         about: '', address: '', facebookUrl: '', returnPolicy: '', pixelId: '', whatsappNumber: '',
       },
-      products: [product], product, images: {},
+      products: [product], total: 1, product, images: {},
     },
   };
 }

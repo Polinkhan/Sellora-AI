@@ -10,7 +10,7 @@ type Props = { params: Promise<{ shop: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { shop: subdomain } = await params;
-  const [shop, products, { spec, images }] = await Promise.all([getShop(subdomain), getProducts(subdomain), getPage(subdomain)]);
+  const [shop, { products }, { spec, images }] = await Promise.all([getShop(subdomain), getProducts(subdomain), getPage(subdomain)]);
   if (!shop) return { title: 'Shop not found' };
   const image = (spec?.seo?.imageId && images[spec.seo.imageId]) || products.find((p) => p.images[0])?.images[0];
   const title = spec?.seo?.title || shop.name;
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ShopPage({ params }: Props) {
   const { shop: subdomain } = await params;
-  const [shop, products, home] = await Promise.all([getShop(subdomain), getProducts(subdomain), getPage(subdomain)]);
+  const [shop, { products, total }, home] = await Promise.all([getShop(subdomain), getProducts(subdomain), getPage(subdomain)]);
   if (!shop) notFound();
   const t = textFor(shop.language);
 
@@ -36,13 +36,13 @@ export default async function ShopPage({ params }: Props) {
   }
 
   // A shop with one product and no home page of its own opens straight on that product.
-  const only = products.length === 1 && !home.spec ? products[0]! : null;
+  const only = total === 1 && !home.spec ? products[0]! : null;
   const page = only ? await getPage(subdomain, only.slug) : home;
   return (
     <ShopFrame shop={shop} theme={page.spec?.theme}>
       <Sections
         spec={page.spec ?? standardPage(only ? 'product' : 'home', shop.language)}
-        data={{ shop, products, product: only, images: page.images }}
+        data={{ shop, products, total, product: only, images: page.images }}
       />
     </ShopFrame>
   );

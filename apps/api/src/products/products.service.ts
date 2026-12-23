@@ -2,7 +2,9 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import type { Media, Prisma, Product, ProductVariant, User } from '@sellora/db';
 import {
   MAX_QUANTITY,
+  SHOP_PAGE,
   suggestSubdomain,
+  type BrowseInput,
   type CreateProductInput,
   type ImportProductsInput,
   type ProductStatus,
@@ -40,7 +42,7 @@ export class ProductsService {
       where: { shopId, status: status ?? { not: 'archived' } },
       include,
       orderBy: { createdAt: 'desc' },
-      take: 500,
+      take: 5000,
     });
     return products.map(sellerView);
   }
@@ -167,14 +169,27 @@ export class ProductsService {
   }
 
   /** What buyers see. Only active products of active shops. */
-  async publicList(subdomain: string) {
-    const products = await this.prisma.product.findMany({
-      where: { status: 'active', shop: { subdomain: subdomain.toLowerCase(), ...OPEN } },
-      include: forBuyers,
-      orderBy: { createdAt: 'desc' },
-      take: 200,
-    });
-    return products.map(buyerView);
+  async publicList(subdomain: string, { category = '', q = '', ids, page = 1 }: Partial<BrowseInput> = {}) {
+    const words = q.split(/\s+/).filter(Boolean).slice(0, 6);
+    const where: Prisma.ProductWhereInput = {
+      status: 'active',
+      shop: { subdomain: subdomain.toLowerCase(), ...OPEN },
+      ...(category ? { category: { slug: category } } : {}),
+      ...(ids ? { id: { in: ids } } : {}),
+      AND: words.map((w) => ({ OR: [{ name: { contains: w, mode: 'insensitive' } }, { category: { name: { contains: w, mode: 'insensitive' } } }] })),
+    };
+    const [total, products] = await Promise.all([
+      this.prisma.product.count({ where }),
+      // An import gives many products the same time, so the id decides between them.
+      this.prisma.product.findMany({ where, include: forBuyers, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: SHOP_PAGE, skip: (page - 1) * SHOP_PAGE }),
+    ]);
+    return { products: products.map(buyerView), total, pages: Math.max(1, Math.ceil(total / SHOP_PAGE)) };
+  }
+
+  /** A sitemap holds 50,000 addresses at most. */
+  async publicLinks(subdomain: string): Promise<string[]> {
+    const products = await this.prisma.product.findMany({ where: { status: 'active', shop: { subdomain: subdomain.toLowerCase(), ...OPEN } }, select: { slug: true }, orderBy: { createdAt: 'desc' }, take: 40_000 });
+    return products.map((p) => p.slug);
   }
 
   /** The buyer's view of any product, live or not, for the page editor's preview. */

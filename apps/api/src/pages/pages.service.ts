@@ -75,7 +75,8 @@ export class PagesService {
       aiJobId: job?.id ?? null,
       preview: {
         shop,
-        products: live,
+        products: live.products,
+        total: live.total,
         product: target.kind === 'product' ? await this.products.buyerPreview(shopId, key) : null,
       },
     };

@@ -227,7 +227,10 @@ export class ChannelsService {
 
   /** Meta says someone removed our app or asked for their data to be deleted. */
   async forgetUser(metaUserId: string) {
-    await this.forget(await this.prisma.channel.findMany({ where: { metaUserId } }), null);
+    const channels = await this.prisma.channel.findMany({ where: { metaUserId } });
+    // What buyers wrote to these Pages came from Facebook too.
+    await this.prisma.conversation.deleteMany({ where: { kind: 'messenger', messages: { some: { channelId: { in: channels.map((c) => c.id) } } } } });
+    await this.forget(channels, null);
   }
 
   private async forget(channels: Channel[], actorId: string | null) {

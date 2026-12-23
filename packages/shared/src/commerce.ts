@@ -201,6 +201,22 @@ export const moveOrderSchema = z.object({
 });
 export type MoveOrderInput = z.infer<typeof moveOrderSchema>;
 
+/** Products on one page of a shop. */
+export const SHOP_PAGE = 48;
+
+/** What buyers can ask of a shop's products: a category, some words, or the ones in their cart. */
+export const browseSchema = z.object({
+  category: z.string().max(80).default(''),
+  q: z.string().trim().max(60).default(''),
+  ids: z
+    .string()
+    .max(2000)
+    .optional()
+    .transform((v) => v?.split(',').filter(Boolean).slice(0, SHOP_PAGE)),
+  page: z.coerce.number().int().min(1).max(10_000).catch(1),
+});
+export type BrowseInput = z.infer<typeof browseSchema>;
+
 export const listOrdersSchema = z.object({
   status: z.enum(ORDER_STATUSES).optional(),
   search: z.string().trim().max(80).default(''),

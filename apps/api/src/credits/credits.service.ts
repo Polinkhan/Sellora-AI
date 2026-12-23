@@ -36,8 +36,14 @@ export class CreditsService {
     await tx.creditLedger.create({ data: { shopId, delta: amount, reason: `${kind}_grant` } });
   }
 
+  /** Two shops of one plan must not both spend the last credits, or spend them while they are being replaced. */
+  private async lockCredits(tx: Tx, payer: string) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`credits:${payer}`}))`;
+  }
+
   /** A new plan's credits take the place of what is left of the old plan's. */
   async dropMonthly(tx: Tx, shopId: string) {
+    await this.lockCredits(tx, shopId);
     const old = await tx.creditGrant.findMany({ where: { shopId, kind: 'monthly', remaining: { gt: 0 } } });
     const left = old.reduce((n, g) => n + g.remaining, 0);
     if (!left) return;
@@ -49,8 +55,7 @@ export class CreditsService {
   async take(tx: Tx, forShop: string, amount: number, jobId: string | null, reason = 'ai_job'): Promise<PaidFrom> {
     await lockShop(tx, forShop);
     const shopId = await this.payer(forShop, tx);
-    // Two shops of one plan must not both spend the last credits.
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`credits:${shopId}`}))`;
+    await this.lockCredits(tx, shopId);
     const grants = await tx.creditGrant.findMany({
       where: { shopId, ...usable() },
       orderBy: [{ expiresAt: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }],
@@ -90,7 +95,7 @@ export class CreditsService {
     for (const { id, shopId } of old) {
       await this.prisma.$transaction(async (tx) => {
         await lockShop(tx, shopId);
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`credits:${shopId}`}))`;
+        await this.lockCredits(tx, shopId);
         const grant = await tx.creditGrant.findUnique({ where: { id } });
         if (!grant?.remaining) return;
         await tx.creditGrant.update({ where: { id }, data: { remaining: 0 } });

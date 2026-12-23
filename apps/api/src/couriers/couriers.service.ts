@@ -324,9 +324,13 @@ export class CouriersService {
 
   private async apply(shipment: Shipment, status: ShipmentStatus, raw: string, charge: number | null) {
     const open = (OPEN_SHIPMENTS as readonly ShipmentStatus[]).includes(status);
-    const { count } = await this.prisma.shipment.updateMany({
-      // Not if someone cancelled it, or a newer answer came in, while we asked.
-      where: { id: shipment.id, status: shipment.status },
+    // Not if someone cancelled it, or a newer answer came in, while we asked.
+    const same = { id: shipment.id, status: shipment.status };
+    const target = ORDER_FOR_SHIPMENT[status];
+    // The order first. If we stop halfway, the next check does both again; the other way round the order would stay behind.
+    if (target && (await this.prisma.shipment.count({ where: same }))) await this.orders.advance(shipment.shopId, shipment.orderId, target);
+    await this.prisma.shipment.updateMany({
+      where: same,
       data: {
         status,
         courierStatus: raw.slice(0, 80),
@@ -334,8 +338,6 @@ export class CouriersService {
         nextCheckAt: open ? new Date(Date.now() + CHECK_EVERY) : null,
       },
     });
-    const target = ORDER_FOR_SHIPMENT[status];
-    if (count && target) await this.orders.advance(shipment.shopId, shipment.orderId, target);
   }
 
   /** Finds bookings whose job was lost and parcels due for a check. */

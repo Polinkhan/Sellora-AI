@@ -2,23 +2,28 @@
 
 import { formatTaka } from '@sellora/shared';
 import { useEffect, useState } from 'react';
-import type { Product, Shop } from '@/lib/api';
+import type { Product, ProductPage, Shop } from '@/lib/api';
 import { useCart } from '@/lib/cart';
 import { textFor } from '@/lib/text';
 import { CheckoutForm } from './checkout-form';
 import { Quantity } from './quantity';
 
+const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+
 /** The cart, matched against what the shop sells right now. */
-export function CartView({ shop, products }: { shop: Shop; products: Product[] }) {
+export function CartView({ shop }: { shop: Shop }) {
   const lang = shop.language;
   const t = textFor(lang);
   const { lines, setQuantity, replace } = useCart();
   const [loaded, setLoaded] = useState(false);
+  const [products, setProducts] = useState<Product[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   const [changed, setChanged] = useState(false);
   const [ordered, setOrdered] = useState(false);
 
   const items = lines.flatMap((line) => {
-    const product = products.find((p) => p.id === line.productId);
+    const product = products?.find((p) => p.id === line.productId);
     const variant = product?.variants.find((v) => v.id === line.variantId);
     // Options may have been added to or removed from the product since.
     if (!product || (product.variants.length ? !variant : line.variantId)) return [];
@@ -27,19 +32,37 @@ export function CartView({ shop, products }: { shop: Shop; products: Product[] }
     return [{ line, product, variant, max, quantity: Math.min(line.quantity, max), price: variant?.price ?? product.price }];
   });
 
-  // The saved cart is only known in the browser, from the second render on.
+  // The saved cart is only known in the browser, from the second render on. Then the browser asks for its products.
   useEffect(() => setLoaded(true), []);
+  useEffect(() => {
+    if (!loaded) return;
+    const ids = [...new Set(lines.map((l) => l.productId))];
+    if (!ids.length) return setProducts([]);
+    let here = true;
+    setFailed(false);
+    fetch(`${API}/v1/public/shops/${encodeURIComponent(shop.subdomain)}/products?ids=${ids.map(encodeURIComponent).join(',')}`)
+      .then(async (res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        const page = (await res.json()) as ProductPage;
+        if (here) setProducts(page.products);
+      })
+      .catch(() => here && setFailed(true));
+    return () => {
+      here = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per visit or retry, not on every change the buyer makes
+  }, [loaded, tries, shop.subdomain]);
 
   // Tidy it once when the page opens, and tell the buyer if something changed.
   useEffect(() => {
-    if (!loaded) return;
+    if (!products) return;
     const tidy = items.map(({ line, quantity }) => ({ ...line, quantity }));
     if (JSON.stringify(tidy) !== JSON.stringify(lines)) {
       setChanged(true);
       replace(tidy);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, not on every change the buyer makes
-  }, [loaded]);
+  }, [products]);
 
   const subtotal = items.reduce((n, i) => n + i.price * i.quantity, 0);
 
@@ -47,7 +70,13 @@ export function CartView({ shop, products }: { shop: Shop; products: Product[] }
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <h1 className="text-3xl font-bold tracking-tight">{t.cart}</h1>
       {changed && !ordered && <p role="status" className="mt-4 rounded-xl bg-paper px-4 py-3 text-sm font-medium">{t.cartChanged}</p>}
-      {loaded && !items.length && !ordered && (
+      {failed && (
+        <div role="alert" className="py-16 text-center">
+          <p className="text-lg">{t.loadFailed}</p>
+          <button type="button" onClick={() => setTries(tries + 1)} className="mt-6 h-12 rounded-xl bg-brand px-6 font-bold text-white hover:bg-brand-dark">{t.tryAgain}</button>
+        </div>
+      )}
+      {products && !items.length && !ordered && (
         <div className="py-16 text-center">
           <p className="text-xl font-bold">{t.cartEmpty}</p>
           <p className="mt-2 text-slate">{t.cartEmptyText}</p>

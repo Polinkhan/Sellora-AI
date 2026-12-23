@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { config } from '../src/config';
 import { JobsService } from '../src/jobs/jobs.service';
 import { ChannelsService } from '../src/meta/channels.service';
-import { MetaApi, MetaError, type MockMeta } from '../src/meta/meta-api';
+import { MetaApi, MetaError, whatsappTo, type MockMeta } from '../src/meta/meta-api';
 import { PublishingService } from '../src/meta/publishing.service';
 import { OutsideError } from '../src/common/outside';
 import { startApp, type Harness, type Seller } from './harness';
@@ -160,12 +160,15 @@ describe('Phase 3: Facebook and WhatsApp', () => {
       const [page] = (await connectPage()).body.pages;
       const p = await newPost();
       await h.as(seller, 'post', `/posts/${p.id}/publish`).send({ channelId: page.id, at: new Date(Date.now() + HOUR).toISOString() }).expect(200);
+      const talk = { shopId: seller.shopId, kind: 'messenger', contact: 'person-1', name: 'Nadia', messages: { create: { shopId: seller.shopId, channelId: page.id, outbound: false, status: 'received' as const, body: 'Hi' } } };
+      await h.prisma.conversation.create({ data: talk });
       const payload = Buffer.from(JSON.stringify({ user_id: 'user-abc' })).toString('base64url');
       const sign = (secret: string) => createHmac('sha256', secret).update(payload).digest('base64url');
       await h.http().post('/v1/webhooks/meta/data-deletion').type('form').send({ signed_request: `${sign('wrong')}.${payload}` }).expect(400);
       const { body } = await h.http().post('/v1/webhooks/meta/data-deletion').type('form').send({ signed_request: `${sign(config().META_APP_SECRET)}.${payload}` }).expect(200);
       expect(body.url).toContain(body.confirmation_code);
       expect(await h.prisma.channel.count()).toBe(0);
+      expect(await h.prisma.message.count()).toBe(0);
       expect(await post(p.id)).toMatchObject({ status: 'draft', problem: expect.stringContaining('disconnected') });
     });
   });
@@ -173,6 +176,10 @@ describe('Phase 3: Facebook and WhatsApp', () => {
   describe('WhatsApp', () => {
     beforeEach(async () => {
       await connectNumber().expect(201);
+    });
+
+    it('writes to numbers from abroad as they are', () => {
+      expect([whatsappTo('01711111111'), whatsappTo('971501234567')]).toEqual(['8801711111111', '971501234567']);
     });
 
     it('sends its message texts for approval, in both languages', async () => {

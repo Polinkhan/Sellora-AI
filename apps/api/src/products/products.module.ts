@@ -3,10 +3,12 @@ import { SkipThrottle } from '@nestjs/throttler';
 import type { User } from '@sellora/db';
 import {
   PRODUCT_STATUSES,
+  browseSchema,
   categoriesSchema,
   createProductSchema,
   importProductsSchema,
   updateProductSchema,
+  type BrowseInput,
   type CategoriesInput,
   type CreateProductInput,
   type ImportProductsInput,
@@ -94,8 +96,8 @@ export class PublicProductsController {
   constructor(private readonly products: ProductsService) {}
 
   @Get()
-  list(@Param('subdomain') subdomain: string) {
-    return this.products.publicList(subdomain);
+  list(@Param('subdomain') subdomain: string, @Query(new ZodPipe(browseSchema)) query: BrowseInput) {
+    return this.products.publicList(subdomain, query);
   }
 
   @Get(':slug')
@@ -104,9 +106,21 @@ export class PublicProductsController {
   }
 }
 
+/** For the shop's sitemap: only the links, but all of them. */
+@Controller('public/shops/:subdomain/product-links')
+@SkipThrottle()
+export class ProductLinksController {
+  constructor(private readonly products: ProductsService) {}
+
+  @Get()
+  list(@Param('subdomain') subdomain: string) {
+    return this.products.publicLinks(subdomain);
+  }
+}
+
 @Module({
   imports: [AuthModule],
-  controllers: [ProductsController, CategoriesController, PublicProductsController],
+  controllers: [ProductsController, CategoriesController, PublicProductsController, ProductLinksController],
   providers: [ProductsService, CategoriesService],
   exports: [ProductsService],
 })

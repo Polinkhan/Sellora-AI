@@ -34,6 +34,22 @@ export function CategoryNav({ shop, current }: { shop: Shop; current?: string })
   );
 }
 
+/** Previous and next. `path` keeps the search words or the category. */
+export function Pager({ shop, path, page, pages }: { shop: Shop; path: string; page: number; pages: number }) {
+  const t = textFor(shop.language);
+  if (pages < 2) return null;
+  const to = (n: number) => `${path}${path.includes('?') ? '&' : '?'}page=${n}`;
+  const style = 'inline-flex h-12 items-center rounded-xl border border-line px-5 font-bold hover:border-brand hover:text-brand';
+  const number = (n: number) => n.toLocaleString(shop.language === 'bn' ? 'bn-BD' : 'en-IN');
+  return (
+    <nav aria-label={t.pages} className="mt-10 flex items-center justify-center gap-4">
+      {page > 1 && <a href={to(page - 1)} rel="prev" className={style}>{t.previous}</a>}
+      <span className="tabular-nums text-slate">{number(page)} / {number(pages)}</span>
+      {page < pages && <a href={to(page + 1)} rel="next" className={style}>{t.next}</a>}
+    </nav>
+  );
+}
+
 export function ProductGrid({ shop, products, large }: { shop: Shop; products: Product[]; large?: boolean }) {
   const t = textFor(shop.language);
   const columns = products.length === 1 ? 'max-w-md' : large ? 'sm:grid-cols-2' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4';

@@ -138,7 +138,7 @@ describe('Phase 4: plans and payments', () => {
     ]);
     // Buyers find it closed. The seller can read, but not change.
     await h.http().get('/v1/public/shops/rupkotha').expect(404);
-    await h.pub(seller, 'get', '/products').expect(200, []);
+    await h.pub(seller, 'get', '/products').expect(200, { products: [], total: 0, pages: 1 });
     await h.pub(seller, 'post', '/orders').send(h.orderFor(product.id)).expect(404);
     expect((await h.as(seller, 'get', '/orders').expect(200)).body.total).toBe(1);
     expect((await h.as(seller, 'patch', '/settings').send({ name: 'New' }).expect(403)).body.error).toBe('paused');

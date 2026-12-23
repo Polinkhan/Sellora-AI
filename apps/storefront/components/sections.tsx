@@ -9,7 +9,7 @@ import { OrderForm } from './order-form';
 import { CategoryNav, Price, ProductGrid } from './product-grid';
 
 /** What sections can draw on. `product` is set on product pages only. */
-export type PageData = { shop: Shop; products: Product[]; product: Product | null; images: Images };
+export type PageData = { shop: Shop; products: Product[]; /** How many the shop has. `products` holds the first page. */ total: number; product: Product | null; images: Images };
 
 type PartProps<T extends Section['type']> = { section: SectionOf<T>; data: PageData; main: boolean };
 
@@ -205,7 +205,7 @@ function Hero({ section: { variant, props }, data, main }: PartProps<'hero'>) {
 }
 
 function Products({ section: { variant, props }, data }: PartProps<'products'>) {
-  const { shop, products } = data;
+  const { shop, products, total } = data;
   const t = textFor(shop.language);
   if (!products.length) {
     return (
@@ -219,6 +219,11 @@ function Products({ section: { variant, props }, data }: PartProps<'products'>) 
     <Wrap id="products" heading={props.heading}>
       {products.length > 1 && <CategoryNav shop={shop} />}
       <ProductGrid shop={shop} products={products} large={variant === 'large'} />
+      {total > products.length && (
+        <p className="mt-10 text-center">
+          <a href="/all" className="inline-flex h-12 items-center rounded-xl border border-line px-6 font-bold hover:border-brand hover:text-brand">{t.seeAll}</a>
+        </p>
+      )}
     </Wrap>
   );
 }

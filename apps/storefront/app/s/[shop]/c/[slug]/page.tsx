@@ -1,16 +1,17 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { CategoryNav, ProductGrid } from '@/components/product-grid';
+import { CategoryNav, Pager, ProductGrid } from '@/components/product-grid';
 import { ShopFrame } from '@/components/shop-frame';
 import { getProducts, getShop } from '@/lib/api';
 
-type Props = { params: Promise<{ shop: string; slug: string }> };
+type Props = { params: Promise<{ shop: string; slug: string }>; searchParams: Promise<{ page?: string }> };
 
-async function load({ params }: Props) {
-  const { shop: subdomain, slug } = await params;
-  const [shop, all] = await Promise.all([getShop(subdomain), getProducts(subdomain)]);
-  const category = shop?.categories.find((c) => c.slug === decodeURIComponent(slug));
-  return { shop, category, products: all.filter((p) => p.category === category?.slug) };
+async function load({ params, searchParams }: Props) {
+  const { shop: subdomain, slug: raw } = await params;
+  const slug = decodeURIComponent(raw);
+  const page = Math.max(1, Math.trunc(Number((await searchParams).page)) || 1);
+  const [shop, { products, pages }] = await Promise.all([getShop(subdomain), getProducts(subdomain, String(new URLSearchParams({ category: slug, page: String(page) })))]);
+  return { shop, category: shop?.categories.find((c) => c.slug === slug), products, page, pages };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -22,7 +23,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function CategoryPage(props: Props) {
-  const { shop, category, products } = await load(props);
+  const { shop, category, products, page, pages } = await load(props);
   if (!shop || !category) notFound();
   return (
     <ShopFrame shop={shop}>
@@ -30,6 +31,7 @@ export default async function CategoryPage(props: Props) {
         <h1 className="mb-6 text-3xl font-bold tracking-tight sm:text-4xl">{category.name}</h1>
         <CategoryNav shop={shop} current={category.slug} />
         <ProductGrid shop={shop} products={products} />
+        <Pager shop={shop} path={`/c/${encodeURIComponent(category.slug)}`} page={page} pages={pages} />
       </div>
     </ShopFrame>
   );

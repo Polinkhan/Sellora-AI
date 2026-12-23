@@ -58,7 +58,10 @@ async function get<T>(path: string): Promise<T | null> {
 
 // cache() shares one request between generateMetadata and the page.
 export const getShop = cache((shop: string) => get<Shop>(encodeURIComponent(shop)));
-export const getProducts = cache(async (shop: string) => (await get<Product[]>(`${encodeURIComponent(shop)}/products`)) ?? []);
+export type ProductPage = { products: Product[]; total: number; pages: number };
+export const getProducts = cache(async (shop: string, query = ''): Promise<ProductPage> => (await get<ProductPage>(`${encodeURIComponent(shop)}/products${query && `?${query}`}`)) ?? { products: [], total: 0, pages: 1 });
+/** The links of every product, for the sitemap. */
+export const getProductLinks = async (shop: string) => (await get<string[]>(`${encodeURIComponent(shop)}/product-links`)) ?? [];
 export const getProduct = cache((shop: string, slug: string) =>
   get<Product>(`${encodeURIComponent(shop)}/products/${encodeURIComponent(slug)}`),
 );

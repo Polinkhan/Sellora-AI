@@ -95,7 +95,7 @@ describe('Phase 1: products and orders', () => {
       const product = await newProduct({ imageIds: [image.body.id], stock: 5 });
 
       const listed = await pub('get', '/products').expect(200);
-      expect(listed.body).toHaveLength(1);
+      expect(listed.body.products).toHaveLength(1);
       const shown = await pub('get', '/products/red-saree').expect(200);
       expect(shown.body.images[0].url).toBe(image.body.url);
 
@@ -192,11 +192,29 @@ describe('Phase 1: products and orders', () => {
       await newProduct({ name: 'Hidden', status: 'draft' });
       const product = await newProduct({ stock: 500 });
       const list = await pub('get', '/products').expect(200);
-      expect(list.body.map((p: { name: string }) => p.name)).toEqual(['Red Saree']);
-      expect(list.body[0].maxQuantity).toBe(20);
-      expect(list.body[0]).not.toHaveProperty('stock');
+      expect(list.body.products.map((p: { name: string }) => p.name)).toEqual(['Red Saree']);
+      expect(list.body.products[0].maxQuantity).toBe(20);
+      expect(list.body.products[0]).not.toHaveProperty('stock');
       await as(seller, 'patch', `/products/${product.id}`).send({ status: 'archived' }).expect(200);
       await pub('get', '/products/red-saree').expect(404);
+    });
+
+    it('shows a large shop page by page, with search', async () => {
+      const names = Array.from({ length: 60 }, (_, i) => ({ name: `Saree ${i}`, price: 1000 + i, category: i % 2 ? 'Cotton' : 'Silk' }));
+      await as(seller, 'post', '/products/import').send({ products: names, show: true }).expect(201);
+      const read = async (query: string) => (await pub('get', `/products${query}`).expect(200)).body as { products: { id: string; name: string; slug: string }[]; total: number; pages: number };
+      const [one, two] = [await read(''), await read('?page=2')];
+      expect([one.total, one.pages, one.products.length, two.products.length]).toEqual([60, 2, 48, 12]);
+      expect(new Set([...one.products, ...two.products].map((p) => p.id)).size).toBe(60);
+      expect(await read('?category=cotton')).toMatchObject({ total: 30, pages: 1 });
+      expect((await read('?q=saree%2059')).products.map((p) => p.name)).toEqual(['Saree 59']);
+      expect((await read('?q=silk')).total).toBe(30);
+      // The cart asks for its own products, however old they are.
+      const old = two.products[11]!;
+      expect((await read(`?ids=${old.id},nothing`)).products.map((p) => p.id)).toEqual([old.id]);
+      expect((await read('?ids=')).total).toBe(0);
+      expect((await pub('get', '/product-links').expect(200)).body).toHaveLength(60);
+      expect((await read('?page=x')).products).toHaveLength(48);
     });
 
     it('gives each product its own link and keeps it after a rename', async () => {
@@ -227,7 +245,7 @@ describe('Phase 1: products and orders', () => {
       const [sarees, shawls] = saved;
       const product = await newProduct({ categoryId: sarees.id });
       expect((await pub('get', '').expect(200)).body.categories).toEqual([{ name: 'Sarees', slug: 'sarees' }]);
-      expect((await pub('get', '/products').expect(200)).body[0].category).toBe('sarees');
+      expect((await pub('get', '/products').expect(200)).body.products[0].category).toBe('sarees');
 
       const theirs = (await as(rival, 'put', '/categories').send({ categories: [{ name: 'Sarees' }] }).expect(200)).body[0];
       await as(seller, 'patch', `/products/${product.id}`).send({ categoryId: theirs.id }).expect(400);

@@ -42,7 +42,7 @@ export default async function ProductPage(props: Props) {
     <ShopFrame shop={shop} theme={page.spec?.theme}>
       <Sections
         spec={page.spec ?? standardPage('product', shop.language)}
-        data={{ shop, products: [product], product, images: page.images }}
+        data={{ shop, products: [product], total: 1, product, images: page.images }}
       />
     </ShopFrame>
   );

@@ -237,7 +237,7 @@ export class LiveMeta extends MetaApi {
 
   private async send(phoneId: string, token: string, to: string, message: object) {
     const res = await this.call<{ messages: { id: string }[] }>(`${phoneId}/messages`, token, {
-      json: { messaging_product: 'whatsapp', recipient_type: 'individual', to: `88${to}`, ...message },
+      json: { messaging_product: 'whatsapp', recipient_type: 'individual', to: whatsappTo(to), ...message },
     });
     return res.messages[0]!.id;
   }
@@ -263,6 +263,9 @@ export class LiveMeta extends MetaApi {
     return { ...(await this.download(url, { Authorization: `Bearer ${token}` })), type: mime_type };
   }
 }
+
+/** Numbers are kept as 01XXXXXXXXX. One from abroad is kept as WhatsApp gave it, with its country code. */
+export const whatsappTo = (contact: string) => (/^01\d{9}$/.test(contact) ? `88${contact}` : contact);
 
 /** Behaves like Meta without leaving this computer. For development and tests. */
 @Injectable()

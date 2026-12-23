@@ -3,18 +3,25 @@
 import { type ProductStatus } from '@sellora/shared';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Badge, Empty, ErrorNote, PageHeader, buttonClass } from '@/components/ui';
+import { Badge, Button, Empty, ErrorNote, PageHeader, buttonClass, inputClass } from '@/components/ui';
 import type { Product } from '@/lib/api';
 import { useShop, useShopData } from '@/lib/shop';
 import { useT, formatTaka, type Translate } from '@/lib/i18n';
 
 const LABELS: Record<ProductStatus, string> = { active: 'Live', draft: 'Hidden', archived: 'Archived' };
 
+/** Drawn at a time, so a list of thousands opens fast. */
+const STEP = 100;
+
 export default function ProductsPage() {
   const t = useT();
   const { canEdit } = useShop();
   const [archived, setArchived] = useState(false);
+  const [search, setSearch] = useState('');
+  const [shown, setShown] = useState(STEP);
   const { data, error } = useShopData<Product[]>(archived ? '/products?status=archived' : '/products');
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = data?.filter((p) => words.every((w) => `${p.name} ${p.category ?? ''}`.toLowerCase().includes(w))) ?? [];
 
   return (
     <>
@@ -31,9 +38,13 @@ export default function ProductsPage() {
         ) : (
           <Empty title={t('Add your first product')} text={t('A photo, a name and a price are enough to start taking orders. Already have a product list? Import it from a spreadsheet.')} />
         ))}
-      {!!data?.length && (
+      {!!data && data.length > 10 && (
+        <input type="search" value={search} onChange={(e) => { setSearch(e.target.value); setShown(STEP); }} className={`${inputClass} max-w-md`} placeholder={t('Search products')} aria-label={t('Search products')} />
+      )}
+      {!!data?.length && !found.length && <p className="text-slate">{t('No product matches this.')}</p>}
+      {!!found.length && (
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
-          {data.map((p) => (
+          {found.slice(0, shown).map((p) => (
             <li key={p.id}>
               <Link href={`/products/${p.id}`} className="flex items-center gap-4 p-3 hover:bg-paper">
                 <span className="size-14 shrink-0 overflow-hidden rounded-xl bg-paper">
@@ -51,7 +62,8 @@ export default function ProductsPage() {
           ))}
         </ul>
       )}
-      <button type="button" onClick={() => setArchived(!archived)} className="self-start text-sm font-semibold text-brand hover:underline">
+      {found.length > shown && <Button kind="secondary" onClick={() => setShown(shown + STEP)} className="self-center">{t('Show more')}</Button>}
+      <button type="button" onClick={() => { setArchived(!archived); setShown(STEP); }} className="self-start text-sm font-semibold text-brand hover:underline">
         {archived ? t('Back to products') : t('Show archived products')}
       </button>
     </>
