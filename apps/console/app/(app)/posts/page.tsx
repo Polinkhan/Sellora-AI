@@ -11,7 +11,7 @@ export default function PostsPage() {
   const { data, error } = useShopData<Post[]>('/posts');
   return (
     <>
-      <PageHeader title={t('Posts')}><Link href="/posts/new" className={buttonClass()}>{t('New post')}</Link></PageHeader>
+      <PageHeader title={t('Posts')}><Link href="/posts/boost" className={buttonClass('secondary')}>{t('How to boost')}</Link><Link href="/posts/new" className={buttonClass()}>{t('New post')}</Link></PageHeader>
       <ErrorNote>{error}</ErrorNote>
       {!data && !error && <p className="text-slate">{t('Loading posts…')}</p>}
       {data?.length === 0 && (
@@ -32,7 +32,7 @@ export default function PostsPage() {
                   <span className="line-clamp-2 text-sm font-semibold">{p.product?.name ?? p.caption}</span>
                   <span className="mt-auto flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                     <Badge tone={POST_STATUS[p.status].tone}>{t(POST_STATUS[p.status].label)}</Badge>
-                    {dateTime(p.createdAt)}
+                    {p.orders > 0 ? t('Orders: {n}', { n: p.orders }) : dateTime(p.scheduledAt ?? p.publishedAt ?? p.createdAt)}
                   </span>
                 </span>
               </Link>

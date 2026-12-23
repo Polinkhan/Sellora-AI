@@ -9,6 +9,7 @@ import { useT } from '@/lib/i18n';
 import type { Post, PostImage } from '@/lib/posts';
 import { useShop } from '@/lib/shop';
 import { Warnings } from './ai';
+import { PublishCard } from './publish';
 import { Badge, Button, Card, ErrorNote, Field, PageHeader, inputClass } from './ui';
 import { POST_STATUS } from '@/lib/posts';
 
@@ -147,6 +148,7 @@ export function PostEditor({ post, onChange }: { post: Post; onChange: (post: Po
         <Warnings items={post.warnings} />
       </Card>
 
+      <PublishCard post={post} onChange={onChange} />
       <ShareKit post={post} caption={caption} onError={setError} />
     </>
   );

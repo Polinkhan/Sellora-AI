@@ -1,7 +1,7 @@
 import { downloadBlob } from './download';
 import type { BlockKind, ConnectableCourier, Courier, Language, OrderRules, OrderStatus, PageKind, PageSpec, ProductStatus, RiskLevel, ShipmentStatus, StaffRole } from '@sellora/shared';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+export const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
 export type ShopSummary = {
   id: string;
@@ -27,6 +27,7 @@ export type ShopSettings = {
   facebookUrl: string;
   returnPolicy: string;
   pixelId: string;
+  whatsappNumber: string;
   advanceText: string;
 };
 
@@ -101,7 +102,7 @@ export type OrderRow = {
   id: string;
   number: number;
   status: OrderStatus;
-  source: 'storefront' | 'manual';
+  source: 'storefront' | 'manual' | 'messenger';
   name: string;
   phone: string;
   district: string;
@@ -148,6 +149,8 @@ export type OrderDetail = Omit<OrderRow, 'summary' | 'shipment'> & {
   subtotal: number;
   deliveryCharge: number;
   items: { id: string; name: string; variantName: string | null; unitPrice: number; quantity: number }[];
+  /** The post whose link brought the buyer. */
+  post: { id: string; name: string | null } | null;
   events: { id: string; status: OrderStatus; note: string; createdAt: string }[];
   /** Percent of this phone's deliveries accepted across all shops. Null with too little history. */
   successRate: number | null;

@@ -64,6 +64,7 @@ export async function startApp() {
       await prisma.otpCode.deleteMany();
       await prisma.user.deleteMany();
       await prisma.deliveryHistory.deleteMany();
+      await prisma.webhookEvent.deleteMany();
       sms.sent.length = 0;
     },
     setPlan: (who: Seller, plan: Plan) => prisma.subscription.update({ where: { shopId: who.shopId }, data: { plan, status: 'active' } }),

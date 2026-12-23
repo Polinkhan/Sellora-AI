@@ -117,6 +117,7 @@ export class ShopsService {
       facebookUrl: shop.facebookUrl,
       returnPolicy: shop.returnPolicy,
       pixelId: shop.pixelId,
+      whatsappNumber: shop.whatsappNumber,
       advanceText: shop.advanceText,
     };
   }
@@ -151,7 +152,7 @@ export class ShopsService {
   }
 
   private async publicView(shop: Shop) {
-    const [home, products, categories] = await Promise.all([
+    const [home, products, categories, whatsapp] = await Promise.all([
       this.prisma.page.findUnique({
         where: { shopId_key: { shopId: shop.id, key: 'home' } },
         select: { publishedVersion: { select: { spec: true } } },
@@ -163,6 +164,7 @@ export class ShopsService {
         orderBy: { position: 'asc' },
         select: { name: true, slug: true },
       }),
+      this.prisma.channel.count({ where: { shopId: shop.id, kind: 'whatsapp' } }),
     ]);
     const spec = pageSpecSchema.safeParse(home?.publishedVersion?.spec);
     return {
@@ -186,8 +188,11 @@ export class ShopsService {
       facebookUrl: shop.facebookUrl,
       returnPolicy: shop.returnPolicy,
       pixelId: shop.pixelId,
+      whatsappNumber: shop.whatsappNumber,
       /** Tells the order form to save a buyer's phone before they finish, and to say so. */
       savesIncomplete: shop.saveIncomplete,
+      /** Order news goes out on WhatsApp, and the order form says so. */
+      messagesBuyers: whatsapp > 0,
     };
   }
 }

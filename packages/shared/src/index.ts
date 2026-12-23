@@ -18,3 +18,4 @@ export * from './plans';
 export * from './people';
 export * from './courier';
 export * from './ai';
+export * from './messaging';

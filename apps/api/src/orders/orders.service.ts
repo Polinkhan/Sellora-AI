@@ -34,6 +34,7 @@ import { IncompleteService } from '../checks/incomplete.service';
 import { CodesService } from '../codes/codes.service';
 import { lockShop } from '../common/lock';
 import { OTP_TTL_MINUTES } from '../config';
+import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const PAGE_SIZE = 25;
@@ -47,6 +48,8 @@ type Placement = {
   /** How the storefront form was filled in. */
   form?: { bot: boolean; elapsedMs: number | null };
   /** When a phone code is needed, and the correct one the buyer gave. */
+  /** Code of the post the buyer came from. */
+  ref?: string;
   code?: { rules: Pick<OrderRules, 'verifyMode' | 'verifyAbove'>; id: string | null };
 };
 
@@ -59,9 +62,10 @@ export class OrdersService {
     private readonly prisma: PrismaService,
     private readonly codes: CodesService,
     private readonly history: HistoryService,
+    private readonly jobs: JobsService,
   ) {}
 
-  async placeFromStorefront(subdomain: string, { code, extra, elapsedMs, ...input }: StorefrontOrderInput) {
+  async placeFromStorefront(subdomain: string, { code, extra, elapsedMs, ref, ...input }: StorefrontOrderInput) {
     const shop = await this.prisma.shop.findUnique({
       where: { subdomain: subdomain.toLowerCase() },
       include: { blocklist: true },
@@ -102,6 +106,7 @@ export class OrdersService {
           source: 'storefront',
           form: { bot: extra !== '', elapsedMs },
           code: { rules, id: codeId },
+          ref,
         }),
       );
     } catch (e) {
@@ -115,8 +120,8 @@ export class OrdersService {
    * Creates an order. Prices and the delivery charge always come from the database,
    * never from the buyer's form, and stock is taken in the same transaction.
    */
-  async place(shopId: string, input: ManualOrderInput, { source, actor, form, code }: Placement) {
-    return this.prisma.$transaction(async (tx) => {
+  async place(shopId: string, input: ManualOrderInput, { source, actor, form, code, ref }: Placement) {
+    const order = await this.prisma.$transaction(async (tx) => {
       await lockShop(tx, shopId);
 
       const repeat = await tx.order.findUnique({
@@ -209,12 +214,14 @@ export class OrdersService {
         if (!(await this.codes.consume(tx, code.id))) throw wrongCode();
       } else if (code && needsCode(code.rules, risk.level, subtotal + charge)) throw new CodeNeeded();
       await tx.incompleteOrder.deleteMany({ where: { shopId, phone: input.phone } });
+      const post = ref ? await tx.post.findFirst({ where: { shopId, code: ref }, select: { id: true } }) : null;
       return tx.order.create({
         data: {
           shopId,
           number: shop.lastOrderNumber,
           customerId: customer.id,
           source,
+          postId: post?.id ?? null,
           name: input.name,
           phone: input.phone,
           address: input.address,
@@ -233,6 +240,13 @@ export class OrdersService {
         },
       });
     });
+    await this.changed();
+    return order;
+  }
+
+  /** Messages to buyers go out from a job that reads the new order events. */
+  private changed() {
+    return this.jobs.add('orders.changed', {});
   }
 
   async list(shopId: string, { status, search, page, check, failed }: ListOrdersInput) {
@@ -281,7 +295,7 @@ export class OrdersService {
   async get(shopId: string, id: string) {
     const order = await this.prisma.order.findFirst({
       where: { id, shopId },
-      include: { items: true, events: { orderBy: { createdAt: 'asc' } }, shipments: SHIPMENTS },
+      include: { items: true, events: { orderBy: { createdAt: 'asc' } }, shipments: SHIPMENTS, post: { select: { id: true, product: { select: { name: true } } } } },
     });
     if (!order) throw orderNotFound();
     const history = await this.prisma.order.groupBy({
@@ -291,9 +305,11 @@ export class OrdersService {
     });
     const count = (s: string) => history.find((h) => h.status === s)?._count ?? 0;
     const everywhere = await this.history.find(this.prisma, order.phone);
-    const { idempotencyKey: _key, shopId: _shop, items, events, shipments, ...rest } = order;
+    const { idempotencyKey: _key, shopId: _shop, items, events, shipments, post, postId: _post, ...rest } = order;
     return {
       ...rest,
+      /** The post whose link brought the buyer. */
+      post: post && { id: post.id, name: post.product?.name ?? null },
       items: items.map((i) => ({
         id: i.id,
         productId: i.productId,
@@ -333,6 +349,7 @@ export class OrdersService {
       }
       await this.step(tx, order, to, user.id, note);
     });
+    await this.changed();
     return this.get(shopId, id);
   }
 
@@ -348,6 +365,23 @@ export class OrdersService {
         await this.step(tx, order, next, null, '');
         order = { ...order, status: next };
       }
+    });
+    await this.changed();
+  }
+
+  /** The buyer pressed a button on WhatsApp. Null when the order isn't theirs. */
+  async answered(shopId: string, id: string, phone: string, to: 'confirmed' | 'cancelled'): Promise<{ number: number; outcome: 'confirmed' | 'cancelled' | 'late' } | null> {
+    return this.prisma.$transaction(async (tx) => {
+      await lockShop(tx, shopId);
+      const order = await tx.order.findFirst({ where: { id, shopId, phone }, include: { items: true } });
+      if (!order) return null;
+      if (order.status === to) return { number: order.number, outcome: to };
+      if (order.status !== 'new') return { number: order.number, outcome: 'late' };
+      await this.step(tx, order, to, null, to === 'confirmed' ? 'The buyer confirmed on WhatsApp.' : 'The buyer cancelled on WhatsApp.');
+      // They answered from this number, so it is theirs. They were told already, so no second message.
+      await tx.order.update({ where: { id }, data: { phoneVerified: true } });
+      await tx.orderEvent.updateMany({ where: { orderId: id, handledAt: null }, data: { handledAt: new Date() } });
+      return { number: order.number, outcome: to };
     });
   }
 

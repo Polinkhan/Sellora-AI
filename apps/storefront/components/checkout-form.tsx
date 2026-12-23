@@ -6,6 +6,7 @@ import type { Shop } from '@/lib/api';
 import type { CartLine } from '@/lib/cart';
 import { useSaveIncomplete } from '@/lib/incomplete';
 import { track } from '@/lib/pixel';
+import { savedRef } from '@/lib/ref';
 import { fill, localDigits, textFor, type Text } from '@/lib/text';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
@@ -101,6 +102,7 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
           ...order,
           idempotencyKey: attempt.current.key,
           ...(asksCode && !again ? { code: typed } : {}),
+          ref: savedRef(),
           extra: trap.current?.value ?? '',
           elapsedMs: Math.round(performance.now() - openedAt.current),
         }),
@@ -180,7 +182,7 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
       </div>
 
       <Label text={t.name} error={errors.name && t.errors.name}><input className={input} autoComplete="name" maxLength={80} {...field('name')} /></Label>
-      <Label text={t.phone} error={errors.phone && t.errors.phone}><input className={input} type="tel" autoComplete="tel" placeholder="01XXXXXXXXX" maxLength={20} {...field('phone')} />{shop.savesIncomplete && !errors.phone && <span className="text-sm font-normal text-slate">{t.phoneNote}</span>}</Label>
+      <Label text={t.phone} error={errors.phone && t.errors.phone}><input className={input} type="tel" autoComplete="tel" placeholder="01XXXXXXXXX" maxLength={20} {...field('phone')} />{(shop.savesIncomplete || shop.messagesBuyers) && !errors.phone && <span className="text-sm font-normal text-slate">{[shop.messagesBuyers && t.whatsappNote, shop.savesIncomplete && t.phoneNote].filter(Boolean).join(' ')}</span>}</Label>
       <div className="grid gap-4 sm:grid-cols-2">
         <Label text={t.district} error={errors.district && t.errors.district}>
           <select className={input} {...field('district')}>

@@ -137,6 +137,8 @@ export const storefrontOrderSchema = placeOrderSchema.extend({
   /** A field people never see. Anything in it came from a program. */
   extra: z.string().max(200).default(''),
   elapsedMs: z.number().int().min(0).nullable().catch(null).default(null),
+  /** The code from the post link the buyer came through. A wrong one is ignored. */
+  ref: z.string().max(20).catch('').default(''),
 });
 export type StorefrontOrderInput = z.infer<typeof storefrontOrderSchema>;
 

@@ -144,6 +144,8 @@ export const shopSettingsSchema = z
     returnPolicy: z.string().trim().max(3000, 'Keep this under 3,000 characters.'),
     /** Meta gives a pixel a 15 or 16-digit number. */
     pixelId: z.union([z.literal(''), z.string().trim().regex(/^\d{10,20}$/, 'A Pixel ID is a long number without letters.')]),
+    /** Puts a WhatsApp button on the storefront. Works with any WhatsApp number. */
+    whatsappNumber: z.union([z.literal(''), phoneSchema]),
     /** Sent by the seller to risky buyers. The platform never touches this money. */
     advanceText: z.string().trim().max(400, 'Keep this under 400 characters.'),
   })

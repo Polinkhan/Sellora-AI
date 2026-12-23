@@ -23,6 +23,7 @@ export type Drawn = { imageId: string; design: PostImageInput };
 
 const include = {
   product: { select: { id: true, name: true, slug: true, price: true, comparePrice: true, images: { orderBy: { position: 'asc' } } } },
+  channel: { select: { id: true, name: true } },
   shop: { select: { subdomain: true, deliveryInside: true, deliveryOutside: true, freeDeliveryMin: true } },
 } satisfies Prisma.PostInclude;
 type FullPost = Prisma.PostGetPayload<{ include: typeof include }>;
@@ -162,7 +163,11 @@ export class PostsService {
   private async views(shopId: string, posts: FullPost[]) {
     const media = await this.prisma.media.findMany({ where: { shopId, id: { in: posts.flatMap((p) => p.imageIds) } } });
     const byId = new Map(media.map((m) => [m.id, m]));
-    return posts.map((p) => postView(p, byId));
+    const sold = await this.prisma.order.groupBy({ by: ['postId'], where: { shopId, postId: { in: posts.map((p) => p.id) }, status: { not: 'cancelled' } }, _count: true, _sum: { total: true } });
+    return posts.map((p) => {
+      const result = sold.find((s) => s.postId === p.id);
+      return { ...postView(p, byId), orders: result?._count ?? 0, sales: result?._sum.total ?? 0 };
+    });
   }
 }
 
@@ -180,6 +185,11 @@ function postView(p: FullPost, media: Map<string, Media>) {
     product: p.product && { id: p.product.id, name: p.product.name, images: p.product.images.map(imageView) },
     link: p.product ? link(p.shop.subdomain, p.product.slug, p.code) : `${shopUrl(p.shop.subdomain)}/?ref=${p.code}`,
     warnings: captionProblems(p),
+    channel: p.channel,
+    scheduledAt: p.scheduledAt,
+    publishedAt: p.publishedAt,
+    permalink: p.permalink,
+    problem: p.problem,
     createdAt: p.createdAt,
   };
 }

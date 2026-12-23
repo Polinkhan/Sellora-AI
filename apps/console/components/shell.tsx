@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { api, storefrontUrl } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { useShop } from '@/lib/shop';
+import { INBOX_READ, usePolled } from './messages';
 
 type Item = { href: string; label: string; icon: string; editorsOnly?: boolean; /** Has its own tab on phones. */ tab?: boolean };
 
@@ -13,6 +14,7 @@ const NAV: Item[] = [
   { href: '/dashboard', label: 'Home', icon: 'M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z', tab: true },
   { href: '/orders', label: 'Orders', icon: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', tab: true },
   { href: '/products', label: 'Products', icon: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9', tab: true },
+  { href: '/inbox', label: 'Inbox', icon: 'M4 4h16v16H4zM4 14h5l1.5 2.5h3L15 14h5' },
   { href: '/posts', label: 'Posts', icon: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5', editorsOnly: true },
   { href: '/customers', label: 'Customers', icon: 'M16 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7M21 20v-1a4 4 0 00-3-3.85M15.5 4.2a3.5 3.5 0 010 6.6' },
   { href: '/design', label: 'Design', icon: 'M4 4h16v16H4zM4 9h16M10 9v11', editorsOnly: true },
@@ -63,6 +65,12 @@ export function Shell({ children }: { children: ReactNode }) {
   const { shop, phone, canEdit } = useShop();
   const nav = useNav();
   const signOut = useSignOut();
+  const { data: inbox, reload } = usePolled<{ unread: number }>('/inbox/unread', 30_000);
+  const unread = inbox?.unread ?? 0;
+  useEffect(() => {
+    window.addEventListener(INBOX_READ, reload);
+    return () => window.removeEventListener(INBOX_READ, reload);
+  }, [reload]);
   const isOn = (href: string) => path === href || path.startsWith(`${href}/`);
   const tabs = nav.filter((i) => i.tab);
 
@@ -71,12 +79,13 @@ export function Shell({ children }: { children: ReactNode }) {
       key={item.href}
       href={item.href}
       aria-current={active ? 'page' : undefined}
-      className={`flex items-center rounded-xl font-semibold ${
+      className={`relative flex items-center rounded-xl font-semibold ${
         tab ? 'flex-1 flex-col gap-1 px-1 py-2 text-xs' : 'gap-3 px-3 py-2.5 text-sm'
       } ${active ? `text-brand ${tab ? '' : 'bg-brand-tint'}` : 'text-slate hover:text-ink'}`}
     >
       <NavIcon path={item.icon} />
       {t(item.label)}
+      {unread > 0 && (item.href === '/inbox' || (tab && item === MORE)) && <span className={`rounded-full bg-brand px-1.5 text-xs font-bold leading-5 text-white ${tab ? 'absolute right-1/4 top-1' : 'ml-auto'}`}>{unread}<span className="sr-only"> {t('unread')}</span></span>}
     </Link>
   );
 

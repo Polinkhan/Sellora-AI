@@ -2,7 +2,7 @@
 
 One product photo in, a working online shop out: AI storefronts, Facebook posts, orders and courier booking for sellers in Bangladesh. The full plan is in [docs/MASTERPLAN.md](docs/MASTERPLAN.md).
 
-**Current status:** the build follows the phases in the masterplan. What each phase built and what is left: [Phase 1, commerce core](docs/PHASE-1.md), [Phase 2, AI pages and copy](docs/PHASE-2.md).
+**Current status:** the build follows the phases in the masterplan. What each phase built and what is left: [Phase 1, commerce core](docs/PHASE-1.md), [Phase 2, AI pages and copy](docs/PHASE-2.md), [Phase 3, Facebook and WhatsApp](docs/PHASE-3.md).
 
 ## What's here
 

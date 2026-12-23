@@ -3,9 +3,10 @@
 import { ORDER_MOVES, cashToCollect, districtName, formatTaka, type OrderStatus } from '@sellora/shared';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { CourierCard, isLive } from '@/components/courier';
 import { EditOrder } from '@/components/order-edit';
+import { OrderMessages } from '@/components/messages';
 import { RiskPanel } from '@/components/risk';
 import { Badge, Button, Card, ErrorNote, ORDER_LABELS, OrderBadge, PageHeader, buttonClass, dateTime } from '@/components/ui';
 import { api, errorMessage, type OrderDetail } from '@/lib/api';
@@ -29,6 +30,7 @@ export default function OrderPage() {
   const [editing, setEditing] = useState(false);
   const { data: order, setData, error: loadError } = useShopData<OrderDetail>(`/orders/${id}`);
   const [error, setError] = useState('');
+  const reload = useCallback(() => void api<OrderDetail>(`/shops/${shop.id}/orders/${id}`).then(setData).catch(() => undefined), [shop.id, id, setData]);
   const [busy, setBusy] = useState(false);
   /** Cancel and return can't be undone, so they ask once more. */
   const [asking, setAsking] = useState<OrderStatus | null>(null);
@@ -130,15 +132,17 @@ export default function OrderPage() {
               {customer.otherOrders === 0
                 ? 'First order from this buyer.'
                 : `${customer.otherOrders} other ${customer.otherOrders === 1 ? 'order' : 'orders'}: ${customer.delivered} delivered, ${customer.returned} returned, ${customer.cancelled} cancelled.`}
+              {order.post && <Link href={`/posts/${order.post.id}`} className="mt-1 block font-medium text-brand hover:underline">{t('Came from your post about {name}', { name: order.post.name ?? '…' })}</Link>}
               {order.successRate !== null && <span className="mt-1 block">Accepts {order.successRate}% of deliveries across Sellora shops.</span>}
             </p>
           </Card>
+          <OrderMessages order={order} onAnswered={reload} />
           <Card title="History">
             <ol className="flex flex-col gap-2.5 text-sm">
               {order.events.map((e) => (
                 <li key={e.id} className="flex justify-between gap-4">
-                  <span className="font-medium">{ORDER_LABELS[e.status]}</span>
-                  <span className="text-muted">{dateTime(e.createdAt)}</span>
+                  <span><span className="font-medium">{ORDER_LABELS[e.status]}</span>{e.note && <span className="block text-muted">{t(e.note)}</span>}</span>
+                  <span className="shrink-0 text-muted">{dateTime(e.createdAt)}</span>
                 </li>
               ))}
             </ol>

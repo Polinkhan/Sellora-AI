@@ -131,6 +131,8 @@ model Shop {
   facebookUrl     String         @default("")
   returnPolicy    String         @default("")
   pixelId         String         @default("")
+  /// Shown as a WhatsApp button on the storefront. Empty = no button.
+  whatsappNumber  String         @default("")
   /// How to pay an advance, sent to risky buyers by the seller.
   advanceText     String         @default("")
   /// Order checks. See OrderRules in @sellora/shared.
@@ -151,6 +153,10 @@ model Shop {
   aiJobs          AiJob[]
   aiCalls         AiCall[]
   posts           Post[]
+  channels        Channel[]
+  templates       MessageTemplate[]
+  conversations   Conversation[]
+  messages        Message[]
   auditLogs       AuditLog[]
   products        Product[]
   categories      Category[]
@@ -324,13 +330,164 @@ model Post {
   /// How each drawn picture was made, by image id, so its words can be changed.
   designs     Json       @default("{}")
   createdById String?
+  /// The Page it is published to.
+  channelId   String?
+  scheduledAt DateTime?
+  publishedAt DateTime?
+  startedAt   DateTime?
+  /// Facebook's id and link for it.
+  externalId  String?
+  permalink   String?
+  /// Why publishing failed, said to the seller.
+  problem     String?
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
+  channel     Channel?   @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  orders      Order[]
   shop        Shop       @relation(fields: [shopId], references: [id], onDelete: Cascade)
   product     Product?   @relation(fields: [productId], references: [id], onDelete: SetNull)
 
   @@index([shopId, createdAt])
+  @@index([status, scheduledAt])
   @@map("posts")
+}
+
+enum ChannelKind {
+  facebook
+  whatsapp
+}
+
+/// A Facebook Page or WhatsApp number a shop connected through Meta. One belongs to one shop only.
+model Channel {
+  id          String            @id @default(cuid())
+  shopId      String
+  kind        ChannelKind
+  /// Page id, or WhatsApp phone number id.
+  externalId  String
+  /// WhatsApp Business account id.
+  businessId  String?
+  name        String
+  /// The WhatsApp number as buyers see it.
+  phone       String?
+  /// Encrypted access token, see Vault in the API.
+  credentials String
+  /// The Facebook user who connected it, for deletion requests from Meta.
+  metaUserId  String?
+  settings    Json              @default("{}")
+  /// Why it stopped working. Null = working.
+  problem     String?
+  checkedAt   DateTime          @default(now())
+  createdAt   DateTime          @default(now())
+  shop        Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  posts       Post[]
+  templates   MessageTemplate[]
+
+  @@unique([kind, externalId])
+  @@index([shopId, kind])
+  @@index([metaUserId])
+  @@map("channels")
+}
+
+/// A WhatsApp message text that Meta approves before it can be sent.
+model MessageTemplate {
+  id         String   @id @default(cuid())
+  shopId     String
+  channelId  String
+  name       String
+  language   Language
+  /// utility or marketing.
+  category   String
+  body       String
+  /// pending, approved, rejected or paused.
+  status     String   @default("pending")
+  reason     String?
+  externalId String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  shop       Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  channel    Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, name, language])
+  @@index([externalId])
+  @@map("message_templates")
+}
+
+/// Messages with one person on one channel.
+model Conversation {
+  id            String    @id @default(cuid())
+  shopId        String
+  /// whatsapp or messenger.
+  kind          String
+  /// Local phone number, or Messenger user id.
+  contact       String
+  name          String    @default("")
+  unread        Int       @default(0)
+  /// The buyer's last message. Free text can be sent for 24 hours after it.
+  lastInboundAt DateTime?
+  lastMessageAt DateTime  @default(now())
+  createdAt     DateTime  @default(now())
+  shop          Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  messages      Message[]
+
+  @@unique([shopId, kind, contact])
+  @@index([shopId, lastMessageAt])
+  @@map("conversations")
+}
+
+enum MessageStatus {
+  received
+  queued
+  sending
+  sent
+  delivered
+  read
+  failed
+}
+
+model Message {
+  id             String        @id @default(cuid())
+  shopId         String
+  conversationId String
+  /// The Page or number it went through.
+  channelId      String?
+  outbound       Boolean
+  status         MessageStatus
+  /// text, template, image, audio, video, document, button or other.
+  type           String        @default("text")
+  body           String        @default("")
+  /// What to send, for templates and buttons. For received files: { mediaId, mime }.
+  data           Json?
+  /// Meta's id. A repeated webhook finds the message by it.
+  externalId     String?       @unique
+  orderId        String?
+  /// Null for messages the system sent.
+  sentById       String?
+  error          String?
+  attempts       Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  shop           Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  order          Order?        @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+  @@index([orderId, createdAt])
+  @@index([status, updatedAt])
+  @@map("messages")
+}
+
+/// Events from other companies, kept as they came until they are handled. Deleted after 30 days.
+model WebhookEvent {
+  id          String    @id @default(cuid())
+  source      String
+  payload     Json
+  attempts    Int       @default(0)
+  error       String?
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([processedAt, createdAt])
+  @@map("webhook_events")
 }
 
 model AuditLog {
@@ -465,6 +622,7 @@ enum OrderStatus {
 enum OrderSource {
   storefront
   manual
+  messenger
 }
 
 enum RiskLevel {
@@ -480,6 +638,8 @@ model Order {
   customerId     String
   status         OrderStatus  @default(new)
   source         OrderSource
+  /// The post whose link the buyer came from.
+  postId         String?
   /// Name, phone and address as given for this order.
   name           String
   phone          String
@@ -506,12 +666,15 @@ model Order {
   items          OrderItem[]
   events         OrderEvent[]
   shipments      Shipment[]
+  post           Post?        @relation(fields: [postId], references: [id], onDelete: SetNull)
+  messages       Message[]
 
   @@unique([shopId, number])
   @@unique([shopId, idempotencyKey])
   @@index([shopId, status, createdAt])
   @@index([shopId, createdAt])
   @@index([customerId])
+  @@index([postId])
   @@map("orders")
 }
 
@@ -535,7 +698,6 @@ model OrderItem {
   @@map("order_items")
 }
 
-/// Status history. actorId is null when the buyer or the system did it.
 enum Courier {
   steadfast
   pathao
@@ -618,6 +780,7 @@ model Shipment {
   @@map("shipments")
 }
 
+/// Status history. actorId is null when the buyer or the system did it.
 model OrderEvent {
   id        String      @id @default(cuid())
   shopId    String
@@ -625,10 +788,13 @@ model OrderEvent {
   status    OrderStatus
   note      String      @default("")
   actorId   String?
+  /// When buyers were told about it. Null = still to do.
+  handledAt DateTime?
   createdAt DateTime    @default(now())
   order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@index([orderId, createdAt])
+  @@index([handledAt, createdAt])
   @@map("order_events")
 }
 

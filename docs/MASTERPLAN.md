@@ -310,7 +310,7 @@ flowchart LR
   h --> i[9 · Delivered or returned<br/>feeds delivery history]
 ```
 
-Low-risk orders go straight to the order list; medium and high risk wait at step 3. Data written: `orders`, `order_events`, `customers`, `shipments`, `whatsapp_messages`, and the hashed delivery-history table.
+Low-risk orders go straight to the order list; medium and high risk wait at step 3. Data written: `orders`, `order_events`, `customers`, `shipments`, `messages`, and the hashed delivery-history table.
 
 ### 5. Subscription billing
 
@@ -442,7 +442,7 @@ Every integration uses the provider's official API with the seller's own account
 
 - **Facebook Share Dialog** accepts only a URL and one hashtag. It cannot pre-fill post text or attach an image; the image and title come from the storefront's Open Graph tags. That is why the Share Kit has a separate "copy caption" step.
 - **Facebook posting works for Pages only.** Personal profiles are not supported by the Pages API.
-- **WhatsApp is charged per delivered template message** since July 2025, at a rate per category and country; buyer-to-business messages are free ([source](https://developers.facebook.com/docs/whatsapp/pricing)). Meta bills the seller's own account, so we never handle that money. The console shows an estimated monthly WhatsApp cost before a seller turns on notifications.
+- **WhatsApp is charged per delivered template message**, at a rate per category and country; messages from buyers are free ([source](https://developers.facebook.com/docs/whatsapp/pricing)). Since 1 October 2026 Bangladesh has its own rates (about $0.004 for an order message, about $0.08 for a marketing message), order messages are charged even inside the 24-hour window, and free-text replies are charged after the first 1,000 per number each month. Meta bills the seller's own account, so we never handle that money. The console shows an estimated monthly WhatsApp cost before a seller turns on notifications.
 - **Courier APIs differ** in credentials, area lists and units (for example, weight in grams vs kilograms). A common `CourierAdapter` (`createShipment`, `getStatus`, `getAreas`, `estimateCharge`) hides this. Status is synced by webhook where offered, else polled every 30 minutes.
 - **Webhooks from Meta and couriers** land on one ingestion service that verifies signatures, stores the raw event, and queues processing, so nothing is lost if a worker is down.
 - **App Review takes weeks**, so the Meta app is submitted early in Phase 1, using a working demo of the posting flow.
@@ -472,7 +472,9 @@ One PostgreSQL database shared by all shops. Every shop-owned table carries `sho
 | `shipments` | provider, consignment\_id, tracking\_code, cod\_amount, status | order |
 | `social_accounts` | provider (facebook\_page, whatsapp), external\_id, encrypted token, expires\_at | shop |
 | `posts` | product\_id, caption\_bn, caption\_en, media\_ids, scheduled\_at, status, external\_post\_id | shop |
-| `whatsapp_messages` | direction, template, customer\_id, status, cost\_estimate | shop |
+| `channels`, `message_templates` | Connected Pages and numbers with encrypted tokens; message texts and their approval | shop |
+| `conversations`, `messages` | One conversation per buyer and channel; direction, status, order\_id | shop |
+| `webhook_events` | Raw events from Meta, kept 30 days | platform |
 | `webhook_events` | source, raw payload, signature\_ok, processed\_at | — |
 | `audit_log` | actor, action, entity, before, after | shop |
 

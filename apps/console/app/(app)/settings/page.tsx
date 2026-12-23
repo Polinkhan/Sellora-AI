@@ -25,7 +25,7 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
   const [inside, setInside] = useState(paisaToTaka(initial.deliveryInside));
   const [outside, setOutside] = useState(paisaToTaka(initial.deliveryOutside));
   const [free, setFree] = useState(paisaToTaka(initial.freeDeliveryMin));
-  const [more, setMore] = useState({ about: initial.about, address: initial.address, facebookUrl: initial.facebookUrl, returnPolicy: initial.returnPolicy, pixelId: initial.pixelId, advanceText: initial.advanceText });
+  const [more, setMore] = useState({ about: initial.about, address: initial.address, facebookUrl: initial.facebookUrl, returnPolicy: initial.returnPolicy, pixelId: initial.pixelId, whatsappNumber: initial.whatsappNumber, advanceText: initial.advanceText });
   const extra = (key: keyof typeof more) => ({ value: more[key], onChange: (e: { target: { value: string } }) => setMore({ ...more, [key]: e.target.value }) });
   const area = `${inputClass} h-auto py-2.5`;
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -73,6 +73,9 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
             <Field label="Phone for buyers" hint="Optional. Shown on your shop." error={errors.contactPhone}>
               <input type="tel" className={inputClass} placeholder={phone} value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} />
             </Field>
+            <Field label={t('WhatsApp number for buyers')} hint={t('Optional. Adds a WhatsApp button to your shop. Any number works.')} error={errors.whatsappNumber}>
+              <input type="tel" className={inputClass} {...extra('whatsappNumber')} />
+            </Field>
             <Field label="Shop language" hint="Buttons and the order form. Product text stays as you wrote it.">
               <select className={inputClass} value={language} onChange={(e) => setLanguage(e.target.value as Language)}>
                 <option value="en">English</option>
@@ -116,6 +119,12 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
         </Card>
       )}
       {canEdit && <Exports />}
+      {canEdit && (
+        <Card title={t('Facebook and WhatsApp')}>
+          <p className="text-sm text-slate">{t('Publish to your Page, and send buyers order messages on WhatsApp.')}</p>
+          <Link href="/settings/channels" className={`${buttonClass('secondary')} self-start`}>{t('Manage channels')}</Link>
+        </Card>
+      )}
       <Card title={t('Couriers')}>
         <p className="text-sm text-slate">{t('Book Steadfast, Pathao or RedX from an order, and follow the parcel here.')}</p>
         <Link href="/settings/couriers" className={`${buttonClass('secondary')} self-start`}>{t('Manage couriers')}</Link>

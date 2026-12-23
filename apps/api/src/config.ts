@@ -35,7 +35,21 @@ const envSchema = z
     /** Safety stops, far above normal use: what one shop may cost in 30 days, and everyone together in a day. */
     AI_SHOP_MONTHLY_USD: z.coerce.number().positive().default(25),
     AI_DAILY_USD: z.coerce.number().positive().default(100),
+    /** mock = a pretend Facebook and WhatsApp on this computer. live needs the values below. off = "opens soon". */
+    META_PROVIDER: z.enum(['mock', 'live', 'off']).default('mock'),
+    META_APP_ID: z.string().default(''),
+    META_APP_SECRET: z.string().default('dev-meta-secret'),
+    META_GRAPH_VERSION: z.string().regex(/^v\d+\.0$/).default('v27.0'),
+    /** From Facebook Login for Business: the WhatsApp Embedded Signup configuration. */
+    META_WHATSAPP_CONFIG_ID: z.string().default(''),
+    /** Any random text. The same one goes in Meta's webhook settings. */
+    META_VERIFY_TOKEN: z.string().default(''),
   })
+  .refine((env) => env.META_PROVIDER !== 'live' || (env.META_APP_ID && env.META_APP_SECRET !== 'dev-meta-secret' && env.META_APP_SECRET.length >= 16 && env.META_VERIFY_TOKEN), {
+    path: ['META_PROVIDER'],
+    message: 'live needs META_APP_ID, META_APP_SECRET and META_VERIFY_TOKEN',
+  })
+  .refine((env) => env.NODE_ENV !== 'production' || env.META_PROVIDER !== 'mock', { path: ['META_PROVIDER'], message: 'Set live or off in production' })
   .refine((env) => env.NODE_ENV !== 'production' || env.AI_PROVIDER !== 'sample', {
     path: ['AI_PROVIDER'],
     message: 'Set claude or off in production',

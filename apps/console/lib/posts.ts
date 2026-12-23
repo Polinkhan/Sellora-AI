@@ -12,6 +12,14 @@ export type Post = {
   product: { id: string; name: string; images: Image[] } | null;
   link: string;
   warnings: PolicyProblem[];
+  channel: { id: string; name: string } | null;
+  scheduledAt: string | null;
+  publishedAt: string | null;
+  permalink: string | null;
+  problem: string | null;
+  /** From buyers who came through this post's link. */
+  orders: number;
+  sales: number;
   createdAt: string;
 };
 

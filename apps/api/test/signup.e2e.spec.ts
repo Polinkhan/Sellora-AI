@@ -96,11 +96,13 @@ describe('Phase 0 gate: a new seller signs up and gets a live subdomain', () => 
       hasCart: false,
       categories: [],
       savesIncomplete: true,
+      messagesBuyers: false,
       about: '',
       address: '',
       facebookUrl: '',
       returnPolicy: '',
       pixelId: '',
+      whatsappNumber: '',
     });
 
     await http.post('/v1/auth/logout').expect(204);

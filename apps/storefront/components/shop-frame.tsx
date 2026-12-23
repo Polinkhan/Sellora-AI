@@ -4,6 +4,7 @@ import type { Shop } from '@/lib/api';
 import { textFor } from '@/lib/text';
 import { CartLink } from './cart-link';
 import { Pixel } from './pixel';
+import { RememberRef } from './remember-ref';
 
 /** Header, footer and look of every shop page. `theme` is set when a page has its own look. */
 export function ShopFrame({ shop, theme, preview, children }: { shop: Shop; theme?: Theme | null; preview?: boolean; children: ReactNode }) {
@@ -17,8 +18,11 @@ export function ShopFrame({ shop, theme, preview, children }: { shop: Shop; them
           <div className="flex shrink-0 items-center gap-3">
             {shop.contactPhone && (
               <a href={`tel:${shop.contactPhone}`} className="flex h-11 items-center text-sm font-semibold text-brand hover:underline">
-                {t.call}<span className={shop.hasCart ? 'ml-1 hidden sm:inline' : 'ml-1'}>{shop.contactPhone}</span>
+                {t.call}<span className={shop.hasCart || shop.whatsappNumber ? 'ml-1 hidden sm:inline' : 'ml-1'}>{shop.contactPhone}</span>
               </a>
+            )}
+            {shop.whatsappNumber && (
+              <a href={`https://wa.me/88${shop.whatsappNumber}`} target="_blank" rel="noreferrer" className="flex h-11 items-center text-sm font-semibold text-brand hover:underline">WhatsApp</a>
             )}
             {shop.hasCart && <CartLink language={shop.language} />}
           </div>
@@ -31,10 +35,11 @@ export function ShopFrame({ shop, theme, preview, children }: { shop: Shop; them
             <p className="text-base font-semibold text-ink">{shop.name}</p>
             {shop.about && <p className="mt-2 whitespace-pre-line leading-relaxed">{shop.about}</p>}
           </div>
-          {(shop.contactPhone || shop.address || shop.facebookUrl) && (
+          {(shop.contactPhone || shop.whatsappNumber || shop.address || shop.facebookUrl) && (
             <div>
               <p className="font-semibold text-ink">{t.contact}</p>
               {shop.contactPhone && <a href={`tel:${shop.contactPhone}`} className="mt-2 block hover:underline">{shop.contactPhone}</a>}
+              {shop.whatsappNumber && <a href={`https://wa.me/88${shop.whatsappNumber}`} target="_blank" rel="noreferrer" className="mt-2 block hover:underline">WhatsApp: {shop.whatsappNumber}</a>}
               {shop.address && <p className="mt-2 max-w-xs">{shop.address}</p>}
               {shop.facebookUrl && <a href={shop.facebookUrl} rel="noreferrer" className="mt-2 block hover:underline">Facebook</a>}
             </div>
@@ -43,6 +48,7 @@ export function ShopFrame({ shop, theme, preview, children }: { shop: Shop; them
         </div>
         <p className="mx-auto mt-8 max-w-6xl px-4 text-muted sm:px-6">{t.madeWith}</p>
       </footer>
+      {!preview && <RememberRef />}
       {shop.pixelId && !preview && <Pixel id={shop.pixelId} />}
     </div>
   );
