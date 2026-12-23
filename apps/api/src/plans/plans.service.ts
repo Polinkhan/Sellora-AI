@@ -15,7 +15,7 @@ export class PlansService {
     const plan = sub?.plan ?? 'basic';
     const paused = sub?.status === 'expired' || sub?.shop.status === 'suspended';
     // A paused shop keeps its data, but nothing goes out in its name.
-    return { plan, paused, ...PLAN_FEATURES[plan], ...(paused ? { ai: false, facebookPages: false, whatsapp: 'off' as const, marketing: false } : {}) };
+    return { plan, paused, ...PLAN_FEATURES[plan], ...(paused ? { ai: false, facebookPages: false, whatsapp: 'off' as const, marketing: false, customDomain: false } : {}) };
   }
 
   /** Throws when the shop would go over its plan's limit. `after` is the count once the change is made. */

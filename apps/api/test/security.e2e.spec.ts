@@ -24,7 +24,7 @@ describe('Phase 1: database security, page settings and clean-up', () => {
 
   it('protects every table that belongs to a shop', async () => {
     const missed = await h.prisma.$queryRaw`
-      SELECT c.table_name FROM information_schema.columns c JOIN pg_class t ON t.relname = c.table_name
+      SELECT c.table_name FROM information_schema.columns c JOIN pg_class t ON t.oid = format('public.%I', c.table_name)::regclass
       WHERE c.table_schema = 'public' AND c.column_name = 'shopId'
         AND NOT (t.relrowsecurity AND EXISTS (SELECT FROM pg_policies p WHERE p.tablename = c.table_name AND p.policyname = 'own_shop'))`;
     expect(missed).toEqual([]);

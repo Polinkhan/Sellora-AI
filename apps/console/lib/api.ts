@@ -7,6 +7,8 @@ export type ShopSummary = {
   id: string;
   name: string;
   subdomain: string;
+  /** Where buyers find it: its own domain, or our subdomain. */
+  url: string;
   category: string;
   role: string;
   plan: string | null;

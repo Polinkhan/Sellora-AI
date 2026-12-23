@@ -88,6 +88,7 @@ describe('Phase 0 gate: a new seller signs up and gets a live subdomain', () => 
     expect(storefront.body).toEqual({
       name: 'Rupkotha',
       subdomain: 'rupkotha',
+      url: 'http://rupkotha.localhost:3001',
       category: 'clothing',
       language: 'en',
       contactPhone: null,

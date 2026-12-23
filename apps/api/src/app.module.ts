@@ -11,6 +11,7 @@ import { HealthController } from './health/health.controller';
 import { JobsModule } from './jobs/jobs.service';
 import { MediaModule } from './media/media.module';
 import { BillingModule } from './billing/billing.module';
+import { DomainsModule } from './domains/domains.module';
 import { MetaModule } from './meta/meta.module';
 import { OrdersModule } from './orders/orders.module';
 import { PagesModule } from './pages/pages.module';
@@ -44,6 +45,7 @@ import { SmsModule } from './sms/sms';
     PostsModule,
     MetaModule,
     BillingModule,
+    DomainsModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

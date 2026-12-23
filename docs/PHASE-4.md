@@ -33,6 +33,21 @@ Goal: anyone can sign up, pay and get help without us. Scope comes from the [mas
 
 Set the IPN address in their panel to `https://<api>/v1/billing/ipn`.
 
+## Own domains
+
+- [x] Growth and Pro shops open at their own domain. The subdomain keeps working beside it; search engines are told to show the own domain
+- [x] The page shows the exact DNS record, and we check it by ourselves
+
+The record must be a CNAME that names the shop's own subdomain. That proves who owns the domain, so nobody can take a name by asking first. A bare name like `rupkotha.com` becomes `www.rupkotha.com`, because most DNS companies can't point a bare name at another one. A record that is gone for three days closes the address again. On a smaller plan the domain sends visitors to the subdomain.
+
+| `DOMAINS_PROVIDER` | Certificates |
+| --- | --- |
+| `mock` | None. Every record looks right. For development only |
+| `dns` | The proxy in front of the storefront makes them. In Caddy: `on_demand_tls { ask https://<api>/v1/public/domains/check }` |
+| `cloudflare` | Cloudflare for SaaS, with `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_API_TOKEN` (permission: SSL and Certificates, edit) |
+| `off` | "Opens soon" |
+
 ## Not checked yet
 
 - No call to the real SSLCommerz has been made, not even its sandbox. The adapter in `apps/api/src/billing/payments.ts` follows their v4 documentation. Run a paid, a failed and a cancelled payment in the sandbox first
+- No real domain has been connected, and Cloudflare for SaaS was not called

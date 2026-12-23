@@ -4,6 +4,8 @@ import { cache } from 'react';
 export type Shop = {
   name: string;
   subdomain: string;
+  /** The address search engines should show: the shop's own domain, if it has one. */
+  url: string;
   category: string;
   language: Language;
   contactPhone: string | null;

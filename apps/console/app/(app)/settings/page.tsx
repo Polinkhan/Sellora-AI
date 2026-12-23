@@ -6,7 +6,7 @@ import { useState, type FormEvent } from 'react';
 import { CreditsCard } from '@/components/credits';
 import { Button, Card, ErrorNote, Field, PageHeader, TakaInput, buttonClass, inputClass } from '@/components/ui';
 import { useLanguage, useT } from '@/lib/i18n';
-import { ApiError, api, downloadFrom, errorMessage, storefrontUrl, type ShopSettings } from '@/lib/api';
+import { ApiError, api, downloadFrom, errorMessage, type ShopSettings } from '@/lib/api';
 import { useShop, useShopData } from '@/lib/shop';
 
 export default function SettingsPage() {
@@ -63,7 +63,7 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
   return (
     <>
     <form onSubmit={save} className="flex flex-col gap-6">
-      <PageHeader title="Settings" note={storefrontUrl(shop.subdomain).replace(/^https?:\/\//, '')} />
+      <PageHeader title="Settings" note={shop.url.replace(/^https?:\/\//, '')} />
       <ErrorNote>{error}</ErrorNote>
       {saved && <p role="status" className="rounded-xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand">Saved. Your shop shows the changes now.</p>}
       <fieldset disabled={!canEdit} className="contents">
@@ -114,6 +114,12 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
         <Card title={t('Plan and payments')}>
           <p className="text-sm text-slate">{t('Your plan, what you use of it, and receipts.')}</p>
           <Link href="/settings/plan" className={`${buttonClass('secondary')} self-start`}>{t('Open plan')}</Link>
+        </Card>
+      )}
+      {isOwner && (
+        <Card title={t('Your own domain')}>
+          <p className="text-sm text-slate">{t('Give your shop an address like www.rupkotha.com.')}</p>
+          <Link href="/settings/domain" className={`${buttonClass('secondary')} self-start`}>{t('Open domain')}</Link>
         </Card>
       )}
       {canEdit && <CreditsCard />}

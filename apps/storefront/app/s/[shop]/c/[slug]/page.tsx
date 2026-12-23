@@ -18,7 +18,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   if (!shop || !category) return { title: 'Category not found' };
   const title = `${category.name} | ${shop.name}`;
   const image = products.find((p) => p.images[0])?.images[0];
-  return { title, openGraph: { title, siteName: shop.name, images: image && [image.url] } };
+  return { title, alternates: { canonical: `${shop.url}/c/${category.slug}` }, openGraph: { title, siteName: shop.name, images: image && [image.url] } };
 }
 
 export default async function CategoryPage(props: Props) {

@@ -230,7 +230,6 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
   const status =
     saving === 'failed' ? 'Not saved' : saving !== 'idle' ? 'Saving…' : changed ? 'Draft saved' : publishedAt ? 'Live' : 'Standard page';
   const photos = preview.product?.images.length ?? 0;
-  const liveUrl = storefrontUrl(shop.subdomain);
 
   return (
     <div className="flex h-dvh flex-col">
@@ -354,9 +353,9 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
         <div className={`min-h-0 flex-col items-center gap-3 bg-paper p-3 lg:p-5 ${showPreview ? 'flex' : 'hidden lg:flex'}`}>
           <div className="hidden items-center gap-4 lg:flex">
             <Choice options={[['phone', 'Phone'], ['computer', 'Computer']]} value={phone ? 'phone' : 'computer'} onChange={(v) => setPhone(v === 'phone')} />
-            {publishedAt && <a href={liveUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-brand hover:underline">Open my shop</a>}
+            {publishedAt && <a href={shop.url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-brand hover:underline">Open my shop</a>}
           </div>
-          <PreviewFrame spec={spec} images={images} data={preview} focus={open} phone={phone} src={`${liveUrl}/preview`} />
+          <PreviewFrame spec={spec} images={images} data={preview} focus={open} phone={phone} src={`${storefrontUrl(shop.subdomain)}/preview`} />
         </div>
       </div>
     </div>

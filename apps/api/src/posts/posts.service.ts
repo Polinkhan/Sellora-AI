@@ -24,7 +24,7 @@ export type Drawn = { imageId: string; design: PostImageInput };
 const include = {
   product: { select: { id: true, name: true, slug: true, price: true, comparePrice: true, images: { orderBy: { position: 'asc' } } } },
   channel: { select: { id: true, name: true } },
-  shop: { select: { subdomain: true, deliveryInside: true, deliveryOutside: true, freeDeliveryMin: true } },
+  shop: { select: { subdomain: true, host: true, deliveryInside: true, deliveryOutside: true, freeDeliveryMin: true } },
 } satisfies Prisma.PostInclude;
 type FullPost = Prisma.PostGetPayload<{ include: typeof include }>;
 
@@ -55,7 +55,7 @@ export class PostsService {
       product.name,
       `${bn ? 'দাম' : 'Price'}: ${formatTaka(product.price, shop.defaultLanguage)}`,
       bn ? 'সারা দেশে ক্যাশ অন ডেলিভারি।' : 'Cash on delivery all over Bangladesh.',
-      `${bn ? 'অর্ডার করুন' : 'Order here'}: ${link(shop.subdomain, product.slug, code)}`,
+      `${bn ? 'অর্ডার করুন' : 'Order here'}: ${link(shop, product.slug, code)}`,
     ].join('\n\n');
     const post = await this.prisma.post.create({
       data: { shopId, productId, code, caption, imageIds: product.images.slice(0, MAX_POST_IMAGES).map((i) => i.id), createdById: user.id },
@@ -64,9 +64,9 @@ export class PostsService {
   }
 
   async createFromAi(tx: Tx, shopId: string, userId: string | null, productId: string, captions: Caption[], drawn: Drawn[]): Promise<string> {
-    const product = await tx.product.findFirstOrThrow({ where: { id: productId, shopId }, include: { shop: { select: { subdomain: true } } } });
+    const product = await tx.product.findFirstOrThrow({ where: { id: productId, shopId }, include: { shop: { select: { subdomain: true, host: true } } } });
     const code = newCode();
-    const url = link(product.shop.subdomain, product.slug, code);
+    const url = link(product.shop, product.slug, code);
     const ready = captions.map((c) => ({ ...c, text: c.text.includes('{link}') ? c.text.replaceAll('{link}', url) : `${c.text.trim()}\n\n${url}` }));
     const post = await tx.post.create({
       data: {
@@ -183,7 +183,7 @@ function postView(p: FullPost, media: Map<string, Media>) {
       return m ? [{ ...imageView(m), design: designs[id] ?? null }] : [];
     }),
     product: p.product && { id: p.product.id, name: p.product.name, images: p.product.images.map(imageView) },
-    link: p.product ? link(p.shop.subdomain, p.product.slug, p.code) : `${shopUrl(p.shop.subdomain)}/?ref=${p.code}`,
+    link: p.product ? link(p.shop, p.product.slug, p.code) : `${shopUrl(p.shop)}/?ref=${p.code}`,
     warnings: captionProblems(p),
     channel: p.channel,
     scheduledAt: p.scheduledAt,
@@ -202,5 +202,5 @@ function captionProblems(p: Pick<Post, 'caption'> & Pick<FullPost, 'product' | '
   return [...policyProblems(p.caption), ...[...new Set(wrong)].map((quote) => ({ quote, why: 'This amount is not the price or delivery charge in your shop.' }))];
 }
 
-const link = (subdomain: string, slug: string, code: string) => `${shopUrl(subdomain)}/p/${slug}?ref=${code}`;
+const link = (shop: { subdomain: string; host: string | null }, slug: string, code: string) => `${shopUrl(shop)}/p/${slug}?ref=${code}`;
 const newCode = () => randomBytes(5).toString('base64url').replace(/[-_]/g, 'x').toLowerCase();

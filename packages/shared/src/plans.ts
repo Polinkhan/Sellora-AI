@@ -23,24 +23,25 @@ export type PlanFeatures = {
   /** Phone codes, history from other shops and risk levels. Basic keeps the form checks and its own history. */
   fullOrderChecks: boolean;
   marketing: boolean;
+  customDomain: boolean;
 };
 
 export const PLAN_FEATURES: Record<Plan, PlanFeatures> = {
   basic: {
     monthly: 49_900, yearly: 499_000, credits: 0, shops: 1, products: 30, ordersPerMonth: 300, staff: 1, couriers: 1, smsCodes: 0,
-    ai: false, facebookPages: false, whatsapp: 'off', fullOrderChecks: false, marketing: false,
+    ai: false, facebookPages: false, whatsapp: 'off', fullOrderChecks: false, marketing: false, customDomain: false,
   },
   starter: {
     monthly: 99_900, yearly: 999_000, credits: 150, shops: 1, products: 200, ordersPerMonth: 1500, staff: 2, couriers: null, smsCodes: 300,
-    ai: true, facebookPages: true, whatsapp: 'notifications', fullOrderChecks: true, marketing: false,
+    ai: true, facebookPages: true, whatsapp: 'notifications', fullOrderChecks: true, marketing: false, customDomain: false,
   },
   growth: {
     monthly: 199_900, yearly: 1_999_000, credits: 400, shops: 2, products: 1000, ordersPerMonth: 5000, staff: 5, couriers: null, smsCodes: 1000,
-    ai: true, facebookPages: true, whatsapp: 'inbox', fullOrderChecks: true, marketing: false,
+    ai: true, facebookPages: true, whatsapp: 'inbox', fullOrderChecks: true, marketing: false, customDomain: true,
   },
   pro: {
     monthly: 399_900, yearly: 3_999_000, credits: 1000, shops: 5, products: null, ordersPerMonth: null, staff: 15, couriers: null, smsCodes: 2000,
-    ai: true, facebookPages: true, whatsapp: 'campaigns', fullOrderChecks: true, marketing: true,
+    ai: true, facebookPages: true, whatsapp: 'campaigns', fullOrderChecks: true, marketing: true, customDomain: true,
   },
 };
 

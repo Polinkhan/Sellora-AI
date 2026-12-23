@@ -4,7 +4,7 @@ import { MAX_IMAGES, MAX_UPLOAD_BYTES, paisaToTaka, takaToPaisa, toAsciiDigits, 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { ApiError, api, errorMessage, storefrontUrl, type Category, type Image, type Product, type ShopSettings } from '@/lib/api';
+import { ApiError, api, errorMessage, type Category, type Image, type Product, type ShopSettings } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
 import { useAi } from './ai';
@@ -130,7 +130,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
     void save(product && product.status !== 'archived' ? product.status : 'active');
   };
 
-  const link = product && `${storefrontUrl(shop.subdomain)}/p/${product.slug}`;
+  const link = product && `${shop.url}/p/${product.slug}`;
   const waiting = busy || uploading > 0;
 
   return (

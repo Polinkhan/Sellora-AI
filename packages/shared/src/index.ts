@@ -1,4 +1,5 @@
 export * from './phone';
+export * from './domain';
 export * from './subdomain';
 export * from './schemas';
 export * from './money';

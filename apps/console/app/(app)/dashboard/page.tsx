@@ -4,7 +4,7 @@ import { formatTaka } from '@sellora/shared';
 import Link from 'next/link';
 import { Invites } from '@/components/invites';
 import { ErrorNote, PageHeader, buttonClass } from '@/components/ui';
-import { storefrontUrl, type Overview } from '@/lib/api';
+import { type Overview } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
 
@@ -12,7 +12,7 @@ export default function DashboardPage() {
   const { shop, canEdit, refresh } = useShop();
   const t = useT();
   const { data, error } = useShopData<Overview>('/overview');
-  const url = storefrontUrl(shop.subdomain);
+  const url = shop.url;
   const trialEnds =
     shop.subscriptionStatus === 'trial' && shop.periodEnd
       ? new Date(shop.periodEnd).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Asia/Dhaka' })

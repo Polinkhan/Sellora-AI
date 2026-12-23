@@ -12,6 +12,7 @@ import {
   type ShopSettingsInput,
 } from '@sellora/shared';
 import { isOpen } from '../common/open';
+import { shopUrl } from '../config';
 import { CreditsService } from '../credits/credits.service';
 import { planError } from '../plans/plans.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -95,6 +96,7 @@ export class ShopsService {
       id: m.shop.id,
       name: m.shop.name,
       subdomain: m.shop.subdomain,
+      url: shopUrl(m.shop),
       category: m.shop.category,
       role: m.role,
       plan: m.shop.subscription?.plan ?? null,
@@ -173,6 +175,7 @@ export class ShopsService {
     return {
       name: shop.name,
       subdomain: shop.subdomain,
+      url: shopUrl(shop),
       category: shop.category,
       language: shop.defaultLanguage,
       contactPhone: shop.contactPhone,

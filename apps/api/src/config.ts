@@ -35,6 +35,13 @@ const envSchema = z
     /** Safety stops, far above normal use: what one shop may cost in 30 days, and everyone together in a day. */
     AI_SHOP_MONTHLY_USD: z.coerce.number().positive().default(25),
     AI_DAILY_USD: z.coerce.number().positive().default(100),
+    /**
+     * Sellers' own domains. mock = every record looks right. dns = real DNS checks, and the proxy in front
+     * makes certificates by asking /v1/public/domains/check. cloudflare = Cloudflare for SaaS. off = hidden.
+     */
+    DOMAINS_PROVIDER: z.enum(['mock', 'dns', 'cloudflare', 'off']).default('mock'),
+    CLOUDFLARE_ZONE_ID: z.string().default(''),
+    CLOUDFLARE_API_TOKEN: z.string().default(''),
     /** mock = a pretend payment page. sslcommerz needs the values below. off = nobody can pay, and no plan runs out. */
     PAYMENTS_PROVIDER: z.enum(['mock', 'sslcommerz', 'off']).default('mock'),
     SSLCOMMERZ_STORE_ID: z.string().default(''),
@@ -53,6 +60,8 @@ const envSchema = z
     /** Any random text. The same one goes in Meta's webhook settings. */
     META_VERIFY_TOKEN: z.string().default(''),
   })
+  .refine((env) => env.DOMAINS_PROVIDER !== 'cloudflare' || (env.CLOUDFLARE_ZONE_ID && env.CLOUDFLARE_API_TOKEN), { path: ['DOMAINS_PROVIDER'], message: 'cloudflare needs CLOUDFLARE_ZONE_ID and CLOUDFLARE_API_TOKEN' })
+  .refine((env) => env.NODE_ENV !== 'production' || env.DOMAINS_PROVIDER !== 'mock', { path: ['DOMAINS_PROVIDER'], message: 'Set dns, cloudflare or off in production' })
   .refine((env) => env.PAYMENTS_PROVIDER !== 'sslcommerz' || (env.SSLCOMMERZ_STORE_ID && env.SSLCOMMERZ_STORE_PASSWORD), { path: ['PAYMENTS_PROVIDER'], message: 'sslcommerz needs SSLCOMMERZ_STORE_ID and SSLCOMMERZ_STORE_PASSWORD' })
   .refine((env) => env.NODE_ENV !== 'production' || env.PAYMENTS_PROVIDER !== 'mock', { path: ['PAYMENTS_PROVIDER'], message: 'Set sslcommerz or off in production' })
   .refine((env) => env.META_PROVIDER !== 'live' || (env.META_APP_ID && env.META_APP_SECRET !== 'dev-meta-secret' && env.META_APP_SECRET.length >= 16 && env.META_VERIFY_TOKEN), {
@@ -90,8 +99,9 @@ export function config(): AppConfig {
   return cached;
 }
 
-/** A shop's public address. */
-export function shopUrl(subdomain: string): string {
+/** A shop's public address: its own domain once that works. */
+export function shopUrl({ subdomain, host }: { subdomain: string; host: string | null }): string {
+  if (host) return `https://${host}`;
   const root = config().STOREFRONT_ROOT_DOMAIN;
   return `${/^(localhost|127\.0\.0\.1)(:|$)/.test(root) ? 'http' : 'https'}://${subdomain}.${root}`;
 }

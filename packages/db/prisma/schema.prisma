@@ -116,6 +116,8 @@ model Shop {
   id              String         @id @default(cuid())
   name            String
   subdomain       String         @unique
+  /// The shop's own domain, once it works. The subdomain keeps working beside it.
+  host            String?        @unique
   category        String
   defaultLanguage Language       @default(en)
   status          ShopStatus     @default(active)
@@ -172,6 +174,7 @@ model Shop {
   incomplete      IncompleteOrder[]
   couriers        CourierAccount[]
   shipments       Shipment[]
+  domain          Domain?
 
   @@map("shops")
 }
@@ -969,4 +972,30 @@ model DeliveryHistory {
   updatedAt DateTime @updatedAt
 
   @@map("delivery_history")
+}
+
+enum DomainStatus {
+  /// The DNS record is not there yet.
+  waiting
+  /// The record is right; the certificate is being made.
+  securing
+  active
+}
+
+/// A seller's own domain. Two shops may wait for the same one: the shop its DNS record names gets it.
+model Domain {
+  id         String       @id @default(cuid())
+  shopId     String       @unique
+  host       String
+  status     DomainStatus @default(waiting)
+  /// The id at Cloudflare, when it makes the certificates.
+  providerId String?
+  /// Daily checks in a row that found the record gone.
+  misses     Int          @default(0)
+  checkedAt  DateTime     @default(now())
+  createdAt  DateTime     @default(now())
+  shop       Shop         @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([status, checkedAt])
+  @@map("domains")
 }

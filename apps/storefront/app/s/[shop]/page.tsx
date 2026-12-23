@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const image = (spec?.seo?.imageId && images[spec.seo.imageId]) || products.find((p) => p.images[0])?.images[0];
   const title = spec?.seo?.title || shop.name;
   const description = spec?.seo?.description || shop.about || `${shop.name}, ${textFor(shop.language).cod}`;
-  return { title, description, openGraph: { title, description, siteName: shop.name, images: image && [image.url] } };
+  return { title, description, alternates: { canonical: `${shop.url}/` }, openGraph: { title, description, siteName: shop.name, images: image && [image.url] } };
 }
 
 export default async function ShopPage({ params }: Props) {
