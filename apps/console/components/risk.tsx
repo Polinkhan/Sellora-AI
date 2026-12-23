@@ -2,8 +2,9 @@
 
 import { RISK_REASONS, type RiskLevel, type RiskReason } from '@sellora/shared';
 import { useState } from 'react';
-import { api, errorMessage, type OrderDetail } from '@/lib/api';
-import { useShop } from '@/lib/shop';
+import { api, errorMessage, type OrderDetail, type ShopSettings } from '@/lib/api';
+import { useT } from '@/lib/i18n';
+import { useShop, useShopData } from '@/lib/shop';
 import { Badge, Button } from './ui';
 
 const LEVELS: Record<Exclude<RiskLevel, 'low'>, string> = { medium: 'Check first', high: 'High risk' };
@@ -18,6 +19,9 @@ export function RiskPanel({ order }: { order: OrderDetail }) {
   const { shop, canEdit } = useShop();
   const [state, setState] = useState<'idle' | 'busy' | 'blocked'>('idle');
   const [error, setError] = useState('');
+  const t = useT();
+  const { data: settings } = useShopData<ShopSettings>('/settings');
+  const [copied, setCopied] = useState(false);
   if (order.riskLevel === 'low') return null;
   const high = order.riskLevel === 'high';
 
@@ -48,6 +52,9 @@ export function RiskPanel({ order }: { order: OrderDetail }) {
         <a href={`tel:${order.phone}`} className="inline-flex h-11 items-center rounded-xl border border-line px-4 text-sm font-semibold hover:border-ink">
           Call {order.phone}
         </a>
+        {settings?.advanceText && (
+          <Button kind="secondary" onClick={() => navigator.clipboard.writeText(settings.advanceText).then(() => setCopied(true), () => undefined)}>{copied ? t('Copied') : t('Copy the advance message')}</Button>
+        )}
         {canEdit && state !== 'blocked' && !order.riskFlags.includes('blocked') && (
           <Button kind="danger" disabled={state === 'busy'} onClick={block}>Block this number</Button>
         )}

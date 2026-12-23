@@ -42,6 +42,7 @@ export const sectionSchema = z.discriminatedUnion('type', [
   section('reviews', ['cards'], { heading: line, items: items({ name: line, text }) }),
   section('faq', ['list'], { heading: line, items: items({ question: line, answer: text }) }),
   section('promise', ['band', 'card'], { heading: line, text }),
+  section('comparison', ['table'], { heading: line, ours: line, others: line, items: items({ title: line, ours: line, others: line }) }),
   section('countdown', ['band'], { heading: line, endsAt: z.string().datetime().nullable().default(null) }),
 ]);
 
@@ -57,13 +58,15 @@ export const pageSpecSchema = z.object({
     .array(sectionSchema)
     .max(MAX_SECTIONS, `A page can have up to ${MAX_SECTIONS} sections.`)
     .refine((s) => new Set(s.map((x) => x.id)).size === s.length, 'Two sections have the same id.'),
+  /** What Google, Facebook and WhatsApp show for a link to the page. Empty = made from the shop or product. */
+  seo: z.object({ title: z.string().trim().max(70).default(''), description: z.string().trim().max(200).default(''), imageId }).optional(),
 });
 export type PageSpec = z.infer<typeof pageSpecSchema>;
 
 /** Which sections each kind of page can use, in the order the editor offers them. */
 export const SECTIONS_FOR: Record<PageKind, readonly SectionType[]> = {
-  home: ['hero', 'products', 'benefits', 'text', 'gallery', 'reviews', 'faq', 'promise', 'countdown', 'video'],
-  product: ['hero', 'buy', 'order', 'benefits', 'text', 'gallery', 'reviews', 'faq', 'promise', 'countdown', 'video'],
+  home: ['hero', 'products', 'benefits', 'text', 'gallery', 'reviews', 'comparison', 'faq', 'promise', 'countdown', 'video'],
+  product: ['hero', 'buy', 'order', 'benefits', 'text', 'gallery', 'reviews', 'comparison', 'faq', 'promise', 'countdown', 'video'],
 };
 
 /** Why a page can't go live yet, or null. Drafts may be unfinished; published pages must be able to sell. */
@@ -86,6 +89,7 @@ export function pageImageIds(spec: PageSpec): string[] {
     if (s.type === 'hero' || s.type === 'text') return s.props.imageId ? [s.props.imageId] : [];
     return [];
   });
+  if (spec.seo?.imageId) ids.push(spec.seo.imageId);
   return [...new Set(ids)];
 }
 
@@ -105,6 +109,8 @@ export function isSectionEmpty(s: Section, productPhotos: number): boolean {
       return !s.props.items.some((i) => i.text || ('title' in i && i.title));
     case 'faq':
       return !s.props.items.some((i) => i.question && i.answer);
+    case 'comparison':
+      return !s.props.items.some((i) => i.title && (i.ours || i.others));
     case 'promise':
       return !s.props.heading && !s.props.text;
     case 'gallery':

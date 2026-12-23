@@ -23,7 +23,7 @@ Goal: a seller can run a shop end to end without AI. Scope comes from the [maste
 - [x] Orders: list, search, status steps, history, manual orders, stock taken and put back
 - [x] Repeat-order warning and the buyer's history in this shop
 - [x] Page templates: Simple, Launch, Boutique, Everyday, with wording in English and Bangla
-- [x] Page editor with live preview: 12 section types, colours, fonts, corners, undo, drafts, publish and version history
+- [x] Page editor with live preview: 13 section types, colours, fonts, corners, undo, drafts, publish and version history
 - [x] Home page design, and a design per product
 - [x] Cart for shops with several products, with one order for everything in it
 - [x] Risk level on every order with the reasons in plain words, and a "To check" list
@@ -33,17 +33,16 @@ Goal: a seller can run a shop end to end without AI. Scope comes from the [maste
 - [x] Delivery history across all shops, shown as a percentage only
 - [x] Incomplete orders: buyers who typed their phone and left, with one step to create the order
 - [x] Roles: order handlers can't change products or settings
+- [x] Page settings: own title, description and photo for shared links; sitemap for Google
+- [x] Shop footer, returns page, Facebook Pixel, and a ready message asking risky buyers for an advance
+- [x] Photos nothing uses are deleted after a week
+- [x] Row-level security: PostgreSQL itself hides other shops during a seller's request
 
 ## Left
 
 - [ ] **Try the three courier connections with real merchant accounts.** The formats come from the couriers' API guides and open-source clients; they are tested against recorded answers only
-- [ ] Section types from the masterplan not built yet: comparison table
-- [ ] Page settings: Facebook Pixel ID, own title, description and share image
-- [ ] Clean-up of uploaded photos no product or page uses
 - [ ] Fake-order checks that need an account: Cloudflare Turnstile, a courier's own fraud check, WhatsApp confirmation (Phase 3)
-- [ ] Instructions for an advance payment from high-risk buyers
 - [ ] Console in Bangla
-- [ ] Row-level security in PostgreSQL, before pilot sellers join
 - [ ] Image storage on R2, an SMS gateway and a staging server (all need accounts)
 
 ## Decisions
@@ -70,3 +69,5 @@ Goal: a seller can run a shop end to end without AI. Scope comes from the [maste
 - **Booking doesn't change the order's status.** It becomes "With courier" when the courier reports it on the way, or when the seller marks it.
 - **Workers are the API's code with another start command**, not a separate app: jobs need the same rules, plan limits and encryption as the routes.
 - **Jobs only point at rows.** The state is in PostgreSQL, and a sweep every 5 minutes finds rows whose job was lost.
+- **PostgreSQL is the second lock.** Services still filter by shop; if one forgets, the request's database role (`sellora_shop`) can't see other shops anyway. `scripts/migrate.sh` protects new tables, and a test fails if one is missed. Jobs, sign-in and public pages use the full role.
+- **The Pixel sends no buyer details**, only products, amounts and counts. It never loads in the editor's preview.

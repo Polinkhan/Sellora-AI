@@ -104,6 +104,29 @@ function draw(s: Section, data: PageData, main: boolean): ReactNode {
         <section className="bg-brand px-4 py-12 text-center text-white">{body}</section>
       );
     }
+    case 'comparison':
+      return (
+        <Wrap heading={s.props.heading} narrow>
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b-2 border-brand">
+                <td />
+                <th scope="col" className="w-[34%] rounded-t-xl bg-brand-tint px-4 py-3 font-bold text-brand">{s.props.ours || data.shop.name}</th>
+                <th scope="col" className="w-[30%] px-4 py-3 font-semibold text-slate">{s.props.others || textFor(lang).others}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {s.props.items.filter((i) => i.title).map((i, n) => (
+                <tr key={n} className="border-b border-line">
+                  <th scope="row" className="py-4 pr-3 font-semibold">{i.title}</th>
+                  <td className="bg-brand-tint px-4 py-4 font-semibold">{i.ours}</td>
+                  <td className="px-4 py-4 text-slate">{i.others}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Wrap>
+      );
     case 'countdown':
       return s.props.endsAt && <Countdown endsAt={s.props.endsAt} heading={s.props.heading} language={lang} />;
   }

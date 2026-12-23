@@ -126,6 +126,13 @@ model Shop {
   deliveryOutside Int            @default(12000)
   /// Orders with a subtotal at or above this ship free. Null = never free.
   freeDeliveryMin Int?
+  about           String         @default("")
+  address         String         @default("")
+  facebookUrl     String         @default("")
+  returnPolicy    String         @default("")
+  pixelId         String         @default("")
+  /// How to pay an advance, sent to risky buyers by the seller.
+  advanceText     String         @default("")
   /// Order checks. See OrderRules in @sellora/shared.
   verifyMode      VerifyMode     @default(off)
   verifyAbove     Int?

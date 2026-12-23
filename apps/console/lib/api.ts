@@ -22,6 +22,12 @@ export type ShopSettings = {
   deliveryInside: number;
   deliveryOutside: number;
   freeDeliveryMin: number | null;
+  about: string;
+  address: string;
+  facebookUrl: string;
+  returnPolicy: string;
+  pixelId: string;
+  advanceText: string;
 };
 
 export type Image = { id: string; url: string; thumbUrl: string; width: number; height: number };

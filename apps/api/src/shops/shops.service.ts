@@ -113,6 +113,12 @@ export class ShopsService {
       deliveryInside: shop.deliveryInside,
       deliveryOutside: shop.deliveryOutside,
       freeDeliveryMin: shop.freeDeliveryMin,
+      about: shop.about,
+      address: shop.address,
+      facebookUrl: shop.facebookUrl,
+      returnPolicy: shop.returnPolicy,
+      pixelId: shop.pixelId,
+      advanceText: shop.advanceText,
     };
   }
 
@@ -176,6 +182,11 @@ export class ShopsService {
       /** One product is ordered straight from its page; several can go in a cart. */
       hasCart: products > 1,
       categories,
+      about: shop.about,
+      address: shop.address,
+      facebookUrl: shop.facebookUrl,
+      returnPolicy: shop.returnPolicy,
+      pixelId: shop.pixelId,
       /** Tells the order form to save a buyer's phone before they finish, and to say so. */
       savesIncomplete: shop.saveIncomplete,
     };

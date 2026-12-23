@@ -18,6 +18,7 @@ export const SECTION_NAMES: Record<SectionType, string> = {
   reviews: 'Reviews',
   faq: 'Questions',
   promise: 'Promise',
+  comparison: 'Comparison table',
   countdown: 'Offer countdown',
 };
 
@@ -37,6 +38,7 @@ export const VARIANT_NAMES: Record<string, string> = {
   wide: 'Wide',
   cards: 'Cards',
   band: 'Colour band',
+  table: 'Table',
 };
 
 type FieldSpec =
@@ -76,6 +78,12 @@ const FIELDS: Record<SectionType, FieldSpec[]> = {
     { kind: 'items', key: 'items', label: 'Questions', one: 'question', fields: [{ key: 'question', label: 'Question' }, { key: 'answer', label: 'Answer', long: true }] },
   ],
   promise: [heading, { kind: 'text', key: 'text', label: 'Text', hint: 'For example your return policy. Only promise what you will do.' }],
+  comparison: [
+    heading,
+    { kind: 'line', key: 'ours', label: 'Name of your column', hint: 'Leave empty to use your shop name.' },
+    { kind: 'line', key: 'others', label: 'Name of the other column', hint: 'For example "Others". Don\'t name another brand.' },
+    { kind: 'items', key: 'items', label: 'Rows', one: 'row', fields: [{ key: 'title', label: 'What you compare' }, { key: 'ours', label: 'Yours' }, { key: 'others', label: 'The others' }] },
+  ],
   countdown: [heading, { kind: 'time', key: 'endsAt', label: 'Offer ends', hint: 'The section disappears when the time is up.' }],
 };
 
@@ -156,7 +164,7 @@ function toLocal(iso: string | null): string {
 
 type PhotosProps = { label: string; hint?: string; max: number; ids: string[]; images: Images; onChange: (ids: string[]) => void; onImage: (image: Image) => void };
 
-function Photos({ label, hint, max, ids, images, onChange, onImage }: PhotosProps) {
+export function Photos({ label, hint, max, ids, images, onChange, onImage }: PhotosProps) {
   const { shop } = useShop();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

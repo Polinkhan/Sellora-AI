@@ -1,0 +1,8 @@
+-- AlterTable
+ALTER TABLE "shops" ADD COLUMN     "about" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "address" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "advanceText" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "facebookUrl" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "pixelId" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "returnPolicy" TEXT NOT NULL DEFAULT '';
+

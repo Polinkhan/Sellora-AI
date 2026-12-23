@@ -24,6 +24,9 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
   const [inside, setInside] = useState(paisaToTaka(initial.deliveryInside));
   const [outside, setOutside] = useState(paisaToTaka(initial.deliveryOutside));
   const [free, setFree] = useState(paisaToTaka(initial.freeDeliveryMin));
+  const [more, setMore] = useState({ about: initial.about, address: initial.address, facebookUrl: initial.facebookUrl, returnPolicy: initial.returnPolicy, pixelId: initial.pixelId, advanceText: initial.advanceText });
+  const extra = (key: keyof typeof more) => ({ value: more[key], onChange: (e: { target: { value: string } }) => setMore({ ...more, [key]: e.target.value }) });
+  const area = `${inputClass} h-auto py-2.5`;
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
@@ -44,7 +47,7 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
     try {
       await api(`/shops/${shop.id}/settings`, {
         method: 'PATCH',
-        body: JSON.stringify({ name, language, contactPhone: contactPhone.trim() || null, ...amounts, freeDeliveryMin }),
+        body: JSON.stringify({ name, language, contactPhone: contactPhone.trim() || null, ...amounts, freeDeliveryMin, ...more }),
       });
       await refresh();
       setSaved(true);
@@ -83,6 +86,22 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
             <Field label="Outside Dhaka city" error={errors.deliveryOutside}><TakaInput value={outside} onChange={(e) => setOutside(e.target.value)} /></Field>
             <Field label="Free delivery from" hint="Leave empty for never." error={errors.freeDeliveryMin}><TakaInput value={free} onChange={(e) => setFree(e.target.value)} /></Field>
           </div>
+        </Card>
+        <Card title={t('Bottom of every page')}>
+          <Field label={t('About your shop')} hint={t('One or two sentences.')} error={errors.about}><textarea rows={2} maxLength={300} className={area} {...extra('about')} /></Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t('Address')} hint={t('Optional.')} error={errors.address}><input maxLength={200} className={inputClass} {...extra('address')} /></Field>
+            <Field label={t('Facebook page link')} hint={t('Optional.')} error={errors.facebookUrl}><input className={inputClass} placeholder="https://facebook.com/…" {...extra('facebookUrl')} /></Field>
+          </div>
+          <Field label={t('Returns and refunds')} hint={t('Gets its own page. Only promise what you will do.')} error={errors.returnPolicy}><textarea rows={4} maxLength={3000} className={area} {...extra('returnPolicy')} /></Field>
+        </Card>
+        <Card title={t('Asking for an advance')}>
+          <Field label={t('Message for risky orders')} hint={t('You send it yourself from the order page. The money goes straight to you.')} error={errors.advanceText}>
+            <textarea rows={3} maxLength={400} className={area} placeholder={t('Please send ৳200 in advance to my bKash 01XXXXXXXXX, and we will ship your order today.')} {...extra('advanceText')} />
+          </Field>
+        </Card>
+        <Card title="Facebook Pixel">
+          <Field label={t('Pixel ID')} hint={t('Measures visits, carts and orders for your ads. Find the number in Meta Events Manager.')} error={errors.pixelId}><input inputMode="numeric" className={`${inputClass} sm:max-w-sm`} {...extra('pixelId')} /></Field>
         </Card>
       </fieldset>
       {canEdit && <Button type="submit" disabled={busy} className="self-start">{busy ? 'Saving…' : 'Save settings'}</Button>}

@@ -14,6 +14,12 @@ export type Shop = {
   categories: { name: string; slug: string }[];
   /** Phone numbers are saved while buyers type, so the shop can call them. */
   savesIncomplete: boolean;
+  about: string;
+  address: string;
+  facebookUrl: string;
+  returnPolicy: string;
+  /** Empty without a Facebook Pixel. */
+  pixelId: string;
 };
 
 export type Image = { id: string; url: string; thumbUrl: string; width: number; height: number };

@@ -137,6 +137,15 @@ export const shopSettingsSchema = z
     deliveryInside: chargeSchema,
     deliveryOutside: chargeSchema,
     freeDeliveryMin: z.number().int().min(100).max(MAX_PRICE).nullable(),
+    // Shown at the bottom of every page.
+    about: z.string().trim().max(300, 'Keep this under 300 characters.'),
+    address: z.string().trim().max(200, 'Address is too long.'),
+    facebookUrl: z.union([z.literal(''), z.string().trim().max(200).regex(/^https:\/\/(www\.|m\.|web\.)?(facebook|fb)\.com\/[^\s"<>]+$/, 'Paste the full link to your Facebook page.')]),
+    returnPolicy: z.string().trim().max(3000, 'Keep this under 3,000 characters.'),
+    /** Meta gives a pixel a 15 or 16-digit number. */
+    pixelId: z.union([z.literal(''), z.string().trim().regex(/^\d{10,20}$/, 'A Pixel ID is a long number without letters.')]),
+    /** Sent by the seller to risky buyers. The platform never touches this money. */
+    advanceText: z.string().trim().max(400, 'Keep this under 400 characters.'),
   })
   .partial();
 export type ShopSettingsInput = z.infer<typeof shopSettingsSchema>;

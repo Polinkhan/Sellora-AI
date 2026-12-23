@@ -28,8 +28,10 @@ export function Preview() {
   // Bring a section into view when the seller opens it, not on every keystroke.
   useEffect(() => {
     if (!page || page.focus === focused.current) return;
-    focused.current = page.focus;
     const section = [...document.querySelectorAll('[data-section]')].find((el) => el.getAttribute('data-section') === page.focus);
+    // A new section has nothing to show until its first field is filled in.
+    if (!section && page.focus) return;
+    focused.current = page.focus;
     section?.scrollIntoView({ block: 'start' });
   }, [page]);
 
@@ -48,7 +50,7 @@ export function Preview() {
         e.stopPropagation();
       }}
     >
-      <ShopFrame shop={page.data.shop} theme={page.spec.theme}>
+      <ShopFrame shop={page.data.shop} theme={page.spec.theme} preview>
         <Sections spec={page.spec} data={page.data} />
       </ShopFrame>
     </div>

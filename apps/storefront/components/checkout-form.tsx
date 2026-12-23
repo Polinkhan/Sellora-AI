@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import type { Shop } from '@/lib/api';
 import type { CartLine } from '@/lib/cart';
 import { useSaveIncomplete } from '@/lib/incomplete';
+import { track } from '@/lib/pixel';
 import { fill, localDigits, textFor, type Text } from '@/lib/text';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
@@ -40,6 +41,7 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
   const [code, setCode] = useState('');
   const [resent, setResent] = useState(false);
   const openedAt = useRef(0);
+  const started = useRef(false);
   const trap = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
   const attempt = useRef({ content: '', key: '' });
@@ -105,6 +107,7 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
+        track('Purchase', { ids: lines.map((l) => l.productId), value: body.total, items: lines.reduce((n, l) => n + l.quantity, 0) });
         setPlaced(body);
         onPlaced?.();
         return;
@@ -155,6 +158,8 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
     value: details[key],
     'aria-invalid': errors[key] ?? undefined,
     onChange: (e: { target: { value: string } }) => {
+      if (!started.current) track('InitiateCheckout', { ids: lines.map((l) => l.productId), value: subtotal });
+      started.current = true;
       setDetails({ ...details, [key]: e.target.value });
       setErrors({ ...errors, [key]: undefined });
       // A code only proves the number it was sent to.

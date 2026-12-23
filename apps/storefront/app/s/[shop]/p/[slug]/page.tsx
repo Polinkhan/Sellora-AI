@@ -14,13 +14,15 @@ async function load({ params }: Props) {
 
 /** This is what Facebook and WhatsApp show when the link is shared. */
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const [shop, product] = await load(props);
+  const { shop: subdomain, slug } = await props.params;
+  const [[shop, product], { spec, images }] = await Promise.all([load(props), getPage(subdomain, slug)]);
   if (!shop || !product) return { title: 'Product not found' };
-  const title = `${product.name}, ${formatTaka(product.price, shop.language)}`;
-  const description = product.description.slice(0, 160) || shop.name;
-  const image = product.images[0];
+  const seo = spec?.seo;
+  const title = seo?.title || `${product.name}, ${formatTaka(product.price, shop.language)}`;
+  const description = seo?.description || product.description.slice(0, 160) || shop.name;
+  const image = (seo?.imageId && images[seo.imageId]) || product.images[0];
   return {
-    title: `${product.name} | ${shop.name}`,
+    title: seo?.title || `${product.name} | ${shop.name}`,
     description,
     openGraph: {
       title,

@@ -1,9 +1,10 @@
 'use client';
 
 import { formatTaka } from '@sellora/shared';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Product, Shop } from '@/lib/api';
 import { useCart } from '@/lib/cart';
+import { track } from '@/lib/pixel';
 import { textFor } from '@/lib/text';
 import { CheckoutForm, Problem } from './checkout-form';
 import { Quantity } from './quantity';
@@ -17,6 +18,12 @@ export function OrderForm({ shop, product, title }: { shop: Shop; product: Produ
   const [quantity, setQuantity] = useState(1);
   const [optionMissing, setOptionMissing] = useState(false);
   const [added, setAdded] = useState(false);
+
+  // After the pixel, which starts in a later effect of the page around this one.
+  useEffect(() => {
+    const timer = setTimeout(() => track('ViewContent', { ids: [product.id], value: product.price }), 0);
+    return () => clearTimeout(timer);
+  }, [product.id, product.price]);
 
   if (product.maxQuantity < 1) {
     return <p id="order" className="rounded-2xl bg-paper p-6 text-lg font-bold">{t.soldOut}</p>;
@@ -87,6 +94,7 @@ export function OrderForm({ shop, product, title }: { shop: Shop; product: Produ
             onClick={() => {
               if (!ready()) return;
               cart.add(line);
+              track('AddToCart', { ids: [product.id], value: (variant?.price ?? product.price) * count });
               setAdded(true);
             }}
             className="h-12 w-full rounded-xl border border-brand font-bold text-brand hover:bg-brand-tint"

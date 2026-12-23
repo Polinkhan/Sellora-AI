@@ -10,11 +10,12 @@ type Props = { params: Promise<{ shop: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { shop: subdomain } = await params;
-  const [shop, products] = await Promise.all([getShop(subdomain), getProducts(subdomain)]);
+  const [shop, products, { spec, images }] = await Promise.all([getShop(subdomain), getProducts(subdomain), getPage(subdomain)]);
   if (!shop) return { title: 'Shop not found' };
-  const image = products.find((p) => p.images[0])?.images[0];
-  const description = `${shop.name}, ${textFor(shop.language).cod}`;
-  return { title: shop.name, description, openGraph: { title: shop.name, description, images: image && [image.url] } };
+  const image = (spec?.seo?.imageId && images[spec.seo.imageId]) || products.find((p) => p.images[0])?.images[0];
+  const title = spec?.seo?.title || shop.name;
+  const description = spec?.seo?.description || shop.about || `${shop.name}, ${textFor(shop.language).cod}`;
+  return { title, description, openGraph: { title, description, siteName: shop.name, images: image && [image.url] } };
 }
 
 export default async function ShopPage({ params }: Props) {

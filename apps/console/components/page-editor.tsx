@@ -26,12 +26,12 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, errorMessage, storefrontUrl, type EditorPage, type Image, type Images, type PageVersion } from '@/lib/api';
 import { useShop } from '@/lib/shop';
-import { SECTION_NAMES, SectionFields, VARIANT_NAMES } from './section-fields';
-import { Button, ErrorNote, buttonClass, dateTime, inputClass } from './ui';
+import { Photos, SECTION_NAMES, SectionFields, VARIANT_NAMES } from './section-fields';
+import { Button, ErrorNote, Field, buttonClass, dateTime, inputClass } from './ui';
 
-type Tab = 'sections' | 'template' | 'look' | 'history';
+type Tab = 'sections' | 'template' | 'look' | 'link' | 'history';
 type Saving = 'idle' | 'waiting' | 'saving' | 'failed';
-const TABS: [Tab, string][] = [['sections', 'Sections'], ['template', 'Templates'], ['look', 'Look'], ['history', 'History']];
+const TABS: [Tab, string][] = [['sections', 'Sections'], ['template', 'Templates'], ['look', 'Look'], ['link', 'Link'], ['history', 'History']];
 
 /** The layouts each section offers, read from the schema so the two can't drift apart. */
 const VARIANTS = Object.fromEntries(
@@ -274,7 +274,7 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
               <>
                 <p className="text-sm text-slate">A template replaces the sections on this page. Undo brings your page back, and buyers see nothing until you publish.</p>
                 {(Object.keys(TEMPLATES) as TemplateId[]).map((id) => (
-                  <button key={id} type="button" onClick={() => { change(pageFromTemplate(id, kind, language)); setOpen(null); }} className="flex items-start gap-3.5 rounded-xl border border-line p-3.5 text-left hover:border-ink">
+                  <button key={id} type="button" onClick={() => { change({ ...pageFromTemplate(id, kind, language), seo: spec.seo }); setOpen(null); }} className="flex items-start gap-3.5 rounded-xl border border-line p-3.5 text-left hover:border-ink">
                     <Sketch template={id} kind={kind} language={language} />
                     <span>
                       <span className="block font-semibold">{TEMPLATES[id].name}</span>
@@ -286,6 +286,16 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
             )}
 
             {tab === 'look' && <Look spec={spec} own={kind === 'product'} shopTheme={(preview.shop as { theme: Theme }).theme} onChange={(theme) => change({ ...spec, theme })} />}
+
+            {tab === 'link' && (
+              <LinkSettings
+                spec={spec}
+                images={images}
+                name={preview.product?.name ?? shop.name}
+                onImage={(image) => setImages((all) => ({ ...all, [image.id]: image }))}
+                onChange={(seo, what) => change({ ...spec, seo }, what)}
+              />
+            )}
 
             {tab === 'history' && <History base={base} publishedAt={publishedAt} busy={busy} onRestore={restore} onStandard={standard} />}
           </div>
@@ -349,6 +359,21 @@ function Look({ spec, own, shopTheme, onChange }: { spec: PageSpec; own: boolean
         </>
       )}
       {!own && <p className="text-sm text-muted">Product pages use this look too, unless you give one its own.</p>}
+    </div>
+  );
+}
+
+type Seo = NonNullable<PageSpec['seo']>;
+
+/** How the page looks on Google and when its link is shared. */
+function LinkSettings({ spec, images, name, onImage, onChange }: { spec: PageSpec; images: Images; name: string; onImage: (i: Image) => void; onChange: (seo: Seo, what?: string) => void }) {
+  const seo: Seo = spec.seo ?? { title: '', description: '', imageId: null };
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-sm text-slate">This is what people see on Google, Facebook and WhatsApp when someone shares this page.</p>
+      <Field label="Title" hint="Leave empty to use the name and price."><input className={inputClass} maxLength={70} placeholder={name} value={seo.title} onChange={(e) => onChange({ ...seo, title: e.target.value }, 'seo-title')} /></Field>
+      <Field label="Description" hint="One or two sentences."><textarea rows={3} maxLength={200} className={`${inputClass} h-auto py-2.5`} value={seo.description} onChange={(e) => onChange({ ...seo, description: e.target.value }, 'seo-text')} /></Field>
+      <Photos label="Photo" hint="Without one, a product photo is used. Wide photos work best." max={1} ids={seo.imageId ? [seo.imageId] : []} images={images} onImage={onImage} onChange={(ids) => onChange({ ...seo, imageId: ids[0] ?? null })} />
     </div>
   );
 }

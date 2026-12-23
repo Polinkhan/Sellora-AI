@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import sharp, { type OutputInfo } from 'sharp';
 import { config } from '../config';
+import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { MediaStorage } from './storage';
 
@@ -21,7 +22,10 @@ export class MediaService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: MediaStorage,
-  ) {}
+    jobs: JobsService,
+  ) {
+    jobs.every('media.cleanup', 24 * 60 * 60_000, () => this.removeUnused());
+  }
 
   /**
    * Checks the file really is an image, then stores two re-encoded JPEGs.
@@ -60,5 +64,26 @@ export class MediaService {
       data: { shopId, key, width: full.info.width, height: full.info.height },
     });
     return imageView(media);
+  }
+
+  /**
+   * Deletes photos nothing uses any more: not a product, a draft or any kept version of a page.
+   * New ones get a week, because a form may still be open.
+   */
+  async removeUnused(): Promise<number> {
+    const unused = await this.prisma.$queryRaw<{ id: string; key: string }[]>`
+      SELECT m.id, m.key FROM media m
+      WHERE m."createdAt" < now() AT TIME ZONE 'utc' - interval '7 days'
+        AND m."productId" IS NULL
+        AND NOT EXISTS (SELECT 1 FROM pages p WHERE p."shopId" = m."shopId" AND p.draft::text LIKE '%"' || m.id || '"%')
+        AND NOT EXISTS (SELECT 1 FROM page_versions v WHERE v."shopId" = m."shopId" AND v.spec::text LIKE '%"' || m.id || '"%')
+      LIMIT 500`;
+    for (const { id, key } of unused) {
+      // The row first: a file without a row wastes a little space, a row without a file shows a broken photo.
+      await this.prisma.media.delete({ where: { id } });
+      await this.storage.remove(`${key}.jpg`);
+      await this.storage.remove(`${key}_s.jpg`);
+    }
+    return unused.length;
   }
 }

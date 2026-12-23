@@ -31,12 +31,14 @@ export function EditOrder({ order, onSaved, onClose }: { order: OrderDetail; onS
 
   async function save(e: FormEvent) {
     e.preventDefault();
+    const deliveryCharge = takaToPaisa(form.deliveryCharge || '0');
+    const advancePaid = takaToPaisa(form.advancePaid || '0');
+    const amount = t('Enter an amount in taka.');
+    setErrors({ ...(deliveryCharge === null && { deliveryCharge: amount }), ...(advancePaid === null && { advancePaid: amount }) });
+    if (deliveryCharge === null || advancePaid === null) return;
     setBusy(true);
     setError('');
-    setErrors({});
     try {
-      const deliveryCharge = takaToPaisa(form.deliveryCharge || '0');
-      const advancePaid = takaToPaisa(form.advancePaid || '0');
       onSaved(await api<OrderDetail>(`/shops/${shop.id}/orders/${order.id}`, { method: 'PATCH', body: JSON.stringify({ ...form, deliveryCharge, advancePaid }) }));
     } catch (err) {
       const fields = fieldErrors(err);
