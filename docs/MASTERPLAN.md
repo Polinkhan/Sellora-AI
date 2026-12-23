@@ -2,6 +2,12 @@
 
 Dec 5, 2026 · Source: [Sellora AI Masterplan](https://claude.ai/artifact/1puExSQyS2UGkdXGrhWqV1)
 
+## Where it stands
+
+December 24, 2026. The code for Phases 0 to 5 is written and tested, with sellers' own domains from Phase 6. Everything that needs an account at another company was built against a stand-in and still has to be tried with the real one: Meta, SSLCommerz, the couriers, the SMS company, Claude, Photoroom, R2 and Cloudflare. The gates in the Roadmap need real sellers, so none of them has been passed.
+
+What each phase built and where it differs from this plan: [Phase 1](PHASE-1.md), [2](PHASE-2.md), [3](PHASE-3.md), [4](PHASE-4.md), [5](PHASE-5.md). How to put it online: [DEPLOY.md](DEPLOY.md).
+
 ## Executive summary
 
 Sellora AI turns one product photo and a short description into a working online business for Bangladeshi sellers. Sellers get an AI-built storefront, ready-to-post Facebook content, WhatsApp order messages, order management and courier booking, all for a monthly subscription paid in bKash, Nagad or card.
@@ -83,7 +89,7 @@ Version 1 has nine modules. Each module below lists what ships in the first rele
 
 ### 1. Accounts and shops
 
-- Phone + OTP sign-up, optional email and password; Google sign-in later.
+- Phone + OTP sign-up. No passwords; Google sign-in later.
 - One account can own several shops (each shop = its own subdomain, products, orders, subscription).
 - Staff members per shop with roles: Owner, Manager, Order handler. Role limits by plan.
 - Language switch (বাংলা / English) for the console; separate language setting for the storefront.
@@ -103,7 +109,7 @@ Version 1 has nine modules. Each module below lists what ships in the first rele
 - **Manual mode (Basic plan):** pick a ready-made template, fill in fields.
 - Visual editor: reorder, hide and duplicate sections; edit text inline; swap images; change theme colours. "Regenerate this section" button on AI plans.
 - Page settings: Facebook Pixel ID, SEO title and description, Open Graph image (used when the link is shared).
-- Published at `shopname.<platform-domain>`, server-rendered for speed and link previews. Custom domains in a later phase.
+- Published at `shopname.<platform-domain>`, server-rendered for speed and link previews. Growth and Pro can also use the seller's own domain.
 
 ### 4. Orders
 
@@ -339,50 +345,48 @@ TypeScript everywhere, in one Turborepo monorepo, running as Docker containers i
 
 | Layer | Choice | Why |
 | --- | --- | --- |
-| Seller console | Next.js (App Router), Tailwind CSS, shadcn/ui, TanStack Query | Product owner's preference; fast to build dashboards |
+| Seller console | Next.js (App Router), Tailwind CSS, a small design system of our own | Product owner's preference; fast to build dashboards |
 | Storefronts | Separate Next.js app, server-rendered, served on `*.<platform-domain>` | Fast first load on mobile data; Open Graph tags for Facebook previews; isolated from console deploys |
-| API | NestJS (REST + OpenAPI spec) | Module per domain, dependency injection, guards for tenant checks; easy for a team to navigate |
+| API | NestJS (REST) | Module per domain, dependency injection, guards for tenant checks; easy for a team to navigate |
 | Background jobs | BullMQ workers on Redis | AI jobs, posting, WhatsApp sends, courier sync, reminders; retries and scheduling built in |
 | Database | PostgreSQL 16 with Prisma ORM | Relational data (orders, shops, plans); row-level security for tenant isolation |
-| Cache and queues | Redis (managed) | Queues, rate limits, sessions, hot storefront data |
-| File storage | Cloudflare R2 + Cloudflare Images/CDN | No egress fees for product images; resize on the fly |
-| Edge | Cloudflare DNS, wildcard SSL, WAF, caching | Subdomains for every shop; later Cloudflare for SaaS custom hostnames for seller domains |
-| Auth | Phone OTP + sessions (Lucia-style, httpOnly cookies); JWT only for service-to-service | Simple, secure, fits Bangladesh phone-first users |
+| Queues | Redis | Background jobs. Sessions and limits per phone are in PostgreSQL |
+| File storage | Cloudflare R2 | No egress fees for product images. Two sizes are made at upload |
+| Edge | Cloudflare DNS, wildcard SSL, WAF, caching | Subdomains for every shop; Cloudflare for SaaS custom hostnames for seller domains |
+| Auth | Phone OTP + sessions in httpOnly cookies | Simple, secure, fits Bangladesh phone-first users |
 | Validation | Zod schemas in a shared package | Same rules in console, API and AI output checks |
 | AI | Anthropic TypeScript SDK; image provider behind an interface | See AI generation pipeline |
-| Observability | Sentry (errors), OpenTelemetry + Grafana Cloud (logs, metrics, traces), uptime checks | One place to see failures in jobs and webhooks |
-| CI/CD | GitHub Actions: lint, type-check, tests, build images, deploy | Every merge to main deploys to staging; tagged releases go to production |
-| Hosting | Containers on a Singapore region (AWS ECS Fargate or DigitalOcean App Platform), managed Postgres and Redis | Closest major region to Dhaka; no servers to patch |
+| Observability | `ALERT` lines in the log, failures in the platform admin, a health address for uptime checks. Later Sentry and Grafana Cloud | One place to see failures in jobs and webhooks |
+| CI/CD | GitHub Actions: type-check, tests, build and save images | A server runs a version by its commit; going back is the same step |
+| Hosting | First one server in Singapore with Docker Compose. With growth, the same images on AWS ECS Fargate or DigitalOcean App Platform, with managed Postgres and Redis | Closest major region to Dhaka; cheap to start, nothing to rewrite later |
 
 ### Repository layout
 
 ```
 apps/
   console/        Next.js seller console (app.<domain>)
-  storefront/     Next.js storefront renderer (*.<domain>)
-  admin/          Next.js platform super-admin
-  api/            NestJS API, webhook receiver and BullMQ workers (one codebase, two start commands)
+  storefront/     Next.js: the public website (<domain>) and every shop (*.<domain>)
+  admin/          Next.js platform admin (admin.<domain>)
+  api/            NestJS API, webhook receiver, AI prompts and integrations, and BullMQ workers (one codebase, two start commands)
 packages/
-  db/             Prisma schema, migrations, seed data
-  sections/       Storefront section components + section catalog for AI
-  ai/             Prompts, schemas, pipeline steps, eval set
-  integrations/   Courier, Meta, WhatsApp, SSLCommerz, SMS adapters
-  ui/             Shared design system (shadcn-based)
-  shared/         Zod schemas, types, i18n strings (bn, en)
-  config/         ESLint, TypeScript, Tailwind presets
+  db/             Prisma schema and migrations
+  ui/             Shared design system
+  shared/         Rules, zod schemas, page format, templates, plans
+deploy/           Docker Compose, Caddy, backup and restore
 ```
 
 ### Environments
 
-- **Local:** Docker Compose with Postgres, Redis, MinIO (stands in for R2) and mock adapters for Meta and couriers.
+- **Local:** Docker Compose with Postgres and Redis, photos in a folder, and stand-ins for every outside company.
 - **Staging:** full copy on smaller instances, Meta test app, courier sandboxes, SSLCommerz sandbox.
-- **Production:** two instances per service minimum, daily database backups with 30-day point-in-time recovery.
+- **Production:** one server with daily backups to start with. With growth, two instances per service and 30-day point-in-time recovery.
 
 ### Domains
 
+- `<domain>` public website: product, prices, help, terms and privacy.
 - `app.<domain>` seller console, `admin.<domain>` platform admin, `api.<domain>` API.
 - `<shop>.<domain>` storefronts. Reserved names (app, admin, api, www, mail, help) are blocked at sign-up.
-- Later: seller custom domains for storefronts only, verified by CNAME and served through Cloudflare for SaaS.
+- Sellers' own domains for storefronts only, checked by CNAME and served through Cloudflare for SaaS.
 
 ## AI generation pipeline
 
@@ -518,7 +522,7 @@ The platform holds sellers' Facebook and WhatsApp tokens, courier credentials an
 
 ### Secrets and tokens
 
-- Third-party tokens and credentials encrypted with envelope encryption (cloud KMS key, per-row data key).
+- Third-party tokens and credentials encrypted with envelope encryption: a data key per row, itself encrypted with one main key. The main key is a setting now and can move to a cloud key service without touching the data.
 - Facebook long-lived Page tokens refreshed before expiry; a broken connection shows a reconnect banner instead of failing silently.
 - Least-privilege permissions: we request only the Meta permissions each plan uses.
 
@@ -534,7 +538,7 @@ The platform holds sellers' Facebook and WhatsApp tokens, courier credentials an
 
 - Buyer data belongs to the seller's shop; the platform uses it only to run the service and for hashed delivery-history checks.
 - Clear privacy policy and terms in Bangla and English; a data-deletion endpoint as Meta requires for App Review.
-- Shop data export (orders, customers, products) as CSV at any time; account deletion removes personal data within 30 days.
+- Shop data export at any time: orders, customers and products as CSV, and everything together in one file; account deletion removes personal data within 30 days.
 - Bangladesh's personal data protection rules are still evolving; review the law before launch with local counsel.
 
 ### Meta platform compliance
@@ -560,7 +564,7 @@ flowchart TB
   p4 == PUBLIC LAUNCH · about 19 weeks · team of six joins ==> p5
   p5[Phase 5 · Pro marketing suite · with the team<br/>Content calendar, comment auto-replies, Messenger bot,<br/>WhatsApp campaigns, analytics]
   p5 -- Gate: Pro plan live with paying sellers --> p6
-  p6[Phase 6 · Expansion · later<br/>Custom domains, AI video, Instagram, seller mobile app]
+  p6[Phase 6 · Expansion · later<br/>Custom domains (done in Phase 4), AI video, Instagram, seller mobile app]
 ```
 
 Phase 1 alone is a sellable product (the Basic plan), so pilot sellers can use it while AI is built. Meta App Review is submitted at the end of Phase 1 because approval can take weeks.
@@ -640,25 +644,28 @@ About 70 paying shops on an average plan cover the fixed platform costs. Salarie
 
 ## Open decisions and next steps
 
-The next step is the clickable prototype; six decisions below can be made in parallel and none blocks it.
+The software is ready to try. What is left needs people, accounts and money.
 
 ### Open decisions
 
 - Domains and handles: register sellora.ai and sellora.com.bd, and reserve the Facebook, Instagram, YouTube and app-store names. File a Bangladesh trademark for Sellora AI (software and online retail services), checked by a local trademark agent.
 - Final plan prices, after interviews with 10–20 sellers (new and existing).
 - Image model, from the 50-product bake-off.
-- Hosting provider: AWS ECS Fargate or DigitalOcean App Platform (both in Singapore).
+- Where to rent the first server (Singapore).
 - SMS gateway provider and sender ID.
 - Company registration and trade licence, needed for SSLCommerz merchant onboarding and Meta Business Verification.
 
 ### Next steps
 
-- [ ] Review this masterplan and comment on anything to change
-- [ ] Prototype every screen in Claude's design tools: onboarding, seller console, order and courier screens, Facebook and WhatsApp screens, three sample storefronts, platform admin
-- [ ] Interview 10–20 sellers with the prototype; adjust scope and prices
-- [ ] Register the domain, Meta Business account and Meta developer app
-- [ ] Start Phase 0: repository, CI/CD, environments, database schema
-- [ ] Build phase by phase from the roadmap
+- [x] Prototype every screen
+- [x] Build Phases 0 to 5
+- [ ] Register the domain, and follow [DEPLOY.md](DEPLOY.md) to put a staging copy online
+- [ ] Open the accounts: SMS company, Meta Business and developer app, SSLCommerz merchant, courier test accounts, Anthropic, Photoroom
+- [ ] Run the AI evaluation with real photos (Phase 2 gate), and pay once in SSLCommerz's sandbox
+- [ ] Send the app to Meta for App Review; approval can take weeks
+- [ ] Let a lawyer read the terms and the privacy page, and check the data protection rules
+- [ ] Interview 10–20 sellers with the real app, then let 5 of them take real orders (Phase 1 gate)
+- [ ] Set final prices and open to the public
 
 ## Sources
 
