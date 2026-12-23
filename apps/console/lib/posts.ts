@@ -12,6 +12,9 @@ export type Post = {
   product: { id: string; name: string; images: Image[] } | null;
   link: string;
   warnings: PolicyProblem[];
+  /** Its day on the content calendar, and why the AI chose it. */
+  plannedAt: string | null;
+  idea: string;
   channel: { id: string; name: string } | null;
   scheduledAt: string | null;
   publishedAt: string | null;

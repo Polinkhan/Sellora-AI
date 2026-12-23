@@ -90,7 +90,7 @@ export function PostEditor({ post, onChange }: { post: Post; onChange: (post: Po
 
   return (
     <>
-      <PageHeader title={post.product?.name ?? t('Post')} note={<Badge tone={POST_STATUS[post.status].tone}>{t(POST_STATUS[post.status].label)}</Badge>}>
+      <PageHeader title={post.product?.name ?? t('Post')} note={<><Badge tone={POST_STATUS[post.status].tone}>{t(POST_STATUS[post.status].label)}</Badge>{post.idea && <span className="ml-2">{t('Idea: {idea}', { idea: post.idea })}</span>}</>}>
         {!locked && <Button kind="danger" disabled={busy} onClick={() => window.confirm(t('Delete this post?')) && run(async () => { await api(base, { method: 'DELETE' }); router.push('/posts'); })}>{t('Delete')}</Button>}
       </PageHeader>
       <ErrorNote>{error && t(error)}</ErrorNote>

@@ -1,6 +1,6 @@
-import { Body, Controller, Delete, Get, HttpCode, Module, Param, Patch, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Module, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import type { User } from '@sellora/db';
-import { createPostSchema, postImageSchema, updatePostSchema, type CreatePostInput, type PostImageInput, type UpdatePostInput } from '@sellora/shared';
+import { calendarMonthSchema, createPostSchema, postImageSchema, updatePostSchema, type CreatePostInput, type PostImageInput, type UpdatePostInput } from '@sellora/shared';
 import { CurrentUser } from '../auth/auth.guard';
 import { AuthModule } from '../auth/auth.module';
 import { ZodPipe } from '../common/zod.pipe';
@@ -18,6 +18,11 @@ export class PostsController {
   @Get()
   list(@ShopId() shopId: string) {
     return this.posts.list(shopId);
+  }
+
+  @Get('calendar')
+  calendar(@ShopId() shopId: string, @Query(new ZodPipe(calendarMonthSchema)) { month }: { month: string }) {
+    return this.posts.calendar(shopId, month);
   }
 
   @Post()

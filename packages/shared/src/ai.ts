@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PLAN_WEEKS, POSTS_A_WEEK, addDays, dhakaDay, planDays } from './calendar';
 import { sectionSchema } from './pages';
 import { languageSchema, type Language } from './schemas';
 
@@ -7,6 +8,8 @@ export const CREDIT_COSTS = {
   page: 20,
   section: 2,
   posts: 15,
+  /** For each planned post. */
+  calendar: 5,
   rewrite: 1,
   cutout: 1,
   scene: 3,
@@ -47,6 +50,16 @@ export const startAiJobSchema = z.discriminatedUnion('type', [
   z.object({ ...request, type: z.literal('posts'), productId: id, languages: z.array(languageSchema).min(1).max(2), notes }),
   z.object({
     ...request,
+    type: z.literal('calendar'),
+    weeks: z.number().refine((n) => (PLAN_WEEKS as readonly number[]).includes(n), 'Choose 1, 2 or 4 weeks.'),
+    perWeek: z.number().refine((n) => (POSTS_A_WEEK as readonly number[]).includes(n), 'Choose 3, 5 or 7 posts a week.'),
+    /** Empty = the AI chooses from everything on sale. */
+    productIds: z.array(id).max(20, 'Choose up to 20 products.').default([]),
+    language: languageSchema,
+    notes,
+  }),
+  z.object({
+    ...request,
     type: z.literal('rewrite'),
     what: z.enum(['description', 'caption']),
     name: z.string().trim().max(120).default(''),
@@ -60,6 +73,12 @@ export const startAiJobSchema = z.discriminatedUnion('type', [
   z.object({ ...request, type: z.literal('scene'), imageId: id, scene: z.enum(['studio', 'home', 'outdoor', 'festive']), notes }),
 ]);
 export type StartAiJobInput = z.infer<typeof startAiJobSchema>;
+
+/** Plans begin tomorrow, so there is time to read them first. */
+export const calendarStart = (now: Date | number) => addDays(dhakaDay(now), 1);
+export function creditCost(input: { type: Exclude<AiJobType, 'calendar'> } | { type: 'calendar'; weeks: number; perWeek: number }, now: Date | number = Date.now()): number {
+  return input.type === 'calendar' ? CREDIT_COSTS.calendar * planDays(calendarStart(now), input.weeks, input.perWeek).length : CREDIT_COSTS[input.type];
+}
 
 /** What the seller sees while waiting. */
 export const AI_STEPS = {
@@ -95,7 +114,7 @@ export type PostImageInput = z.infer<typeof postImageSchema>;
 const caption = z.string().trim().max(3000, 'Keep the caption under 3,000 characters.');
 export const createPostSchema = z.object({ productId: id });
 export type CreatePostInput = z.infer<typeof createPostSchema>;
-export const updatePostSchema = z.object({ caption, imageIds: z.array(id).max(MAX_POST_IMAGES, `A post can have up to ${MAX_POST_IMAGES} photos.`) }).partial();
+export const updatePostSchema = z.object({ caption, imageIds: z.array(id).max(MAX_POST_IMAGES, `A post can have up to ${MAX_POST_IMAGES} photos.`), plannedAt: z.string().datetime({ offset: true }).nullable() }).partial();
 export type UpdatePostInput = z.infer<typeof updatePostSchema>;
 
 /* Policy: words Meta rejects or that a seller can't back up. A plain list, so it also works without AI. */

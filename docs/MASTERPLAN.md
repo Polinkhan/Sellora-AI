@@ -183,7 +183,9 @@ Four paid plans, priced in taka, with AI sold as monthly credits so AI cost neve
 | Generate a full storefront page | 20 |
 | Regenerate one section | 2 |
 | Post set: 3 images + captions + hashtags | 15 |
-| One extra post image | 5 |
+| One extra post image, drawn from the product's photos | Free |
+| Content calendar (Pro), for each planned post | 5 |
+| Messenger bot (Pro), for each answer | 1 |
 | Caption or description rewrite | 1 |
 | Background removal / clean-up | 1 |
 | Lifestyle background for a product photo | 3 |
@@ -404,13 +406,14 @@ AI generation is a fixed pipeline of six steps run as background jobs, not a fre
 
 | Job | Model | Settings |
 | --- | --- | --- |
-| Product understanding, page composition, policy check | Claude Opus 5.5 (`claude-opus-5-5`) via the Anthropic TypeScript SDK | Adaptive thinking, effort `medium`; section catalog in a cached system prompt; structured outputs; server-side refusal fallback on |
-| Captions, rewrites, hashtags | Claude Opus 5.5 | Effort `low` |
-| Monthly content calendar (Pro) | Claude Opus 5.5 through the Message Batches API | 50% cheaper, results within hours |
+| Product understanding, page composition, policy check | Claude Opus 5.6 (`claude-opus-5-6`) via the Anthropic TypeScript SDK | Adaptive thinking, effort `medium`; section catalog in a cached system prompt; structured outputs; server-side refusal fallback on |
+| Captions, rewrites, hashtags | Claude Opus 5.6 | Effort `low` |
+| Content calendar (Pro) | Claude Opus 5.6 | One plan at effort `medium`, then captions five at a time at effort `low`. Sellers wait for the result, so no batches |
+| Messenger bot (Pro) | Claude Opus 5.6 | Effort `low`; answers only from the shop's own facts, hands over when unsure |
 | Lifestyle images and post backgrounds | A third-party image model, chosen by a bake-off on 50 real products before Phase 2 | Behind an `ImageProvider` interface so it can be swapped |
 | Background removal | Self-hosted open-source model or a low-cost API | Behind the same interface |
 
-After launch, measure quality and cost on real jobs. A cheaper Claude model (Sonnet 5.5 or Haiku 5.5) for captions is a later decision for the product owner, made only if the eval shows no quality loss.
+After launch, measure quality and cost on real jobs. A cheaper Claude model (Sonnet 5.6 or Haiku 5.5) for captions is a later decision for the product owner, made only if the eval shows no quality loss.
 
 ### Credits and job handling
 
@@ -573,13 +576,14 @@ Phase 1 alone is a sellable product (the Basic plan), so pilot sellers can use i
 
 Every plan stays profitable even when a seller uses all their AI credits and SMS: worst-case gross margin runs from about 46% (Pro) to 84% (Basic). All figures are planning estimates in US dollars at an assumed ৳122 per dollar; replace them with measured costs after the first month.
 
-### AI cost per action (Claude Opus 5.5 at $4 / $20 per million input / output tokens)
+### AI cost per action (Claude Opus 5.6 at $4 / $20 per million input / output tokens)
 
 | Action | Credits | Estimated cost | Cost per credit |
 | --- | --- | --- | --- |
 | Full storefront (brief + page spec + policy check) | 20 | $0.15 | $0.008 |
 | Post set: captions + 3 generated images + text overlay | 15 | $0.15 | $0.010 |
-| One extra post image | 5 | $0.04 | $0.008 |
+| One planned post on the calendar: caption + drawn picture | 5 | $0.02 | $0.004 |
+| One Messenger answer | 1 | $0.01 | $0.010 |
 | Caption or description rewrite | 1 | $0.01 | $0.010 |
 | Background removal | 1 | $0.01 | $0.010 |
 | Lifestyle background | 3 | $0.04 | $0.013 |

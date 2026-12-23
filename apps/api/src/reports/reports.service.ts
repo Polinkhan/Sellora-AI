@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { CountVisitInput, Report, VisitSource } from '@sellora/shared';
 import { OPEN } from '../common/open';
 import { PlansService } from '../plans/plans.service';
+import { busyHours } from '../common/busy-hours';
 import { PrismaService } from '../prisma/prisma.service';
 
 const DAY = 24 * 60 * 60_000;
@@ -70,9 +71,7 @@ export class ReportsService {
       SELECT district, (count(*) FILTER (WHERE status = 'delivered'))::int AS delivered, (count(*) FILTER (WHERE status = 'returned'))::int AS returned
       FROM orders WHERE "shopId" = ${shopId} AND status IN ('delivered', 'returned') AND "createdAt" >= ${since}
       GROUP BY district ORDER BY count(*) DESC, district LIMIT 15`;
-    const hourRows = await sql<{ hour: number; n: number }[]>`
-      SELECT extract(hour FROM "createdAt" + interval '6 hours')::int AS hour, count(*)::int AS n
-      FROM orders WHERE "shopId" = ${shopId} AND source <> 'manual' AND status <> 'cancelled' AND "createdAt" >= ${since} GROUP BY 1`;
+    const hours = await busyHours(this.prisma, shopId, since);
     const [buyers] = await sql<{ first: number; again: number }[]>`
       SELECT (count(*) FILTER (WHERE c."createdAt" >= ${since}))::int AS first, (count(*) FILTER (WHERE c."createdAt" < ${since}))::int AS again
       FROM customers c WHERE c."shopId" = ${shopId} AND EXISTS (SELECT 1 FROM orders o WHERE o."customerId" = c.id AND o.status <> 'cancelled' AND o."createdAt" >= ${since})`;
@@ -114,7 +113,7 @@ export class ReportsService {
         .sort((a, b) => b.sales - a.sales || b.visits - a.visits)
         .slice(0, 10),
       districts,
-      hours: Array.from({ length: 24 }, (_, hour) => hourRows.find((r) => r.hour === hour)?.n ?? 0),
+      hours,
       buyers: buyers ?? { first: 0, again: 0 },
     };
   }

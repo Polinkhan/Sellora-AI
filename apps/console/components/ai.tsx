@@ -26,7 +26,7 @@ export type AiJob = {
   step: AiStep;
   error: string | null;
   images: Images;
-  result: { spec?: PageSpec; section?: Section; text?: string; image?: Image; postId?: string; warnings: PolicyProblem[] } | null;
+  result: { spec?: PageSpec; section?: Section; text?: string; image?: Image; postId?: string; planned?: number; warnings: PolicyProblem[] } | null;
 };
 
 type WithoutId<T> = T extends unknown ? Omit<T, 'requestId'> : never;
@@ -42,6 +42,7 @@ const STEPS: Record<AiJobType, AiStep[]> = {
   page: ['reading', 'writing', 'checking'],
   section: ['reading', 'writing'],
   posts: ['reading', 'writing', 'drawing', 'checking'],
+  calendar: ['reading', 'writing', 'drawing'],
   rewrite: ['reading', 'writing'],
   cutout: ['drawing'],
   scene: ['drawing'],
@@ -138,19 +139,19 @@ export function AiProgress({ type, job }: { type: AiJobType; job: AiJob | null }
         ))}
       </ol>
       {type === 'page' && <p className="text-sm text-muted">{t('You can leave this page. The work goes on, and the result waits here.')}</p>}
+      {type === 'calendar' && <p className="text-sm text-muted">{t('This takes a few minutes. You can leave this page. The posts appear here when they are ready.')}</p>}
       {type === 'posts' && <p className="text-sm text-muted">{t('You can leave this page. The post appears under Posts when it is ready.')}</p>}
     </div>
   );
 }
 
 /** What it costs, or why it can't be used. Renders nothing until that is known. */
-export function AiCost({ type, ai }: { type: AiJobType; ai: AiOverview | null }) {
+export function AiCost({ type, ai, cost = CREDIT_COSTS[type] }: { type: AiJobType; ai: AiOverview | null; cost?: number }) {
   const t = useT();
   const { shop } = useShop();
   if (!ai) return null;
   if (!ai.inPlan) return <p className="text-sm text-slate">{t('AI is part of the Starter plan and larger ones.')} <Link href="/settings/plan" className="font-semibold text-brand hover:underline">{t('See plans')}</Link></p>;
   if (!ai.on) return <p className="text-sm text-slate">{t("The AI isn't switched on yet.")}</p>;
-  const cost = CREDIT_COSTS[type];
   return (
     <p className="text-sm text-muted">
       {t('Uses {cost} of your {n} AI credits.', { cost, n: shop.credits })}
@@ -176,7 +177,7 @@ export function Warnings({ items }: { items: PolicyProblem[] }) {
 }
 
 /** A box for asking the AI, with its cost, progress and errors in one place. */
-export function AiBox({ type, title, text, ai, state, children }: { type: AiJobType; title: string; text: string; ai: AiOverview | null; state: Pick<ReturnType<typeof useAiJob>, 'busy' | 'job' | 'error'>; children: ReactNode }) {
+export function AiBox({ type, title, text, ai, state, cost, children }: { type: AiJobType; cost?: number; title: string; text: string; ai: AiOverview | null; state: Pick<ReturnType<typeof useAiJob>, 'busy' | 'job' | 'error'>; children: ReactNode }) {
   const t = useT();
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-brand/30 bg-brand-tint/50 p-4">
@@ -186,7 +187,7 @@ export function AiBox({ type, title, text, ai, state, children }: { type: AiJobT
       </div>
       {state.busy ? <div className="rounded-xl bg-white"><AiProgress type={type} job={state.job} /></div> : ai?.on !== false && children}
       <ErrorNote>{state.error && t(state.error)}</ErrorNote>
-      {!state.busy && <AiCost type={type} ai={ai} />}
+      {!state.busy && <AiCost type={type} ai={ai} cost={cost} />}
     </section>
   );
 }

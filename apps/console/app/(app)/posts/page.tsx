@@ -11,7 +11,7 @@ export default function PostsPage() {
   const { data, error } = useShopData<Post[]>('/posts');
   return (
     <>
-      <PageHeader title={t('Posts')}><Link href="/posts/boost" className={buttonClass('secondary')}>{t('How to boost')}</Link><Link href="/posts/new" className={buttonClass()}>{t('New post')}</Link></PageHeader>
+      <PageHeader title={t('Posts')}><Link href="/posts/calendar" className={buttonClass('secondary')}>{t('Calendar')}</Link><Link href="/posts/boost" className={buttonClass('secondary')}>{t('How to boost')}</Link><Link href="/posts/new" className={buttonClass()}>{t('New post')}</Link></PageHeader>
       <ErrorNote>{error}</ErrorNote>
       {!data && !error && <p className="text-slate">{t('Loading posts…')}</p>}
       {data?.length === 0 && (

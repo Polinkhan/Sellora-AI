@@ -2,8 +2,12 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import type { Media, Post, Prisma, User } from '@sellora/db';
 import {
   MAX_POST_IMAGES,
+  addDays,
+  bestHour,
+  dhakaTime,
   formatTaka,
   policyProblems,
+  postHour,
   wrongPrices,
   type Caption,
   type Language,
@@ -12,6 +16,7 @@ import {
 } from '@sellora/shared';
 import { randomBytes } from 'node:crypto';
 import { drawPostImage } from '../ai/post-image';
+import { busyHours } from '../common/busy-hours';
 import { shopUrl } from '../config';
 import { MediaService, imageView } from '../media/media.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -42,6 +47,26 @@ export class PostsService {
     return this.views(shopId, posts);
   }
 
+  /** One month, by the day in Dhaka. */
+  async calendar(shopId: string, month: string) {
+    const from = dhakaTime(`${month}-01`, 0);
+    const to = dhakaTime(`${addDays(`${month}-01`, 31).slice(0, 7)}-01`, 0);
+    const range = { gte: from, lt: to };
+    const [posts, hours] = await Promise.all([
+      this.prisma.post.findMany({
+        where: {
+          shopId,
+          OR: [{ status: 'published', publishedAt: range }, { status: { in: ['scheduled', 'publishing'] }, scheduledAt: range }, { status: { in: ['draft', 'failed'] }, plannedAt: range }],
+        },
+        include,
+        take: 300,
+      }),
+      busyHours(this.prisma, shopId, new Date(Date.now() - 90 * 24 * 60 * 60_000)),
+    ]);
+    const best = bestHour(hours);
+    return { month, best: { ...best, hour: postHour(best.hour) }, posts: await this.views(shopId, posts) };
+  }
+
   async get(shopId: string, id: string) {
     return (await this.views(shopId, [await this.find(shopId, id)]))[0]!;
   }
@@ -63,7 +88,7 @@ export class PostsService {
     return this.get(shopId, post.id);
   }
 
-  async createFromAi(tx: Tx, shopId: string, userId: string | null, productId: string, captions: Caption[], drawn: Drawn[]): Promise<string> {
+  async createFromAi(tx: Tx, shopId: string, userId: string | null, productId: string, captions: Caption[], drawn: Drawn[], plan: { plannedAt?: Date; idea?: string } = {}): Promise<string> {
     const product = await tx.product.findFirstOrThrow({ where: { id: productId, shopId }, include: { shop: { select: { subdomain: true, host: true } } } });
     const code = newCode();
     const url = link(product.shop, product.slug, code);
@@ -78,6 +103,7 @@ export class PostsService {
         imageIds: drawn.map((d) => d.imageId),
         designs: Object.fromEntries(drawn.map((d) => [d.imageId, d.design])),
         createdById: userId,
+        ...plan,
       },
     });
     return post.id;
@@ -186,6 +212,8 @@ function postView(p: FullPost, media: Map<string, Media>) {
     link: p.product ? link(p.shop, p.product.slug, p.code) : `${shopUrl(p.shop)}/?ref=${p.code}`,
     warnings: captionProblems(p),
     channel: p.channel,
+    plannedAt: p.plannedAt,
+    idea: p.idea,
     scheduledAt: p.scheduledAt,
     publishedAt: p.publishedAt,
     permalink: p.permalink,

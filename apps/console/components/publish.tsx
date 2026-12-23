@@ -18,8 +18,9 @@ export function PublishCard({ post, onChange }: { post: Post; onChange: (p: Post
   const { data } = useShopData<Channels>('/channels');
   const pages = data?.pages.filter((p) => !p.problem) ?? [];
   const [channelId, setChannelId] = useState('');
-  const [at, setAt] = useState('');
-  const [later, setLater] = useState(false);
+  const planned = post.plannedAt && Date.parse(post.plannedAt) > Date.now() + 5 * 60_000 ? post.plannedAt : null;
+  const [at, setAt] = useState(planned ? dhaka(Date.parse(planned)) : '');
+  const [later, setLater] = useState(!!planned);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const page = channelId || post.channel?.id || pages[0]?.id || '';

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { Post, User } from '@sellora/db';
-import { MAX_SCHEDULE_DAYS, type PublishPostInput } from '@sellora/shared';
+import { MAX_SCHEDULE_DAYS, type PublishPostInput, type ScheduleAllInput } from '@sellora/shared';
 import { SwitchesService } from '../admin/switches.service';
 import { OutsideError } from '../common/outside';
 import { JobsService } from '../jobs/jobs.service';
@@ -48,6 +48,23 @@ export class PublishingService {
     await this.prisma.auditLog.create({ data: { shopId, actorId: user.id, action: at ? 'post.scheduled' : 'post.published', entity: 'post', entityId: id } });
     await this.jobs.add('post.publish', { id }, { delayMs: Math.max(0, time.getTime() - Date.now()) });
     return this.posts.get(shopId, id);
+  }
+
+  /** Planned posts, each at its own time. A post that needs a look is left for the seller. */
+  async scheduleAll(shopId: string, user: User, { channelId, ids }: ScheduleAllInput) {
+    if (!(await this.plans.features(shopId)).marketing) throw planError('The content calendar is part of the Pro plan.');
+    let scheduled = 0;
+    let skipped = 0;
+    for (const id of new Set(ids)) {
+      const post = await this.posts.get(shopId, id);
+      if (post.status !== 'draft' || !post.plannedAt || post.plannedAt.getTime() < Date.now() + 5 * 60_000 || post.warnings.length || (!post.caption.trim() && !post.images.length)) {
+        skipped += 1;
+        continue;
+      }
+      await this.publish(shopId, user, id, { channelId, at: post.plannedAt.toISOString() });
+      scheduled += 1;
+    }
+    return { scheduled, skipped };
   }
 
   async unschedule(shopId: string, id: string) {

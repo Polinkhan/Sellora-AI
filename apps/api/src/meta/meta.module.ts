@@ -10,6 +10,7 @@ import {
   finishFacebookSchema,
   publishPostSchema,
   replySchema,
+  scheduleAllSchema,
   whatsappSettingsSchema,
   type AnswerCommentInput,
   type ConnectPagesInput,
@@ -18,6 +19,7 @@ import {
   type FinishFacebookInput,
   type PublishPostInput,
   type ReplyInput,
+  type ScheduleAllInput,
   type WhatsappSettings,
 } from '@sellora/shared';
 import { createHmac, randomBytes } from 'node:crypto';
@@ -84,6 +86,19 @@ export class ChannelsController {
   @Delete(':id')
   disconnect(@ShopId() shopId: string, @CurrentUser() user: User, @Param('id') id: string) {
     return this.channels.disconnect(shopId, user, id);
+  }
+}
+
+@Controller('shops/:shopId/posts/schedule')
+@ShopMemberOnly()
+@Roles('owner', 'manager')
+export class ScheduleController {
+  constructor(private readonly publishing: PublishingService) {}
+
+  @Post()
+  @HttpCode(200)
+  all(@ShopId() shopId: string, @CurrentUser() user: User, @Body(new ZodPipe(scheduleAllSchema)) body: ScheduleAllInput) {
+    return this.publishing.scheduleAll(shopId, user, body);
   }
 }
 
@@ -242,7 +257,7 @@ function readSignedRequest(request: unknown): string {
 
 @Module({
   imports: [AiModule, AuthModule, MediaModule, OrdersModule, PostsModule],
-  controllers: [ChannelsController, PublishingController, InboxController, MetaWebhooksController],
+  controllers: [ChannelsController, PublishingController, ScheduleController, InboxController, MetaWebhooksController],
   providers: [ChannelsService, PublishingService, MessagesService, RepliesService, WebhooksService, { provide: MetaApi, useFactory: () => (config().META_PROVIDER === 'live' ? new LiveMeta() : new MockMeta()) }],
   exports: [ChannelsService, MessagesService, WebhooksService, MetaApi],
 })

@@ -67,7 +67,7 @@ const en = {
     whatsapp: { off: 'Button on your shop', notifications: 'Order messages', inbox: 'Order messages and inbox', campaigns: 'Messages, inbox and campaigns' },
     creditTitle: 'What AI credits buy',
     creditText: 'You see the price before each job. A job that fails costs nothing.',
-    jobs: { page: 'A whole page', section: 'One part of a page, written again', posts: 'A set of posts for one product', rewrite: 'A shorter, longer or translated text', cutout: 'A photo with its background removed', scene: 'A photo with a new background' },
+    jobs: { page: 'A whole page', section: 'One part of a page, written again', posts: 'A set of posts for one product', calendar: 'Each post on the content calendar', rewrite: 'A shorter, longer or translated text', cutout: 'A photo with its background removed', scene: 'A photo with a new background' },
     faq: [
       ['How do I pay?', 'With bKash, Nagad, Rocket or a card, through SSLCommerz. You pay by the month or the year.'],
       ['Does it renew by itself?', 'No. We send an SMS before your plan ends, and you decide.'],
@@ -156,7 +156,7 @@ const bn: Copy = {
     whatsapp: { off: 'দোকানে বাটন', notifications: 'অর্ডারের মেসেজ', inbox: 'অর্ডারের মেসেজ ও ইনবক্স', campaigns: 'মেসেজ, ইনবক্স ও ক্যাম্পেইন' },
     creditTitle: 'এআই ক্রেডিটে কী হয়',
     creditText: 'প্রতিটি কাজের আগে কত ক্রেডিট লাগবে দেখা যায়। কাজ না হলে ক্রেডিট কাটে না।',
-    jobs: { page: 'পুরো একটি পেজ', section: 'পেজের একটি অংশ আবার লেখা', posts: 'একটি পণ্যের কয়েকটি পোস্ট', rewrite: 'লেখা ছোট, বড় বা অনুবাদ করা', cutout: 'ছবির ব্যাকগ্রাউন্ড বাদ দেওয়া', scene: 'ছবিতে নতুন ব্যাকগ্রাউন্ড' },
+    jobs: { page: 'পুরো একটি পেজ', section: 'পেজের একটি অংশ আবার লেখা', posts: 'একটি পণ্যের কয়েকটি পোস্ট', calendar: 'কনটেন্ট ক্যালেন্ডারের প্রতিটি পোস্ট', rewrite: 'লেখা ছোট, বড় বা অনুবাদ করা', cutout: 'ছবির ব্যাকগ্রাউন্ড বাদ দেওয়া', scene: 'ছবিতে নতুন ব্যাকগ্রাউন্ড' },
     faq: [
       ['টাকা দেব কীভাবে?', 'SSLCommerz-এর মাধ্যমে বিকাশ, নগদ, রকেট বা কার্ডে। মাসে বা বছরে একবার।'],
       ['নিজে নিজে রিনিউ হয়?', 'না। প্ল্যান শেষ হওয়ার আগে আমরা এসএমএস পাঠাই, সিদ্ধান্ত আপনার।'],

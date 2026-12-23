@@ -51,3 +51,19 @@ App Review also has to cover `pages_manage_metadata`, `pages_read_user_content`,
 - Sellers pay Meta directly, about $0.084 for each message that arrives. Prices are in `WHATSAPP_RATES`.
 - The texts are templates that Meta approves for each shop. After changing one in `packages/shared/src/campaigns.ts`, raise `VERSION` there.
 - Buyers who only got a campaign don't show in the inbox until they answer.
+
+## Content calendar and retargeting help
+
+- [x] The AI plans 1, 2 or 4 weeks with 3, 5 or 7 posts each: product, idea, caption, picture and time. 5 credits for each post
+- [x] Everything starts as a draft. The seller reads it, changes it, and schedules one post or the whole month on a Page
+- [x] A month view with what is planned, scheduled and published, and Bangladesh's special days
+- [x] Posts go out at the hour the shop gets most orders, and at 20:00 until there are 30 orders to learn from
+- [x] A guide for ads to people who visited but didn't order, next to the boost guide
+
+### Rules worth knowing
+
+- Our own code picks the days, so posts are always spread out. The AI picks the product and the idea. A day it forgets gets a product it used elsewhere.
+- No post is planned for 21 February, a day of mourning, and none is charged for it.
+- Captions are written five at a time. The masterplan meant to use the Batches API at half the price, but sellers wait for the result, so the calls are normal ones.
+- "Schedule all" leaves posts with a warning as drafts.
+- Eid, Ramadan and Puja dates are in `MOVING` in `packages/shared/src/calendar.ts`. 2027 follows the government's list and 2028 is an estimate. **Add a new year every November.**

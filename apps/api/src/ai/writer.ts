@@ -8,11 +8,14 @@ import {
   formatTaka,
   pageSpecSchema,
   sectionSchema,
+  weekday,
   type AiSectionType,
   type Caption,
   type Language,
   type PageKind,
   type PageSpec,
+  type PlanDay,
+  type PostDesign,
   type Section,
   type Theme,
   type Tone,
@@ -27,6 +30,8 @@ export type Facts = {
   product: { name: string; description: string; price: number; comparePrice: number | null; options: string[] } | null;
   /** For a home page: what the shop sells. */
   catalog?: string[];
+  /** For the content calendar: what the posts can be about. */
+  products?: NonNullable<Facts['product']>[];
 };
 
 const keys = <T extends object>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];
@@ -84,6 +89,12 @@ const postSchema = z.object({
   points: z.array(z.string()),
 });
 export type PostWords = z.infer<typeof postSchema>;
+
+const planSchema = z.object({ posts: z.array(z.object({ day: z.int(), product: z.int(), design: z.enum(['photo', 'offer', 'points']), idea: z.string() })) });
+/** One day on the calendar. `product` counts from 0. */
+export type PlannedPost = { day: string; near: PlanDay['near']; product: number; design: PostDesign; idea: string };
+const plannedSchema = z.object({ posts: z.array(z.object({ post: z.int(), caption: z.string(), headline: z.string(), points: z.array(z.string()) })) });
+type PlannedWords = { caption: string; headline: string; points: string[] };
 
 const checkSchema = z.object({ problems: z.array(z.object({ quote: z.string(), why: z.string() })) });
 
@@ -151,6 +162,22 @@ Your job: write a Facebook post for a seller's page.
   - offer: leads with the price or saving. Only mention a saving when an old price is given.
 - Each caption: a first line that works alone (Facebook hides the rest), short lines with blank lines between them, the exact price, "ক্যাশ অন ডেলিভারি" or "cash on delivery", then the word {link} alone on its own line where the order link goes, then 3 to 5 hashtags.
 - photoHeadline: up to 40 characters over the product photo. offerHeadline: up to 40 characters above the price. pointsHeadline: up to 40 characters above the points. points: 3 short facts of up to 35 characters each. Write these in the first language asked for.`;
+
+const PLAN_SYSTEM = `${RULES}
+
+Your job: plan Facebook posts for a shop's coming weeks. The days are set. For each day choose:
+- product: its number. Best sellers come first in the list. Use the strong ones more often, but never the same product two days in a row when there is another. Leave out anything Facebook doesn't let shops sell: weapons, drugs, prescription medicine, tobacco and vapes, alcohol, adult products, live animals, fakes of known brands.
+- design: the picture. photo = headline over the photo, offer = price in large letters, points = three facts. Mix them. offer at most every third post.
+- idea: the angle in up to 12 words, in the language asked for. The seller reads it. Every post needs a different one: a moment of use, a doubt answered, how to choose or care for it, a gift, what is in the box, who it suits, how ordering works.
+- When a special day is near, plan for it while there is still time for delivery, so two to eight days before. On the day itself, greet first. Don't tie a product to a day it doesn't suit, and stay respectful around religious days.
+- Never plan a discount, a giveaway or a deadline the seller didn't mention.`;
+
+const PLANNED_SYSTEM = `${RULES}
+
+Your job: write planned Facebook posts for a shop. Each one has a product, an idea and a day.
+- caption: follow the idea. A first line that works alone (Facebook hides the rest), short lines with blank lines between them, the exact price, "ক্যাশ অন ডেলিভারি" or "cash on delivery", then the word {link} alone on its own line where the order link goes, then 3 to 5 hashtags. Up to 90 words. The posts are read one after another over weeks, so begin each one differently.
+- Mention a special day only when the idea does.
+- headline: up to 40 characters, drawn on the picture. points: 3 short facts of up to 35 characters each when the picture shows points, otherwise empty.`;
 
 const REWRITE_SYSTEM = `${RULES}
 
@@ -254,6 +281,68 @@ export class Writer {
     return words;
   }
 
+  /** What to post on each day. Days the AI forgot get the next product, so the seller gets every post they paid for. */
+  async plan(facts: Facts, days: PlanDay[], language: Language, notes: string, log: Log): Promise<PlannedPost[]> {
+    const products = facts.products!;
+    const { posts } = await this.ask(log, {
+      task: 'plan',
+      system: PLAN_SYSTEM,
+      effort: 'medium',
+      schema: planSchema,
+      content: [
+        {
+          text: `${describe(facts)}\n\nDays:\n${days
+            .map((d, i) => `${i + 1}. ${WEEKDAYS[weekday(d.day)]} ${d.day}${d.near.map((o) => `, ${o.en} ${o.inDays ? `in ${o.inDays} days` : 'today'}`).join('')}`)
+            .join('\n')}\n\nLanguage: ${language}${wish(notes)}`,
+        },
+      ],
+      sample: () => ({
+        posts: days.map((d, i) => ({ day: i + 1, product: (i % products.length) + 1, design: (['photo', 'points', 'offer'] as const)[i % 3]!, idea: d.near[0]?.[language] ?? (language === 'bn' ? 'কেন এটি কাজে লাগে' : 'Why it is useful') })),
+      }),
+    });
+    const chosen = new Map(posts.filter((p) => products[p.product - 1] && days[p.day - 1]).map((p) => [p.day - 1, p]));
+    // Only products the AI was willing to use may fill a gap.
+    const usable = [...new Set([...chosen.values()].map((p) => p.product - 1))];
+    if (!usable.length) throw new AiError("The AI found no product it can write a Facebook post about. Your credits are back.");
+    return days.map((d, i) => {
+      const p = chosen.get(i);
+      return { ...d, product: p ? p.product - 1 : usable[i % usable.length]!, design: p?.design ?? 'photo', idea: clip(p?.idea ?? '', 120) };
+    });
+  }
+
+  /** The words of planned posts, a few at a time, so one long answer can't spoil them all. */
+  async planned(facts: Facts, plan: PlannedPost[], language: Language, notes: string, log: Log): Promise<PlannedWords[]> {
+    const words: PlannedWords[] = [];
+    for (let at = 0; at < plan.length; at += CHUNK) {
+      const part = plan.slice(at, at + CHUNK);
+      const { posts } = await this.ask(log, {
+        task: 'planned',
+        system: PLANNED_SYSTEM,
+        effort: 'low',
+        schema: plannedSchema,
+        content: [
+          {
+            text: `${describe({ ...facts, products: undefined })}\n\n${part
+              .map((p, i) => `Post ${i + 1}, ${p.day}${p.near[0] ? ` (${p.near[0].en} ${p.near[0].inDays ? `in ${p.near[0].inDays} days` : 'today'})` : ''}. Picture: ${p.design}. Idea: <seller>${clean(p.idea)}</seller>\n<seller>\n${clean(about(facts.products![p.product]!))}\n</seller>`)
+              .join('\n\n')}\n\nLanguage: ${language}${wish(notes)}${words.length ? `\n\nFirst lines already used, so begin differently:\n${words.map((w) => w.caption.split('\n')[0]).join('\n')}` : ''}`,
+          },
+        ],
+        sample: () => ({
+          posts: part.map((p, i) => {
+            const made = samplePost(facts.products![p.product]!, [language]);
+            return { post: i + 1, caption: `${p.idea}\n\n${made.captions[0]!.text}`, headline: made.photoHeadline, points: made.points };
+          }),
+        }),
+      });
+      for (const [i, p] of part.entries()) {
+        const w = posts.find((x) => x.post === i + 1);
+        if (!w?.caption.trim()) throw new AiError('The AI left out a post. Your credits are back. Try again.', true);
+        words.push({ caption: w.caption.trim(), headline: clip(w.headline, 80) || clip(facts.products![p.product]!.name, 80), points: w.points.slice(0, 3).map((x) => clip(x, 60)).filter(Boolean) });
+      }
+    }
+    return words;
+  }
+
   async rewrite(input: { what: 'description' | 'caption'; text: string; language: Language; notes: string }, facts: Facts, photos: Buffer[], log: Log): Promise<string> {
     const { value } = await this.ask(log, {
       task: 'rewrite',
@@ -325,7 +414,13 @@ export type Log = (task: string, usage: Usage, ms: number) => Promise<void>;
 const clean = (s: string) => s.replace(/<\/?seller>/gi, '');
 const wish = (notes: string) => (notes ? `\nThe seller asks: <seller>${clean(notes)}</seller>` : '');
 
-function describe({ shop, product, catalog }: Facts): string {
+const CHUNK = 5;
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+const about = (p: NonNullable<Facts['product']>) =>
+  [`${p.name}, ${formatTaka(p.price)}${p.comparePrice ? ` (old price ${formatTaka(p.comparePrice)})` : ''}`, p.options.length ? `Options: ${p.options.join(', ')}` : '', p.description.replace(/\s+/g, ' ').slice(0, 500)].filter(Boolean).join('\n');
+
+function describe({ shop, product, catalog, products }: Facts): string {
   const lines = [`Shop: ${shop.name} (${shop.category})`, `Delivery: ${shop.delivery}. Payment: cash on delivery.`];
   if (shop.about) lines.push(`About the shop: ${shop.about}`);
   lines.push(shop.returnPolicy ? `Return terms: ${shop.returnPolicy}` : 'Return terms: none given, so promise nothing.');
@@ -335,6 +430,7 @@ function describe({ shop, product, catalog }: Facts): string {
     if (product.options.length) lines.push(`Options: ${product.options.join(', ')}`);
     lines.push(`Description: ${product.description || '(none: use the photos)'}`);
   }
+  if (products?.length) lines.push('Products:', ...products.map((p, i) => `${i + 1}. ${about(p).replace(/\n/g, '. ')}`));
   if (catalog?.length) lines.push(`Products in the shop: ${catalog.join('; ')}`);
   return `<seller>\n${clean(lines.join('\n'))}\n</seller>`;
 }

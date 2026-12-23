@@ -432,6 +432,10 @@ model Post {
   createdById String?
   /// The Page it is published to.
   channelId   String?
+  /// Its place on the content calendar. It goes out only once it is scheduled.
+  plannedAt   DateTime?
+  /// Why the AI planned this post, in a few words.
+  idea        String     @default("")
   scheduledAt DateTime?
   publishedAt DateTime?
   startedAt   DateTime?
@@ -451,6 +455,7 @@ model Post {
   product     Product?   @relation(fields: [productId], references: [id], onDelete: SetNull)
 
   @@index([shopId, createdAt])
+  @@index([shopId, plannedAt])
   @@index([status, scheduledAt])
   @@map("posts")
 }

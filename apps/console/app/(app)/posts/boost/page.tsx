@@ -55,6 +55,7 @@ export default function BoostPage() {
           ))}
         </ol>
       </Card>
+      <p className="text-sm text-slate">{t('Already running ads?')} <Link href="/posts/retarget" className="font-semibold text-brand hover:underline">{t('Show them to people who visited your shop')}</Link></p>
     </>
   );
 }

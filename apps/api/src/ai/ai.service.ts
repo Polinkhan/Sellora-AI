@@ -2,12 +2,19 @@ import { BadRequestException, HttpException, HttpStatus, Injectable, Logger, Not
 import { Prisma, type AiJob, type User } from '@sellora/db';
 import {
   CREDIT_COSTS,
+  bestHour,
+  calendarStart,
+  creditCost,
+  dhakaTime,
   PLAN_NAMES,
   SCENES,
   formatTaka,
+  planDays,
   policyProblems,
+  postHour,
   wrongPrices,
   type AiStep,
+  type Caption,
   type Language,
   type PolicyProblem,
   type StartAiJobInput,
@@ -15,6 +22,7 @@ import {
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { SwitchesService } from '../admin/switches.service';
+import { busyHours } from '../common/busy-hours';
 import { lockShop } from '../common/lock';
 import { config } from '../config';
 import { CreditsService, type PaidFrom } from '../credits/credits.service';
@@ -76,6 +84,7 @@ export class AiService {
 
     const features = await this.plans.features(shopId);
     if (!features.ai) throw planError(`Your ${PLAN_NAMES[features.plan]} plan doesn't include AI. Move to Starter or a larger plan to use it.`);
+    if (input.type === 'calendar' && !features.marketing) throw planError('The content calendar is part of the Pro plan.');
     if (config().AI_PROVIDER === 'off') throw new HttpException({ error: 'ai_off', message: "The AI isn't switched on yet." }, HttpStatus.SERVICE_UNAVAILABLE);
     await this.switches.requireOn('ai', 'The AI is off for a short while. Try again later.');
     await this.checkTarget(shopId, input);
@@ -87,7 +96,7 @@ export class AiService {
         // Before the insert: its foreign key takes a weaker lock on the shop, and two jobs would then wait for each other.
         await lockShop(tx, shopId);
         const created = await tx.aiJob.create({
-          data: { shopId, createdById: user.id, requestId, type: input.type, target, input: rest as Prisma.InputJsonObject, credits: CREDIT_COSTS[input.type], paidFrom: [] },
+          data: { shopId, createdById: user.id, requestId, type: input.type, target, input: rest as Prisma.InputJsonObject, credits: creditCost(input), paidFrom: [] },
         });
         const paidFrom = await this.credits.take(tx, shopId, created.credits, created.id);
         return tx.aiJob.update({ where: { id: created.id }, data: { paidFrom } });
@@ -122,6 +131,11 @@ export class AiService {
     if ('productId' in input && input.productId) await this.product(shopId, input.productId);
     if (input.type === 'page' && input.key === HOME && !(await this.prisma.product.count({ where: { shopId, status: 'active' } }))) {
       throw new BadRequestException({ error: 'no_products', message: 'Add a product first, so the page has something to sell.' });
+    }
+    if (input.type === 'calendar') {
+      const { productIds } = input;
+      const onSale = await this.prisma.product.count({ where: { shopId, status: 'active', ...(productIds.length ? { id: { in: productIds } } : {}) } });
+      if (!onSale || onSale < new Set(productIds).size) throw new BadRequestException({ error: 'no_products', message: 'Choose products that are on sale.' });
     }
     const ids = 'imageId' in input ? [input.imageId] : 'imageIds' in input ? input.imageIds : [];
     if (ids.length && (await this.prisma.media.count({ where: { shopId, id: { in: ids } } })) !== new Set(ids).size) {
@@ -209,6 +223,8 @@ export class AiService {
         return this.section(work, input);
       case 'posts':
         return this.post(work, input);
+      case 'calendar':
+        return this.calendar(work, input);
       case 'rewrite':
         return this.rewrite(work, input);
       case 'cutout':
@@ -260,6 +276,63 @@ export class AiService {
     return {
       output: { warnings },
       save: async (tx) => ({ postId: await this.posts.createFromAi(tx, shopId, job.createdById, input.productId, words.captions, drawn) }),
+    };
+  }
+
+  /** Posts for the coming weeks: our code picks the days, the AI the product and the idea for each. */
+  private async calendar({ job, step, log }: Work, input: Input<'calendar'>): Promise<Result> {
+    const { shopId } = job;
+    const { language } = input;
+    await step('reading');
+    // From the day it was asked for, so a job that runs past midnight plans what was paid for.
+    const days = planDays(calendarStart(job.createdAt), input.weeks, input.perWeek);
+    const shop = await this.shopFacts(shopId);
+    const sold = await this.prisma.orderItem.groupBy({
+      by: ['productId'],
+      where: { order: { shopId, status: { not: 'cancelled' }, createdAt: { gte: new Date(Date.now() - 90 * DAY) } } },
+      _sum: { quantity: true },
+    });
+    const bought = new Map(sold.map((s) => [s.productId, s._sum.quantity ?? 0]));
+    const found = await this.prisma.product.findMany({
+      where: { shopId, status: 'active', ...(input.productIds.length ? { id: { in: input.productIds } } : {}) },
+      include: { images: { orderBy: { position: 'asc' }, take: 4 }, variants: { orderBy: { position: 'asc' } } },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+    // Best sellers first. The newest follow, in the order they came.
+    const products = found.sort((a, b) => (bought.get(b.id) ?? 0) - (bought.get(a.id) ?? 0)).slice(0, 20);
+    if (!products.length) throw new AiError('There is nothing on sale to post about. Your credits are back.');
+    const facts: Facts = {
+      ...shop,
+      products: products.map((p) => ({ name: p.name, description: p.description, price: p.price, comparePrice: p.comparePrice, options: p.variants.map((v) => v.name) })),
+    };
+    await step('writing');
+    const plan = await this.writer.plan(facts, days, language, input.notes, log);
+    const words = await this.writer.planned(facts, plan, language, input.notes, log);
+    await step('drawing');
+    const hour = postHour(bestHour(await busyHours(this.prisma, shopId, new Date(Date.now() - 90 * DAY))).hour);
+    const used = new Map<string, number>();
+    const ready: { productId: string; caption: Caption; drawn: Drawn; plannedAt: Date; idea: string }[] = [];
+    for (const [i, slot] of plan.entries()) {
+      const product = products[slot.product]!;
+      const w = words[i]!;
+      // Each time a product comes back, its next photo.
+      const nth = used.get(product.id) ?? 0;
+      used.set(product.id, nth + 1);
+      const design = { design: slot.design, headline: w.headline, points: slot.design === 'points' ? w.points : [], photoId: product.images[nth % Math.max(1, product.images.length)]?.id ?? null };
+      ready.push({
+        productId: product.id,
+        caption: { tone: slot.design === 'offer' ? 'offer' : 'friendly', language, text: w.caption },
+        drawn: await this.posts.draw(shopId, product.id, design, language),
+        plannedAt: dhakaTime(slot.day, hour),
+        idea: slot.idea,
+      });
+    }
+    return {
+      output: { planned: ready.length },
+      save: async (tx) => {
+        for (const p of ready) await this.posts.createFromAi(tx, shopId, job.createdById, p.productId, [p.caption], [p.drawn], { plannedAt: p.plannedAt, idea: p.idea });
+      },
     };
   }
 
@@ -385,7 +458,7 @@ export class AiService {
 }
 
 function view(job: AiJob) {
-  const { spec, section, text, image, postId, warnings } = (job.output ?? {}) as Record<string, unknown>;
+  const { spec, section, text, image, postId, planned, warnings } = (job.output ?? {}) as Record<string, unknown>;
   return {
     id: job.id,
     type: job.type,
@@ -395,6 +468,6 @@ function view(job: AiJob) {
     credits: job.credits,
     target: job.target,
     createdAt: job.createdAt,
-    result: job.status === 'done' ? { spec, section, text, image, postId, warnings: warnings ?? [] } : null,
+    result: job.status === 'done' ? { spec, section, text, image, postId, planned, warnings: warnings ?? [] } : null,
   };
 }
