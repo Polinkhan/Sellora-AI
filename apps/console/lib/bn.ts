@@ -1334,6 +1334,7 @@ export const bn: Record<string, string> = {
   'This buyer has returned an order to your shop before.': 'এই ক্রেতা আগেও আপনার দোকানের অর্ডার ফেরত দিয়েছেন।',
   'This phone number has several refused deliveries across Sellora shops.': 'Sellora-র অন্য দোকানে এই নম্বরের কয়েকটি ডেলিভারি ফেরত গেছে।',
   'The same phone number ordered the same product in the last 24 hours.': 'একই নম্বর থেকে গত ২৪ ঘণ্টায় একই পণ্য অর্ডার হয়েছে।',
+  'The check that a person sent the form did not finish. A weak connection can cause this too.': 'মানুষ ফর্মটি পাঠিয়েছে কি না, সেই যাচাই শেষ হয়নি। দুর্বল ইন্টারনেটেও এমন হতে পারে।',
   'The form was filled in within a few seconds.': 'কয়েক সেকেন্ডের মধ্যেই ফর্ম পূরণ করা হয়েছে।',
   'Shopping with us': 'আমাদের দোকানে কেনাকাটা',
   'Straight to the products. This is what every new shop starts with.': 'সরাসরি পণ্যে। প্রতিটি নতুন দোকান এটি দিয়েই শুরু হয়।',

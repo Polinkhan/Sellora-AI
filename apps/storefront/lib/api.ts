@@ -20,6 +20,8 @@ export type Shop = {
   messagesBuyers: boolean;
   /** The order form asks whether the buyer wants offers on WhatsApp. */
   asksOffers: boolean;
+  /** The order form checks that a person fills it in. */
+  checksBuyers: boolean;
   about: string;
   address: string;
   facebookUrl: string;

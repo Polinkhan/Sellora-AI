@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Module, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Ip, Module, Param, Patch, Post, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import type { User } from '@sellora/db';
 import {
@@ -88,8 +88,8 @@ export class PublicOrdersController {
   /** The buyer's browser calls this directly, so the limit is per buyer. */
   @Post()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  place(@Param('subdomain') subdomain: string, @Body(new ZodPipe(storefrontOrderSchema)) body: StorefrontOrderInput) {
-    return this.orders.placeFromStorefront(subdomain, body);
+  place(@Param('subdomain') subdomain: string, @Ip() ip: string, @Body(new ZodPipe(storefrontOrderSchema)) body: StorefrontOrderInput) {
+    return this.orders.placeFromStorefront(subdomain, body, ip);
   }
 }
 

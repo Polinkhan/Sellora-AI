@@ -19,7 +19,7 @@ export function Preview() {
     function receive(e: MessageEvent<Message>) {
       if (e.origin !== CONSOLE || e.source !== window.parent || e.data?.type !== 'sellora:preview') return;
       const spec = pageSpecSchema.safeParse(e.data.spec);
-      if (spec.success) setPage({ spec: spec.data, data: e.data.data, focus: e.data.focus });
+      if (spec.success) setPage({ spec: spec.data, data: { ...e.data.data, shop: { ...e.data.data.shop, checksBuyers: false } }, focus: e.data.focus });
     }
     window.addEventListener('message', receive);
     if (window.parent !== window) window.parent.postMessage({ type: 'sellora:preview-ready' }, CONSOLE);

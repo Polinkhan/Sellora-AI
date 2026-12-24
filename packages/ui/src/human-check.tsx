@@ -24,7 +24,7 @@ const load = () =>
   }));
 
 /** Cloudflare's check that a person is asking. Shows nothing without a site key. A token works once, so remount it after use. */
-export function HumanCheck({ onToken, language }: { onToken: (token: string) => void; language?: string }) {
+export function HumanCheck({ onToken, language, quiet }: { onToken: (token: string) => void; language?: string; /** Takes up no space until Cloudflare wants a click. */ quiet?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const tell = useRef(onToken);
   tell.current = onToken;
@@ -35,7 +35,7 @@ export function HumanCheck({ onToken, language }: { onToken: (token: string) => 
     load().then(
       () => {
         if (gone || !box.current || !window.turnstile) return;
-        id = window.turnstile.render(box.current, { sitekey: KEY, language: language ?? 'auto', size: 'flexible', callback: (t: string) => tell.current(t), 'expired-callback': () => tell.current('') });
+        id = window.turnstile.render(box.current, { sitekey: KEY, language: language ?? 'auto', size: 'flexible', appearance: quiet ? 'interaction-only' : 'always', callback: (t: string) => tell.current(t), 'expired-callback': () => tell.current('') });
       },
       () => undefined,
     );
@@ -43,6 +43,6 @@ export function HumanCheck({ onToken, language }: { onToken: (token: string) => 
       gone = true;
       if (id) window.turnstile?.remove(id);
     };
-  }, [language]);
-  return KEY ? <div ref={box} className="min-h-16" /> : null;
+  }, [language, quiet]);
+  return KEY ? <div ref={box} className={quiet ? 'empty:hidden' : 'min-h-16'} /> : null;
 }

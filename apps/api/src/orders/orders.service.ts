@@ -30,6 +30,7 @@ import {
   type OrderRules,
   type StorefrontOrderInput,
 } from '@sellora/shared';
+import { HumanCheck, checksBuyers } from '../auth/human';
 import { HistoryService } from '../checks/history.service';
 import { IncompleteService } from '../checks/incomplete.service';
 import { CodesService } from '../codes/codes.service';
@@ -49,7 +50,7 @@ type Placement = {
   source: OrderSource;
   actor?: User;
   /** How the storefront form was filled in. */
-  form?: { bot: boolean; elapsedMs: number | null };
+  form?: { bot: boolean; unchecked: boolean; elapsedMs: number | null };
   /** Code of the post or campaign the buyer came from. */
   ref?: string;
   /** The buyer wants offers on WhatsApp. */
@@ -69,9 +70,10 @@ export class OrdersService {
     private readonly history: HistoryService,
     private readonly jobs: JobsService,
     private readonly plans: PlansService,
+    private readonly human: HumanCheck,
   ) {}
 
-  async placeFromStorefront(subdomain: string, { code, extra, elapsedMs, ref, offers, ...input }: StorefrontOrderInput) {
+  async placeFromStorefront(subdomain: string, { code, extra, elapsedMs, ref, offers, human: answer, ...input }: StorefrontOrderInput, ip?: string) {
     const shop = await this.prisma.shop.findUnique({
       where: { subdomain: subdomain.toLowerCase() },
       include: { blocklist: true, subscription: { select: { status: true } } },
@@ -99,6 +101,7 @@ export class OrdersService {
       });
     }
 
+    const unchecked = checksBuyers(shop) && !(await this.human.passes(answer, ip));
     const target = { phone: input.phone, purpose: 'order' as const, shopId: shop.id };
     const codeId = code ? await this.codes.check(target, code) : null;
     if (code && !codeId) throw wrongCode();
@@ -110,7 +113,7 @@ export class OrdersService {
       return receipt(
         await this.place(shop.id, input, {
           source: ref === MESSENGER_REF ? 'messenger' : 'storefront',
-          form: { bot: extra !== '', elapsedMs },
+          form: { bot: extra !== '', unchecked, elapsedMs },
           code: { rules, id: codeId },
           ref,
           offers,
@@ -213,6 +216,7 @@ export class OrdersService {
       const risk = scoreOrder({
         blocked: isBlocked(blocklist, input),
         bot: form?.bot ?? false,
+        unchecked: form?.unchecked ?? false,
         elapsedMs: form?.elapsedMs ?? null,
         sameProductToday: sameProduct > 0,
         ordersToday: ordersToday + 1,

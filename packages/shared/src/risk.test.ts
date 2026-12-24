@@ -4,6 +4,7 @@ import { blockSchema, isBlocked, needsCode, scoreOrder, storefrontOrderSchema, s
 const clean: RiskSignals = {
   blocked: false,
   bot: false,
+  unchecked: false,
   elapsedMs: 45_000,
   sameProductToday: false,
   ordersToday: 1,
@@ -22,6 +23,7 @@ describe('scoreOrder', () => {
   it('asks for a look at one weak signal and warns on a strong one', () => {
     expect(score({ sameProductToday: true })).toEqual({ level: 'medium', reasons: ['duplicate'] });
     expect(score({ elapsedMs: 900 })).toEqual({ level: 'medium', reasons: ['rushed'] });
+    expect(score({ unchecked: true })).toEqual({ level: 'medium', reasons: ['unchecked'] });
     expect(score({ bot: true }).level).toBe('high');
     expect(score({ sameProductToday: true, ordersToday: 3 }).level).toBe('high');
   });
@@ -73,5 +75,6 @@ describe('rules', () => {
     const order = { name: 'Nadia', phone: '01711111111', address: 'House 1', area: 'Uttara', district: 'dhaka-city', items: [{ productId: 'p', quantity: 1 }], idempotencyKey: 'x'.repeat(20) };
     expect(storefrontOrderSchema.parse({ ...order, elapsedMs: -5 }).elapsedMs).toBeNull();
     expect(storefrontOrderSchema.parse(order).extra).toBe('');
+    expect(storefrontOrderSchema.parse({ ...order, human: 'x'.repeat(5000) }).human).toBe('');
   });
 });

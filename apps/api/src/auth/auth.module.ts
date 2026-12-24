@@ -7,6 +7,6 @@ import { HumanCheck } from './human';
 @Module({
   controllers: [AuthController],
   providers: [AuthService, SessionGuard, HumanCheck],
-  exports: [AuthService, SessionGuard],
+  exports: [AuthService, SessionGuard, HumanCheck],
 })
 export class AuthModule {}

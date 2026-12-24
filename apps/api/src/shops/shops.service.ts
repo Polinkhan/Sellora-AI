@@ -12,6 +12,7 @@ import {
   type ShopSettingsInput,
 } from '@sellora/shared';
 import { SwitchesService } from '../admin/switches.service';
+import { checksBuyers } from '../auth/human';
 import { isOpen } from '../common/open';
 import { shopUrl } from '../config';
 import { CreditsService } from '../credits/credits.service';
@@ -206,6 +207,8 @@ export class ShopsService {
       savesIncomplete: shop.saveIncomplete,
       /** Order news goes out on WhatsApp, and the order form says so. */
       messagesBuyers: whatsapp > 0,
+      /** The order form checks that a person fills it in. */
+      checksBuyers: checksBuyers(shop),
       /** The order form asks whether the buyer wants offers on WhatsApp. */
       asksOffers: whatsapp > 0 && (await this.plans.features(shop.id)).whatsapp === 'campaigns',
     };

@@ -18,6 +18,7 @@ export const RISK_REASONS = {
   returned_here: { points: 30, text: 'This buyer has returned an order to your shop before.' },
   mixed_elsewhere: { points: 30, text: 'This phone number has several refused deliveries across Sellora shops.' },
   duplicate: { points: 25, text: 'The same phone number ordered the same product in the last 24 hours.' },
+  unchecked: { points: 25, text: 'The check that a person sent the form did not finish. A weak connection can cause this too.' },
   rushed: { points: 25, text: 'The form was filled in within a few seconds.' },
 } as const;
 export type RiskReason = keyof typeof RISK_REASONS;
@@ -33,6 +34,8 @@ export const RUSHED_MS = 3000;
 export type RiskSignals = {
   blocked: boolean;
   bot: boolean;
+  /** Cloudflare's check that a person sent the form was missing or failed. */
+  unchecked: boolean;
   /** Milliseconds between opening and sending the form, when known. */
   elapsedMs: number | null;
   sameProductToday: boolean;
@@ -57,6 +60,7 @@ export function scoreOrder(s: RiskSignals): { level: RiskLevel; reasons: RiskRea
   else if (rate !== null && rate < 70) reasons.push('mixed_elsewhere');
   if (s.ordersToday >= MANY_ORDERS) reasons.push('many_orders');
   if (s.sameProductToday) reasons.push('duplicate');
+  if (s.unchecked) reasons.push('unchecked');
   if (s.elapsedMs !== null && s.elapsedMs < RUSHED_MS) reasons.push('rushed');
 
   let score = reasons.reduce((n, r) => n + RISK_REASONS[r].points, 0);
@@ -136,6 +140,8 @@ export const storefrontOrderSchema = placeOrderSchema.extend({
   code: z.string().regex(/^\d{6}$/).optional(),
   /** A field people never see. Anything in it came from a program. */
   extra: z.string().max(200).default(''),
+  /** The answer of Cloudflare Turnstile. Without one, the order still arrives, with a note for the seller. */
+  human: z.string().max(2048).catch('').default(''),
   elapsedMs: z.number().int().min(0).nullable().catch(null).default(null),
   /** The buyer ticked "send me offers on WhatsApp". */
   offers: z.boolean().catch(false).default(false),

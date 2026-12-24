@@ -27,7 +27,10 @@ Goal: a seller can run a shop end to end without AI. Scope comes from the [maste
 - [x] Home page design, and a design per product
 - [x] Cart for shops with several products, with one order for everything in it
 - [x] Risk level on every order with the reasons in plain words, and a "To check" list
-- [x] Bot signals: a hidden field and the time taken to fill in the form
+- [x] Bot signals: a hidden field, the time taken to fill in the form, and Cloudflare Turnstile once its keys are set. Shops with their own domain go without Turnstile, because its keys work on our addresses only
+- [x] Console in English and Bangla
+- [x] Buyers confirm an order on WhatsApp (built in Phase 3)
+- [x] Photo storage on R2, or any S3 storage, next to the local folder used in development
 - [x] SMS code before an order: never, for risky or large orders, or always. The seller chooses
 - [x] Blocklist (phone, area, district), and a limit on items per order
 - [x] Delivery history across all shops, shown as a percentage only
@@ -41,9 +44,8 @@ Goal: a seller can run a shop end to end without AI. Scope comes from the [maste
 ## Left
 
 - [ ] **Try the three courier connections with real merchant accounts.** The formats come from the couriers' API guides and open-source clients; they are tested against recorded answers only
-- [ ] Fake-order checks that need an account: Cloudflare Turnstile, a courier's own fraud check, WhatsApp confirmation (Phase 3)
-- [ ] Console in Bangla
-- [ ] Image storage on R2, an SMS gateway and a staging server (all need accounts)
+- [ ] A courier's own fraud check, once a merchant account shows what it offers
+- [ ] Accounts for R2, the SMS gateway and Turnstile, and a server. The code is there; it has only run against stand-ins
 
 ## Decisions
 

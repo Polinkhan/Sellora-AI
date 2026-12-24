@@ -4,6 +4,7 @@ import { ThrottlerStorage } from '@nestjs/throttler';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { AuthService } from '../src/auth/auth.service';
+import { HumanCheck } from '../src/auth/human';
 import { CleanupService } from '../src/checks/cleanup.service';
 import { configureApp } from '../src/bootstrap';
 import { ORDER_CODES_PER_SHOP_DAY, SESSION_COOKIE } from '../src/config';
@@ -109,6 +110,31 @@ describe('Phase 1: order checks and incomplete orders', () => {
       const list = await as(seller, 'get', '/orders?check=1').expect(200);
       expect(list.body).toMatchObject({ total: 2, toCheck: 2, counts: { new: 3 } });
       expect((await as(seller, 'get', '/overview').expect(200)).body.toCheck).toBe(2);
+    });
+
+    it('takes an order that failed the robot check, and tells the seller', async () => {
+      const page = async () => (await request(app.getHttpServer()).get('/v1/public/shops/rupkotha').expect(200)).body.checksBuyers;
+      expect(await page()).toBe(false);
+      const env = await import('../src/config');
+      const spy = jest.spyOn(env, 'config').mockReturnValue({ ...env.config(), TURNSTILE_SECRET_KEY: 'secret' });
+      const passes = jest.spyOn(app.get(HumanCheck), 'passes').mockImplementation(async (token) => token === 'good');
+      try {
+        expect(await page()).toBe(true);
+        await pub('/orders').send(order({ human: 'good' })).expect(201);
+        expect(await newest()).toMatchObject({ riskLevel: 'low', riskFlags: [] });
+        for (const human of ['', 'used']) {
+          await pub('/orders').send(order({ phone: `0181111112${human.length}`, human })).expect(201);
+          expect(await newest()).toMatchObject({ riskLevel: 'medium', riskFlags: ['unchecked'] });
+        }
+        // Our keys don't work on a shop's own domain, so nothing is held against its buyers.
+        await prisma.shop.update({ where: { id: seller.shopId }, data: { host: 'rupkotha.example' } });
+        expect(await page()).toBe(false);
+        await pub('/orders').send(order({ phone: '01811111130' })).expect(201);
+        expect(await newest()).toMatchObject({ riskLevel: 'low', riskFlags: [] });
+      } finally {
+        spy.mockRestore();
+        passes.mockRestore();
+      }
     });
 
     it('never tells the buyer that an order looks risky', async () => {

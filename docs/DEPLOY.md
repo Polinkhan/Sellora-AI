@@ -62,7 +62,7 @@ Change `deploy/.env`, then run the start command again.
 | Subscriptions | `PAYMENTS_PROVIDER=sslcommerz`, `SSLCOMMERZ_*`, `BILLING_EMAIL` | IPN address in their panel: `https://api.example.com/v1/billing/ipn`. Pay once in the sandbox before `SSLCOMMERZ_LIVE=true` |
 | Facebook and WhatsApp | `META_PROVIDER=live`, `META_*` | App Review and the webhook address, see [PHASE-3.md](PHASE-3.md) |
 | Sellers' own domains | `DOMAINS_PROVIDER=cloudflare`, `CLOUDFLARE_*` | Cloudflare for SaaS switched on, with `origin.example.com` as the [fallback origin](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/getting-started/) |
-| Check for robots at sign-in | `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Build the websites again |
+| Check for robots at sign-in and on the order form. Add your main domain to the widget at Cloudflare; shops with their own domain go without | `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Build the websites again |
 
 `DOMAIN` and everything that starts with `NEXT_PUBLIC_` are written into the websites when they are built. After a change, start with `--build`. Staging and production need their own images for the same reason.
 

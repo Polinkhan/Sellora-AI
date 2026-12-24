@@ -1,6 +1,7 @@
 'use client';
 
 import { DISTRICTS, deliveryCharge, formatTaka, normalizeBdPhone, toAsciiDigits } from '@sellora/shared';
+import { HumanCheck } from '@sellora/ui';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { Shop } from '@/lib/api';
 import type { CartLine } from '@/lib/cart';
@@ -43,6 +44,9 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
   const [asksCode, setAsksCode] = useState(false);
   const [code, setCode] = useState('');
   const [resent, setResent] = useState(false);
+  const human = useRef('');
+  /** Each answer of the robot check works once, so every try gets a new check. */
+  const [tries, setTries] = useState(0);
   const openedAt = useRef(0);
   const started = useRef(false);
   const trap = useRef<HTMLInputElement>(null);
@@ -106,6 +110,7 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
           ...(asksCode && !again ? { code: typed } : {}),
           ref: savedRef(),
           offers,
+          human: human.current,
           extra: trap.current?.value ?? '',
           elapsedMs: Math.round(performance.now() - openedAt.current),
         }),
@@ -139,6 +144,8 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
     } catch {
       setFailure(t.errors.network);
     } finally {
+      human.current = '';
+      setTries((n) => n + 1);
       setBusy(false);
     }
   }
@@ -241,6 +248,7 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
           <p role="status" className="text-sm text-slate empty:hidden">{resent && t.codeSent}</p>
         </div>
       )}
+      {shop.checksBuyers && <HumanCheck key={tries} quiet language={lang} onToken={(token) => (human.current = token)} />}
       {failure && <p role="alert" className="rounded-xl bg-danger-tint px-4 py-3 text-sm font-medium text-danger">{failure}</p>}
       <button type="submit" disabled={busy} className="h-14 rounded-xl bg-brand text-lg font-bold text-white hover:bg-brand-dark disabled:opacity-60">
         {busy ? t.placing : asksCode ? t.confirm : t.place}
