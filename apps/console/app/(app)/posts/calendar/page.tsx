@@ -2,7 +2,7 @@
 
 import { PLAN_WEEKS, POSTS_A_WEEK, addDays, calendarStart, creditCost, dhakaDay, occasionName, occasions, weekday, type Language } from '@sellora/shared';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AiBox, useAi, useAiJob } from '@/components/ai';
 import { Button, Card, Empty, ErrorNote, Field, PageHeader, buttonClass, inputClass } from '@/components/ui';
 import { api, errorMessage, type Product, type ShopSettings } from '@/lib/api';
@@ -31,12 +31,17 @@ export default function CalendarPage() {
   const [error, setError] = useState('');
   const { data: channels } = useShopData<Channels>('/channels');
 
+  const asked = useRef(0);
   const load = useCallback(async () => {
+    // A slow answer about one month must not replace a newer one.
+    const mine = ++asked.current;
     try {
-      setData(await api<Month>(`/shops/${shop.id}/posts/calendar?month=${month}`));
+      const next = await api<Month>(`/shops/${shop.id}/posts/calendar?month=${month}`);
+      if (mine !== asked.current) return;
+      setData(next);
       setError('');
     } catch (e) {
-      setError(errorMessage(e));
+      if (mine === asked.current) setError(errorMessage(e));
     }
   }, [shop.id, month]);
   useEffect(() => void load(), [load]);
@@ -108,8 +113,9 @@ export default function CalendarPage() {
         ai={ai}
         onDone={async () => {
           // On the last day of a month, everything new is in the next one.
-          setMonth(calendarStart(Date.now()).slice(0, 7));
-          await load();
+          const start = calendarStart(Date.now()).slice(0, 7);
+          if (start === month) await load();
+          else setMonth(start);
         }}
       />
     </>

@@ -1,6 +1,6 @@
 'use client';
 
-import { SHOP_CATEGORIES, suggestSubdomain, type SellerType, type ShopCategory } from '@sellora/shared';
+import { SHOP_CATEGORIES, suggestSubdomain, toAsciiDigits, type SellerType, type ShopCategory } from '@sellora/shared';
 import { HumanCheck } from '@sellora/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -52,12 +52,18 @@ export default function SignupPage() {
 
   useEffect(() => {
     if (step !== 'shop' || !subdomain) return setAvailability(null);
+    // What we know is about the link typed before.
+    setAvailability(null);
+    let current = true;
     const timer = setTimeout(() => {
       api<{ available: boolean; message?: string }>(`/shops/availability?subdomain=${encodeURIComponent(subdomain)}`)
-        .then(setAvailability)
-        .catch(() => setAvailability(null));
+        .then((a) => current && setAvailability(a))
+        .catch(() => undefined);
     }, 300);
-    return () => clearTimeout(timer);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
   }, [subdomain, step]);
 
   async function run(fn: () => Promise<void>) {
@@ -170,7 +176,7 @@ export default function SignupPage() {
               autoComplete="one-time-code"
               maxLength={6}
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => setCode(toAsciiDigits(e.target.value).replace(/\D/g, ''))}
               required
             />
           </label>

@@ -50,6 +50,8 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
   const language = (preview.shop as { language: Language }).language;
 
   const [spec, setSpec] = useState(initial.spec);
+  /** The page as it is now. A photo that finishes uploading must not bring back the page from when it started. */
+  const latest = useRef(spec);
   const [images, setImages] = useState<Images>(initial.images);
   const [past, setPast] = useState<PageSpec[]>([]);
   const [open, setOpen] = useState<string | null>(null);
@@ -91,11 +93,13 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
     const now = Date.now();
     const sameStep = what !== '' && lastEdit.current.what === what && now - lastEdit.current.at < 2000;
     lastEdit.current = { what, at: now };
-    if (!sameStep) setPast((p) => [...p.slice(-49), spec]);
+    const before = latest.current;
+    if (!sameStep) setPast((p) => [...p.slice(-49), before]);
     apply(next);
   }
 
   function apply(next: PageSpec) {
+    latest.current = next;
     setSpec(next);
     pending.current = next;
     setSaving('waiting');
@@ -128,9 +132,13 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
     };
   }, [saveNow]);
 
-  const setSections = (sections: Section[], what?: string) => change({ ...spec, sections }, what);
+  const setSections = (sections: Section[], what?: string) => change({ ...latest.current, sections }, what);
   const patch = (id: string, values: Partial<Section>, what?: string) =>
-    setSections(spec.sections.map((s) => (s.id === id ? ({ ...s, ...values } as Section) : s)), what);
+    setSections(latest.current.sections.map((s) => (s.id === id ? ({ ...s, ...values } as Section) : s)), what);
+  const patchProps = (id: string, values: Record<string, unknown>) => {
+    const section = latest.current.sections.find((s) => s.id === id);
+    if (section) patch(id, { props: { ...section.props, ...values } } as Partial<Section>, id);
+  };
 
   function move(index: number, by: number) {
     const sections = [...spec.sections];
@@ -166,7 +174,7 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
   const sectionJob = useAiJob(({ result }) => {
     if (!result?.section) return;
     const made = result.section;
-    setSections(spec.sections.map((s) => (s.id === made.id ? made : s)));
+    setSections(latest.current.sections.map((s) => (s.id === made.id ? made : s)));
     setWarnings(result.warnings);
   });
   const { follow } = pageJob;
@@ -195,13 +203,25 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
     const problem = publishProblem(kind, spec);
     if (problem) return setError(problem);
     // Publishing sends the page itself, so an unsaved edit isn't needed as a draft any more.
+    const unsaved = pending.current;
     pending.current = null;
     void run(async () => {
       await queue.current;
-      const res = await api<{ publishedAt: string }>(`${base}/publish`, { method: 'POST', body: JSON.stringify({ spec }) });
+      let res: { publishedAt: string };
+      try {
+        res = await api(`${base}/publish`, { method: 'POST', body: JSON.stringify({ spec }) });
+      } catch (e) {
+        // It isn't live, so the edit is needed as a draft after all.
+        pending.current ??= unsaved;
+        if (pending.current) await saveNow();
+        throw e;
+      }
       setPublishedAt(res.publishedAt);
-      setChanged(false);
-      setSaving('idle');
+      // What the seller changed meanwhile is a draft again.
+      if (latest.current === spec) {
+        setChanged(false);
+        setSaving('idle');
+      }
       setNotice('Published. Buyers see this page now.');
     });
   };
@@ -211,7 +231,9 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
       pending.current = null;
       await queue.current;
       const page = await api<EditorPage>(base, { method: 'DELETE' });
-      setPast((p) => [...p, spec]);
+      const before = latest.current;
+      setPast((p) => [...p, before]);
+      latest.current = page.spec;
       setSpec(page.spec);
       setPublishedAt(null);
       setChanged(false);
@@ -282,7 +304,7 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
                             section={s}
                             images={images}
                             onImage={(image: Image) => setImages((all) => ({ ...all, [image.id]: image }))}
-                            onChange={(props) => patch(s.id, { props } as Partial<Section>, s.id)}
+                            onChange={(values) => patchProps(s.id, values)}
                           />
                           {ai?.on && canRewriteSection(s.type) &&
                             (sectionJob.busy ? (
@@ -342,7 +364,7 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
                 images={images}
                 name={preview.product?.name ?? shop.name}
                 onImage={(image) => setImages((all) => ({ ...all, [image.id]: image }))}
-                onChange={(seo, what) => change({ ...spec, seo }, what)}
+                onChange={(values, what) => change({ ...latest.current, seo: { ...(latest.current.seo ?? NO_SEO), ...values } }, what)}
               />
             )}
 
@@ -414,17 +436,18 @@ function Look({ spec, own, shopTheme, onChange }: { spec: PageSpec; own: boolean
 }
 
 type Seo = NonNullable<PageSpec['seo']>;
+const NO_SEO: Seo = { title: '', description: '', imageId: null };
 
 /** How the page looks on Google and when its link is shared. */
-function LinkSettings({ spec, images, name, onImage, onChange }: { spec: PageSpec; images: Images; name: string; onImage: (i: Image) => void; onChange: (seo: Seo, what?: string) => void }) {
+function LinkSettings({ spec, images, name, onImage, onChange }: { spec: PageSpec; images: Images; name: string; onImage: (i: Image) => void; onChange: (values: Partial<Seo>, what?: string) => void }) {
   const t = useT();
-  const seo: Seo = spec.seo ?? { title: '', description: '', imageId: null };
+  const seo = spec.seo ?? NO_SEO;
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-slate">{t('This is what people see on Google, Facebook and WhatsApp when someone shares this page.')}</p>
-      <Field label={t('Title')} hint={t('Leave empty to use the name and price.')}><input className={inputClass} maxLength={70} placeholder={name} value={seo.title} onChange={(e) => onChange({ ...seo, title: e.target.value }, 'seo-title')} /></Field>
-      <Field label={t('Description')} hint={t('One or two sentences.')}><textarea rows={3} maxLength={200} className={`${inputClass} h-auto py-2.5`} value={seo.description} onChange={(e) => onChange({ ...seo, description: e.target.value }, 'seo-text')} /></Field>
-      <Photos label={t('Photo')} hint={t('Without one, a product photo is used. Wide photos work best.')} max={1} ids={seo.imageId ? [seo.imageId] : []} images={images} onImage={onImage} onChange={(ids) => onChange({ ...seo, imageId: ids[0] ?? null })} />
+      <Field label={t('Title')} hint={t('Leave empty to use the name and price.')}><input className={inputClass} maxLength={70} placeholder={name} value={seo.title} onChange={(e) => onChange({ title: e.target.value }, 'seo-title')} /></Field>
+      <Field label={t('Description')} hint={t('One or two sentences.')}><textarea rows={3} maxLength={200} className={`${inputClass} h-auto py-2.5`} value={seo.description} onChange={(e) => onChange({ description: e.target.value }, 'seo-text')} /></Field>
+      <Photos label={t('Photo')} hint={t('Without one, a product photo is used. Wide photos work best.')} max={1} ids={seo.imageId ? [seo.imageId] : []} images={images} onImage={onImage} onChange={(ids) => onChange({ imageId: ids[0] ?? null })} />
     </div>
   );
 }

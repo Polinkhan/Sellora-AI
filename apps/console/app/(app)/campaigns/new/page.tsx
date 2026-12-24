@@ -42,7 +42,7 @@ export default function NewCampaignPage() {
   const [at, setAt] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const requestId = useRef(crypto.randomUUID());
+  const attempt = useRef({ content: '', id: '' });
   // Without a product chosen, "everyone who bought it" means nothing yet.
   const known = who !== 'product' || !!boughtId;
   const { data: audience } = useShopData<{ count: number }>(`/campaigns/audience?${new URLSearchParams({ who: known ? who : 'all', days: String(days), boughtId })}`);
@@ -59,12 +59,16 @@ export default function NewCampaignPage() {
   async function send(e: FormEvent) {
     e.preventDefault();
     if (!count || !window.confirm(t('Send this to {n} buyers?', { n: count }))) return;
+    const content = { kind, productId, text: kind === 'new' ? '' : text, audience: { who, days, boughtId: who === 'product' ? boughtId : '' }, at: at ? `${at}:00+06:00` : null };
+    // The same campaign sent again keeps its id, so a retry can't send it twice.
+    const json = JSON.stringify(content);
+    if (attempt.current.content !== json) attempt.current = { content: json, id: crypto.randomUUID() };
     setBusy(true);
     setError('');
     try {
       await api(`/shops/${shop.id}/campaigns`, {
         method: 'POST',
-        body: JSON.stringify({ requestId: requestId.current, kind, productId, text: kind === 'new' ? '' : text, audience: { who, days, boughtId: who === 'product' ? boughtId : '' }, at: at ? `${at}:00+06:00` : null }),
+        body: JSON.stringify({ requestId: attempt.current.id, ...content }),
       });
       router.push('/campaigns');
     } catch (err) {

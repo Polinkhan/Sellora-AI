@@ -12,7 +12,7 @@ import { dhaka, next } from '@/lib/time';
 import { Button, Card, ErrorNote, Field, buttonClass, dateTime, inputClass } from './ui';
 
 /** Puts a post on a connected Facebook Page, now or later. */
-export function PublishCard({ post, onChange }: { post: Post; onChange: (p: Post) => void }) {
+export function PublishCard({ post, saveCaption, onChange }: { post: Post; /** Stores what the seller typed a moment ago. */ saveCaption: () => Promise<Post | null>; onChange: (p: Post) => void }) {
   const t = useT();
   const { shop } = useShop();
   const { data } = useShopData<Channels>('/channels');
@@ -38,6 +38,10 @@ export function PublishCard({ post, onChange }: { post: Post; onChange: (p: Post
     setBusy(true);
     setError('');
     try {
+      if (method === 'POST') {
+        const { warnings } = (await saveCaption()) ?? post;
+        if (!later && warnings.length && !window.confirm(t('There are warnings about this caption. Publish anyway?'))) return;
+      }
       onChange(await api<Post>(`${base}/publish`, { method, body: body && JSON.stringify(body) }));
       setLater(false);
     } catch (e) {
@@ -104,7 +108,7 @@ export function PublishCard({ post, onChange }: { post: Post; onChange: (p: Post
               </>
             ) : (
               <>
-                <Button disabled={busy} onClick={() => (!post.warnings.length || window.confirm(t('There are warnings about this caption. Publish anyway?'))) && run('POST', { channelId: page })}>{busy ? t('Publishing…') : t('Publish now')}</Button>
+                <Button disabled={busy} onClick={() => run('POST', { channelId: page })}>{busy ? t('Publishing…') : t('Publish now')}</Button>
                 <Button kind="secondary" disabled={busy} onClick={() => setLater(true)}>{t('Choose a time')}</Button>
               </>
             )}

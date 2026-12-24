@@ -1,7 +1,7 @@
 'use client';
 
 import { MAX_ITEMS, MAX_UPLOAD_BYTES, youtubeId, type Section, type SectionType } from '@sellora/shared';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { api, errorMessage, type Image, type Images } from '@/lib/api';
 import { useShop } from '@/lib/shop';
 import { useT } from '@/lib/i18n';
@@ -91,7 +91,8 @@ const FIELDS: Record<SectionType, FieldSpec[]> = {
 type Props = {
   section: Section;
   images: Images;
-  onChange: (props: Record<string, unknown>) => void;
+  /** Only what changed. */
+  onChange: (values: Record<string, unknown>) => void;
   onImage: (image: Image) => void;
 };
 
@@ -99,7 +100,7 @@ export function SectionFields({ section, images, onChange, onImage }: Props) {
   const t = useT();
   const props = section.props as Record<string, unknown>;
   const fields = FIELDS[section.type];
-  const set = (key: string, value: unknown) => onChange({ ...props, [key]: value });
+  const set = (key: string, value: unknown) => onChange({ [key]: value });
   if (!fields.length) return <p className="text-sm text-slate">{t('The name, price, photos and text come from the product itself.')}</p>;
 
   return (
@@ -171,6 +172,9 @@ export function Photos({ label, hint, max, ids, images, onChange, onImage }: Pho
   const { shop } = useShop();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  /** An upload takes a while, and a photo may be removed meanwhile. */
+  const now = useRef(ids);
+  now.current = ids;
 
   async function upload(files: File[]) {
     setBusy(true);
@@ -192,7 +196,7 @@ export function Photos({ label, hint, max, ids, images, onChange, onImage }: Pho
       setError(errorMessage(e));
     } finally {
       setBusy(false);
-      if (added.length) onChange(max === 1 ? added : [...ids, ...added]);
+      if (added.length) onChange(max === 1 ? added : [...now.current, ...added]);
     }
   }
 

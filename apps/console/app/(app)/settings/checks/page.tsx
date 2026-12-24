@@ -1,6 +1,6 @@
 'use client';
 
-import { DISTRICTS, paisaToTaka, takaToPaisa, type BlockAction, type BlockKind, type VerifyMode } from '@sellora/shared';
+import { DISTRICTS, paisaToTaka, takaToPaisa, toAsciiDigits, type BlockAction, type BlockKind, type VerifyMode } from '@sellora/shared';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { Button, Card, ErrorNote, Field, PageHeader, TakaInput, inputClass } from '@/components/ui';
@@ -50,7 +50,7 @@ function RulesForm({ checks, onSaved }: { checks: OrderChecks; onSaved: (c: Orde
   async function save(e: FormEvent) {
     e.preventDefault();
     const verifyAbove = above.trim() ? takaToPaisa(above) : null;
-    const maxPerOrder = most.trim() ? Number(most) : null;
+    const maxPerOrder = most.trim() ? Number(toAsciiDigits(most)) : null;
     const found: Record<string, string> = {};
     if (above.trim() && !verifyAbove) found.verifyAbove = 'Enter an amount in taka, or leave it empty.';
     if (maxPerOrder !== null && !Number.isInteger(maxPerOrder)) found.maxPerOrder = 'Enter a whole number, or leave it empty.';

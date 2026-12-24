@@ -66,6 +66,7 @@ function Waiting({ c, onChange }: { c: PostComment; onChange: (next: Comments) =
       onChange(await api<Comments>(`/shops/${shop.id}/comments/${c.id}/${path}`, { method: 'POST', ...(body ? { body: JSON.stringify(body) } : {}) }));
     } catch (e) {
       setError(errorMessage(e));
+    } finally {
       setBusy(false);
     }
   }

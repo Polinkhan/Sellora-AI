@@ -9,8 +9,8 @@ export function OrderBar({ label }: { label: string }) {
   useEffect(() => {
     const form = document.getElementById('order');
     if (!form) return;
-    // Counts as reached once the form is a quarter of the way up the screen.
-    const observer = new IntersectionObserver(([entry]) => setShow(!entry?.isIntersecting), { rootMargin: '0px 0px -25% 0px' });
+    // Counts as reached once the form is a quarter of the way up the screen. Once the order is placed, the form is gone and so is the button.
+    const observer = new IntersectionObserver(([entry]) => setShow(!entry?.isIntersecting && form.isConnected), { rootMargin: '0px 0px -25% 0px' });
     observer.observe(form);
     return () => observer.disconnect();
   }, []);

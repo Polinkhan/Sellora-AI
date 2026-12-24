@@ -28,6 +28,8 @@ export function PostEditor({ post, onChange }: { post: Post; onChange: (post: Po
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const unsaved = useRef<string | null>(null);
+  /** Saves run one after another, so an older caption can't land on top of a newer one. */
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
   const locked = post.status === 'published' || post.status === 'publishing';
 
   async function run(action: () => Promise<Post | void>) {
@@ -46,25 +48,30 @@ export function PostEditor({ post, onChange }: { post: Post; onChange: (post: Po
   }
   const save = (values: { caption?: string; imageIds?: string[] }) => api<Post>(base, { method: 'PATCH', body: JSON.stringify(values) });
 
+  /** Saves what was typed last. Gives the saved post, or null when there was nothing to save. */
+  function saveCaption(): Promise<Post | null> {
+    const run = queue.current.then(async () => {
+      const text = unsaved.current;
+      if (text === null) return null;
+      setSaving(true);
+      try {
+        const next = await save({ caption: text });
+        if (unsaved.current === text) unsaved.current = null;
+        onChange(next);
+        return next;
+      } finally {
+        setSaving(false);
+      }
+    });
+    queue.current = run.catch(() => undefined);
+    return run;
+  }
+
   // The caption saves itself a moment after typing stops.
   useEffect(() => {
     if (unsaved.current === null) return;
     setSaving(true);
-    const timer = setTimeout(async () => {
-      const text = unsaved.current!;
-      try {
-        const next = await save({ caption: text });
-        if (unsaved.current === text) {
-          unsaved.current = null;
-          onChange(next);
-        }
-        setError('');
-      } catch (e) {
-        setError(errorMessage(e));
-      } finally {
-        setSaving(false);
-      }
-    }, 700);
+    const timer = setTimeout(() => void saveCaption().then(() => setError(''), (e) => setError(errorMessage(e))), 700);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only typing starts a save
   }, [caption]);
@@ -144,11 +151,11 @@ export function PostEditor({ post, onChange }: { post: Post; onChange: (post: Po
           </div>
         )}
         <textarea aria-label={t('Caption')} rows={11} maxLength={3000} readOnly={locked} className={`${inputClass} h-auto py-3 leading-relaxed`} value={caption} onChange={(e) => write(e.target.value)} />
-        {!locked && <p role="status" className="text-sm text-muted">{saving ? t('Saving…') : t('Saved')}</p>}
+        {!locked && <p role="status" className="text-sm text-muted">{unsaved.current !== null && error ? t('Not saved') : saving || unsaved.current !== null ? t('Saving…') : t('Saved')}</p>}
         <Warnings items={post.warnings} />
       </Card>
 
-      <PublishCard post={post} onChange={onChange} />
+      <PublishCard post={post} saveCaption={saveCaption} onChange={onChange} />
       <ShareKit post={post} caption={caption} onError={setError} />
     </>
   );

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
-import { api, siteUrl } from '@/lib/api';
+import { api, errorMessage, siteUrl } from '@/lib/api';
 import { useLanguage, useT } from '@/lib/i18n';
 import { useShop } from '@/lib/shop';
 import { PlanNotice } from './plan-notice';
@@ -39,10 +39,15 @@ export function NavIcon({ path, size = 20 }: { path: string; size?: number }) {
 }
 
 export function useSignOut() {
+  const t = useT();
   const router = useRouter();
   return async () => {
-    await api('/auth/logout', { method: 'POST' });
-    router.replace('/signup');
+    try {
+      await api('/auth/logout', { method: 'POST' });
+      router.replace('/signup');
+    } catch (e) {
+      window.alert(t(errorMessage(e)));
+    }
   };
 }
 
