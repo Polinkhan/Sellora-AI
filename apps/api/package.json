@@ -9,6 +9,7 @@
     "start:worker": "node dist/worker.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "jest --runInBand",
+    "demo": "tsc -p tsconfig.build.json --outDir dist-demo && node dist-demo/demo/seed.js",
     "eval": "nest build && node dist/eval/run.js"
   },
   "dependencies": {

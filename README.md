@@ -29,6 +29,8 @@ pnpm db:deploy          # apply migrations
 pnpm dev                # starts Postgres and Redis if they are off, then API :4000, console :3000, storefront :3001, admin :3002
 ```
 
+To show the product to someone, run `pnpm demo` in a second terminal. It builds a full demo shop next to your own. See [docs/DEMO.md](docs/DEMO.md).
+
 Why three web apps and not one:
 
 - **Console** (:3000) is where sellers sign in.

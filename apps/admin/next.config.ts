@@ -2,6 +2,7 @@ import type { NextConfig } from 'next';
 
 const config: NextConfig = {
   reactStrictMode: true,
+  devIndicators: false,
   transpilePackages: ['@sellora/shared', '@sellora/ui'],
   output: 'standalone',
   poweredByHeader: false,

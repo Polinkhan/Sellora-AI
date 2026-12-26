@@ -14,6 +14,7 @@ const frames = (source: string, who: string) => ({
 
 const config: NextConfig = {
   reactStrictMode: true,
+  devIndicators: false,
   transpilePackages: ['@sellora/shared'],
   output: 'standalone',
   poweredByHeader: false,

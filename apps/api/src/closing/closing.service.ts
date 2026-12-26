@@ -69,7 +69,8 @@ export class ClosingService {
     for (const { id } of due) await this.erase(id).catch((e) => this.logger.error(`ALERT shop ${id} could not be deleted: ${e}`));
   }
 
-  private async erase(shopId: string) {
+  /** Only for a shop whose time has come. */
+  async erase(shopId: string) {
     // Outside services and files first: once the rows are gone, nobody would know about them.
     await this.channels.disconnectAll(shopId);
     await this.domains.forget(shopId);
