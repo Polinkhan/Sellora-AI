@@ -29,6 +29,15 @@ pnpm db:deploy          # apply migrations
 pnpm dev                # starts Postgres and Redis if they are off, then API :4000, console :3000, storefront :3001, admin :3002
 ```
 
+To run the finished build instead, which opens pages much faster but doesn't pick up code changes, stop `pnpm dev` and run:
+
+```bash
+pnpm build
+pnpm start              # the same addresses as pnpm dev
+```
+
+This is for your own computer. For a real server see [docs/DEPLOY.md](docs/DEPLOY.md).
+
 To show the product to someone, run `pnpm demo` in a second terminal. It builds a full demo shop next to your own. See [docs/DEMO.md](docs/DEMO.md).
 
 Why three web apps and not one:

@@ -6,10 +6,10 @@ It only replaces its own shop. Your other shops stay as they are. It refuses to 
 
 ## Before you start
 
-1. Run `pnpm dev` and wait until all apps are up.
+1. Stop `pnpm dev` if it is running. Run `pnpm build`, then `pnpm start`. Pages open much faster this way than with `pnpm dev`.
 2. In a second terminal, run `pnpm demo`.
-3. Open http://localhost:3000 and sign in with **01700000001**. The code is printed in the terminal where `pnpm dev` runs. Running `pnpm demo` again signs you out.
-4. Open every page below once. The first visit to a page takes a few seconds, the next ones are instant.
+3. Open http://localhost:3000 and sign in with **01700000001**. The code is printed in the terminal where `pnpm start` runs. Running `pnpm demo` again signs you out.
+4. Open every page below once. It shows you early if something is missing.
 5. Keep two windows ready: the console, and the shop at http://kolmi.localhost:3001, narrow like a phone.
 
 ## Ten minutes
@@ -26,7 +26,7 @@ It only replaces its own shop. Your other shops stay as they are. It refuses to 
 | 1 | **Inbox** | The price question was answered by itself. The buyer who wants 12 shawls is waiting for a person. |
 | 1 | **Campaigns** and **Reports** | Which post and which message brought which sales. |
 
-To show the AI at work, open **Design**, choose a product and let AI build the page. Without an AI key the wording is a plain sample made from the product's own description. For real AI texts set `AI_PROVIDER=claude` and `ANTHROPIC_API_KEY` in `.env` and restart `pnpm dev`. That is billed.
+To show the AI at work, open **Design**, choose a product and let AI build the page. Without an AI key the wording is a plain sample made from the product's own description. For real AI texts set `AI_PROVIDER=claude` and `ANTHROPIC_API_KEY` in `.env` and restart `pnpm start`. That is billed.
 
 ## Good to know
 

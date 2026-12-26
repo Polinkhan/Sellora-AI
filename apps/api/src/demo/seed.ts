@@ -445,7 +445,7 @@ async function build(prisma: PrismaService, s: Services) {
 
   console.log(`
 The demo shop is ready.
-  Console   ${config().CONSOLE_URL}   sign in with ${OWNER.phone}, the code is printed where pnpm dev runs
+  Console   ${config().CONSOLE_URL}   sign in with ${OWNER.phone}, the code is printed where pnpm start (or pnpm dev) runs
   Shop      http://${subdomain}.${config().STOREFRONT_ROOT_DOMAIN}
 What to show: docs/DEMO.md
 `);
