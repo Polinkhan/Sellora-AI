@@ -1,6 +1,6 @@
 'use client';
 
-import { ErrorNote, PageHeader, dateTime } from '@sellora/ui';
+import { ErrorNote, PageHeader, Skeleton, dateTime } from '@sellora/ui';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Pager, Table } from '@/components/bits';
@@ -15,6 +15,7 @@ export default function LogPage() {
     <>
       <PageHeader title="Log" note="Everything the team changed. Nobody can edit this list." />
       <ErrorNote>{error}</ErrorNote>
+      {!data && !error && <Skeleton label="Loading…" />}
       {data && (
         <Table head={['When', 'Who', 'What', 'Shop', 'Reason']} empty="Nobody changed anything yet.">
           {data.log.map((l) => {
@@ -23,7 +24,7 @@ export default function LogPage() {
               <tr key={l.id}>
                 <td>{dateTime(l.createdAt)}</td>
                 <td>{l.who}</td>
-                <td>{words(l.action)}{Object.values(more).length > 0 && ` (${Object.values(more).join(', ')})`}</td>
+                <td className="first-letter:uppercase">{words(l.action)}{Object.values(more).length > 0 && ` (${Object.values(more).join(', ')})`}</td>
                 <td>{l.shop && <Link href={`/shops/${l.shop.id}`} className="text-brand hover:underline">{l.shop.name}</Link>}</td>
                 <td className="whitespace-normal">{l.note}</td>
               </tr>

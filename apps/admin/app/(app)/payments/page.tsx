@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTaka } from '@sellora/shared';
-import { Card, ErrorNote, PageHeader, dateTime } from '@sellora/ui';
+import { Card, ErrorNote, PageHeader, Skeleton, dateTime } from '@sellora/ui';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
@@ -30,8 +30,9 @@ function Payments() {
   return (
     <>
       <PageHeader title="Payments" />
-      <div className="flex flex-wrap gap-1">{TABS.map(([key, label]) => <Link key={key} href={key ? `/payments?status=${key}` : '/payments'} aria-current={status === key ? 'page' : undefined} className={`flex h-10 items-center rounded-xl px-3 text-sm font-semibold ${status === key ? 'bg-ink text-white' : 'text-slate hover:text-ink'}`}>{label}</Link>)}</div>
+      <div className="flex flex-wrap gap-1">{TABS.map(([key, label]) => <Link key={key} href={key ? `/payments?status=${key}` : '/payments'} aria-current={status === key ? 'page' : undefined} className={`flex h-10 items-center rounded-[10px] px-3.5 text-sm font-semibold transition-colors ${status === key ? 'bg-brand text-white' : 'text-slate hover:bg-ink/5 hover:text-ink'}`}>{label}</Link>)}</div>
       <ErrorNote>{error}</ErrorNote>
+      {!data && !error && <Skeleton label="Loading…" />}
       {status === 'review' && data?.payments.map((p) => (
         <Card key={p.id} title={`${formatTaka(p.amount)}, ${p.title}`}>
           <p className="text-sm text-slate"><ShopName p={p} />, {dateTime(p.paidAt ?? p.createdAt)}, {p.method}, {p.reference}</p>

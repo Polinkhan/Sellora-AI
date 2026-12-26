@@ -34,8 +34,9 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-5">
-      <h1 className="text-2xl font-bold tracking-tight">Sellora AI admin</h1>
+    <main className="grid min-h-screen place-items-center bg-deep px-4 py-10">
+      <div className="w-full max-w-sm rounded-[22px] bg-white p-7 sm:p-8">
+      <h1 className="mb-6 text-2xl font-semibold tracking-tight">Sellora AI admin</h1>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <Field label="Mobile number"><input type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} disabled={sent} required placeholder="01XXXXXXXXX" className={inputClass} /></Field>
         {sent && <Field label="Code from the SMS"><input autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required className={inputClass} /></Field>}
@@ -43,6 +44,7 @@ export default function LoginPage() {
         <ErrorNote>{error}</ErrorNote>
         <Button type="submit" disabled={busy}>{busy ? 'Please wait…' : sent ? 'Sign in' : 'Send code'}</Button>
       </form>
+      </div>
     </main>
   );
 }

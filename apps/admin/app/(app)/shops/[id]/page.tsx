@@ -1,7 +1,7 @@
 'use client';
 
 import { PLANS, PLAN_NAMES, REPORT_REASON_NAMES, formatTaka, type Plan } from '@sellora/shared';
-import { Card, ErrorNote, PageHeader, dateTime, inputClass } from '@sellora/ui';
+import { BackArrow, Card, ErrorNote, PageHeader, Skeleton, backClass, dateTime, inputClass } from '@sellora/ui';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
@@ -16,12 +16,12 @@ export default function ShopPage() {
   const [days, setDays] = useState('7');
   const [credits, setCredits] = useState('50');
   const [plan, setPlan] = useState<Plan>('starter');
-  if (!s) return error ? <ErrorNote>{error}</ErrorNote> : <p className="text-slate">Loading…</p>;
+  if (!s) return error ? <ErrorNote>{error}</ErrorNote> : <Skeleton label="Loading…" />;
   const act = (what: string, body: object = {}) => async (note: string) => setData(await api<ShopDetail>(`/admin/shops/${id}/${what}`, 'POST', { ...body, note }));
   const row = 'flex justify-between gap-6 py-2';
   return (
     <>
-      <Link href="/shops" className="self-start text-sm font-semibold text-brand hover:underline">All shops</Link>
+      <Link href="/shops" className={backClass}><BackArrow />All shops</Link>
       <PageHeader title={s.name} note={<a href={s.url} target="_blank" rel="noreferrer" className="hover:underline">{s.url.replace(/^https?:\/\//, '')}</a>}><PlanBadge status={s.subscription.status} suspended={s.suspended} /></PageHeader>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Plan">
@@ -61,10 +61,10 @@ export default function ShopPage() {
           {s.reports.length ? <ul className="divide-y divide-line text-sm">{s.reports.map((r) => <li key={r.id} className="py-2"><p className="font-semibold">{REPORT_REASON_NAMES[r.reason].en}</p><p className="whitespace-pre-line text-slate">{r.text}</p><p className="text-muted">{dateTime(r.createdAt)}. {r.answer ?? 'Open'}</p></li>)}</ul> : <p className="text-sm text-slate">Nobody complained about this shop.</p>}
         </Card>
         <Card title="Log">
-          <ul className="divide-y divide-line text-sm">{s.log.map((l) => <li key={l.id} className="py-2"><span className="font-semibold first-letter:uppercase">{words(l.action)}</span>{l.note && `: ${l.note}`}<span className="block text-muted">{dateTime(l.createdAt)}{l.who && `, ${l.who}`}</span></li>)}</ul>
+          <ul className="divide-y divide-line text-sm">{s.log.map((l) => <li key={l.id} className="py-2"><span className="inline-block font-semibold first-letter:uppercase">{words(l.action)}</span>{l.note && `: ${l.note}`}<span className="block text-muted">{dateTime(l.createdAt)}{l.who && `, ${l.who}`}</span></li>)}</ul>
         </Card>
         <Card title="Credit history">
-          <ul className="divide-y divide-line text-sm tabular-nums">{s.ledger.map((l, i) => <li key={i} className={row}><span>{words(l.reason)}<span className="block text-muted">{dateTime(l.createdAt)}</span></span><span className="font-semibold">{l.delta > 0 ? `+${l.delta}` : l.delta}</span></li>)}</ul>
+          <ul className="divide-y divide-line text-sm tabular-nums">{s.ledger.map((l, i) => <li key={i} className={row}><span><span className="inline-block first-letter:uppercase">{words(l.reason)}</span><span className="block text-muted">{dateTime(l.createdAt)}</span></span><span className="font-semibold">{l.delta > 0 ? `+${l.delta}` : l.delta}</span></li>)}</ul>
         </Card>
       </div>
     </>

@@ -1,7 +1,7 @@
 'use client';
 
 import { PLANS, PLAN_NAMES } from '@sellora/shared';
-import { ErrorNote, PageHeader, inputClass } from '@sellora/ui';
+import { ErrorNote, PageHeader, Skeleton, inputClass } from '@sellora/ui';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -34,7 +34,7 @@ function Shops() {
     <>
       <PageHeader title="Shops" note={data ? `${data.total.toLocaleString('en')} found` : undefined} />
       <div className="flex flex-wrap gap-3">
-        <input type="search" aria-label="Search" placeholder="Name, link, domain or owner's phone" value={q} onChange={(e) => setQ(e.target.value)} className={`${inputClass} !w-auto min-w-0 flex-1`} />
+        <input type="search" aria-label="Search" placeholder="Name, link, domain or owner's phone" value={q} onChange={(e) => setQ(e.target.value)} className={`${inputClass} min-w-0 sm:!w-auto sm:flex-1`} />
         <select aria-label="Status" value={params.get('status') ?? ''} onChange={(e) => go({ status: e.target.value })} className={select}>
           <option value="">Any status</option>
           {Object.entries(STATUS_NAMES).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
@@ -46,6 +46,7 @@ function Shops() {
         </select>
       </div>
       <ErrorNote>{error}</ErrorNote>
+      {!data && !error && <Skeleton label="Loading…" />}
       {data && (
         <Table head={['Shop', 'Owner', 'Plan', 'Until', 'Products', 'Orders', 'Opened']} empty="No shop matches this.">
           {data.shops.map((s) => (

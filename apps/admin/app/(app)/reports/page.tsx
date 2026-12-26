@@ -1,7 +1,7 @@
 'use client';
 
 import { REPORT_REASON_NAMES } from '@sellora/shared';
-import { Button, Card, ErrorNote, PageHeader, dateTime } from '@sellora/ui';
+import { Button, Card, ErrorNote, PageHeader, Skeleton, dateTime } from '@sellora/ui';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Act } from '@/components/bits';
@@ -16,6 +16,7 @@ export default function ReportsPage() {
     <>
       <PageHeader title={closed ? 'Closed reports' : 'Open reports'} note="Sent by buyers from the shop's page. The seller never sees them."><Button kind="secondary" onClick={() => setClosed(!closed)}>{closed ? 'Show open' : 'Show closed'}</Button></PageHeader>
       <ErrorNote>{error}</ErrorNote>
+      {!data && !error && <Skeleton label="Loading…" />}
       {data && !data.length && <p className="text-sm text-slate">{closed ? 'No closed reports.' : 'Nothing waits for you.'}</p>}
       {data?.map((r) => (
         <Card key={r.id} title={REPORT_REASON_NAMES[r.reason].en}>

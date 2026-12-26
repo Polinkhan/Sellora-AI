@@ -15,12 +15,12 @@ export function PaymentBadge({ status }: { status: PaymentStatus }) {
 }
 
 export function Table({ head, children, empty }: { head: string[]; children: ReactNode[]; empty: string }) {
-  if (!children.length) return <p className="rounded-2xl border border-line bg-white px-5 py-10 text-center text-sm text-slate">{empty}</p>;
+  if (!children.length) return <p className="card px-5 py-10 text-center text-slate">{empty}</p>;
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line bg-white">
-      <table className="w-full whitespace-nowrap text-left text-sm tabular-nums [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-3">
+    <div className="overflow-x-auto card">
+      <table className="w-full whitespace-nowrap text-left text-sm tabular-nums [&_td]:px-5 [&_td]:py-3.5 [&_th]:px-5 [&_th]:py-3">
         <thead className="border-b border-line text-muted"><tr>{head.map((h) => <th key={h} className="font-medium">{h}</th>)}</tr></thead>
-        <tbody className="divide-y divide-line">{children}</tbody>
+        <tbody className="divide-y divide-line [&>tr]:transition-colors [&>tr:hover]:bg-paper/70">{children}</tbody>
       </table>
     </div>
   );
@@ -62,7 +62,7 @@ export function Act({ label, danger, field, note = 'Reason, for the log', run }:
         }
       }}
     >
-      <p className="text-sm font-bold">{label}</p>
+      <p className="font-semibold">{label}</p>
       {field}
       <input autoFocus aria-label={note} placeholder={note} value={text} onChange={(e) => setText(e.target.value)} required minLength={3} className={inputClass} />
       <ErrorNote>{error}</ErrorNote>

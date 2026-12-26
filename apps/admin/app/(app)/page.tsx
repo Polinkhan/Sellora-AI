@@ -1,23 +1,22 @@
 'use client';
 
 import { PLAN_NAMES, SWITCHES, formatTaka } from '@sellora/shared';
-import { Card, ErrorNote, PageHeader } from '@sellora/ui';
+import { Card, ErrorNote, PageHeader, Skeleton } from '@sellora/ui';
+import { ChevronRight, CircleCheck } from 'lucide-react';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
 import { Table } from '@/components/bits';
 import { dollars, useAdmin, type Overview } from '@/lib/api';
 
 export default function OverviewPage() {
   const { data, error } = useAdmin<Overview>('/overview');
-  if (!data) return error ? <ErrorNote>{error}</ErrorNote> : <p className="text-slate">Loading…</p>;
+  if (!data) return error ? <ErrorNote>{error}</ErrorNote> : <Skeleton label="Loading…" />;
   const { todo, failedToday } = data;
-  const work = [
-    todo.review > 0 && <Link key="p" href="/payments?status=review">Payments to look at: {todo.review}</Link>,
-    todo.reports > 0 && <Link key="r" href="/reports">Open reports: {todo.reports}</Link>,
-    ...data.off.map((s) => <Link key={s.key} href="/switches">{SWITCHES[s.key].name}: switched off{s.note && ` (${s.note})`}</Link>),
-  ].filter(Boolean) as ReactNode[];
+  const work: { key: string; href: string; text: string; note?: string }[] = [
+    ...(todo.review > 0 ? [{ key: 'review', href: '/payments?status=review', text: `Payments to look at: ${todo.review}` }] : []),
+    ...(todo.reports > 0 ? [{ key: 'reports', href: '/reports', text: `Open reports: ${todo.reports}` }] : []),
+    ...data.off.map((s) => ({ key: s.key, href: '/switches', text: `${SWITCHES[s.key].name}: switched off`, note: s.note })),
+  ];
   const numbers: [string, string, string][] = [
-    ['Income this month', formatTaka(data.revenue.month), `${formatTaka(data.revenue.lastMonth)} last month`],
     ['New shops', String(data.newShops), 'in 7 days'],
     ['Orders', data.orders.toLocaleString('en'), 'in 30 days, all shops'],
     ['AI cost this month', dollars(data.aiCost), 'paid to Anthropic and others'],
@@ -25,14 +24,30 @@ export default function OverviewPage() {
   return (
     <>
       <PageHeader title="Overview" />
-      <Card title="To do">
-        {work.length ? <ul className="flex flex-col gap-2 text-sm font-semibold text-brand">{work.map((w, i) => <li key={i}>{w}</li>)}</ul> : <p className="text-sm text-slate">Nothing waits for you.</p>}
-      </Card>
-      <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {numbers.map(([label, value, note]) => (
-          <div key={label} className="rounded-2xl border border-line bg-white p-5"><dt className="text-sm text-slate">{label}</dt><dd className="mt-1 text-2xl font-bold tabular-nums tracking-tight">{value}<span className="mt-1 block text-sm font-normal tracking-normal text-muted">{note}</span></dd></div>
-        ))}
-      </dl>
+      <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+        <section className="flex flex-col justify-between gap-10 rounded-[20px] bg-deep p-6 text-white sm:p-7">
+          <div>
+            <h2 className="text-[15px] font-medium text-white/65">Income this month</h2>
+            <p className="mt-1 text-5xl font-semibold tracking-[-0.035em] tabular-nums">{formatTaka(data.revenue.month)}</p>
+            <p className="mt-2 text-sm text-white/65">{formatTaka(data.revenue.lastMonth)} last month</p>
+          </div>
+          <dl className="grid gap-x-6 gap-y-5 border-t border-white/12 pt-5 sm:grid-cols-3">
+            {numbers.map(([label, value, note]) => (
+              <div key={label}><dt className="text-sm text-white/65">{label}</dt><dd className="mt-0.5 text-2xl font-semibold tracking-tight tabular-nums">{value}<span className="block text-xs font-normal tracking-normal text-white/60">{note}</span></dd></div>
+            ))}
+          </dl>
+        </section>
+        <Card title="To do">
+          {work.length ? (
+            <ul className="-mx-2 flex flex-col">
+              {work.map((w) => (
+                <li key={w.key}><Link href={w.href} className="group flex min-h-12 items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-paper"><span aria-hidden className="size-2 shrink-0 rounded-full bg-warn" /><span className="min-w-0 flex-1 text-[15px] font-medium">{w.text}{w.note && <span className="block text-sm font-normal text-muted">{w.note}</span>}</span><ChevronRight aria-hidden size={17} className="text-muted" /></Link></li>
+              ))}
+            </ul>
+          ) : <p className="flex items-center gap-2.5 text-[15px] text-slate"><CircleCheck aria-hidden size={19} className="text-brand" />Nothing waits for you.</p>}
+        </Card>
+      </div>
+      <h2 className="-mb-2 mt-2 text-lg font-semibold tracking-tight">Shops by plan</h2>
       <Table head={['Plan', 'Trial', 'Active', 'Payment due', 'Paused']} empty="No shops yet.">
         {data.plans.map((p) => (
           <tr key={p.plan}><td className="font-semibold">{PLAN_NAMES[p.plan]}</td>{(['trial', 'active', 'grace', 'expired'] as const).map((s) => <td key={s}>{p[s] ? <Link className="text-brand hover:underline" href={`/shops?plan=${p.plan}&status=${s}`}>{p[s]}</Link> : 0}</td>)}</tr>
