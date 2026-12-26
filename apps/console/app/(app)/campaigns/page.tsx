@@ -4,7 +4,7 @@ import { CAMPAIGN_NAMES, inCampaignHours, type CampaignStatus, type CampaignView
 import Link from 'next/link';
 import { useState } from 'react';
 import { usePolled } from '@/components/messages';
-import { Badge, Button, Empty, ErrorNote, PageHeader, buttonClass, dateTime } from '@/components/ui';
+import { Badge, Button, Empty, ErrorNote, PageHeader, Skeleton, buttonClass, dateTime } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { useT, formatNumber, formatTaka } from '@/lib/i18n';
 import { useShop } from '@/lib/shop';
@@ -40,7 +40,7 @@ export default function CampaignsPage() {
         {ready && <Link href="/campaigns/new" className={buttonClass()}>{t('New campaign')}</Link>}
       </PageHeader>
       <ErrorNote>{(error || problem || data?.problem) && t(error || problem || data!.problem!)}</ErrorNote>
-      {!data && !error && <p className="text-slate">{t('Loading campaigns…')}</p>}
+      {!data && !error && <Skeleton label={t('Loading campaigns…')} />}
       {data && !data.inPlan && (
         <Empty title={t('Bring buyers back')} text={t('Tell buyers about new products and offers on WhatsApp, and see what each message sold. Part of the Pro plan.')}>
           <Link href="/settings/plan" className={buttonClass()}>{t('See plans')}</Link>
@@ -53,9 +53,9 @@ export default function CampaignsPage() {
       )}
       {ready && (
         <>
-          <div className="rounded-2xl border border-line bg-white p-5">
+          <div className="card p-5">
             <p className="text-sm font-medium text-muted">{t('Buyers who want your offers')}</p>
-            <p className="mt-1 text-2xl font-bold tracking-tight">{formatNumber(data.wanting)}</p>
+            <p className="mt-1 text-2xl font-semibold tracking-tight">{formatNumber(data.wanting)}</p>
             <p className="mt-1 text-sm text-slate">{t('Your order form asks every buyer. Only those who tick the box count.')}</p>
           </div>
           {data.campaigns.length > 0 && <ul className="flex flex-col gap-3">{data.campaigns.map((c) => <Campaign key={c.id} c={c} onCancel={() => void cancel(c.id)} />)}</ul>}
@@ -77,16 +77,16 @@ function Campaign({ c, onCancel }: { c: CampaignView; onCancel: () => void }) {
     [t('Sales'), formatTaka(c.sales)],
   ];
   return (
-    <li className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5">
+    <li className="flex flex-col gap-4 card p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex flex-wrap items-center gap-2 font-bold">{t(CAMPAIGN_NAMES[c.kind])}<Badge tone={STATUS[c.status].tone}>{t(STATUS[c.status].label)}</Badge></p>
+        <p className="flex flex-wrap items-center gap-2 font-semibold">{t(CAMPAIGN_NAMES[c.kind])}<Badge tone={STATUS[c.status].tone}>{t(STATUS[c.status].label)}</Badge></p>
         <p className="text-sm text-muted">{dateTime(c.sendAt)}</p>
       </div>
       {c.problem && <p className="text-sm text-danger">{t(c.problem)}</p>}
       {c.status === 'scheduled' && Date.parse(c.sendAt) < Date.now() && !inCampaignHours(new Date()) && <p className="text-sm text-slate">{t('Goes out at 9 in the morning.')}</p>}
       {started && (
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-5">
-          {facts.map(([label, value]) => <div key={label}><dt className="text-sm text-muted">{label}</dt><dd className="text-xl font-bold tracking-tight">{value}</dd></div>)}
+          {facts.map(([label, value]) => <div key={label}><dt className="text-sm text-muted">{label}</dt><dd className="text-xl font-semibold tracking-tight">{value}</dd></div>)}
         </dl>
       )}
       {started && <p className="text-sm text-slate">{t('Sent to {n}. Not delivered: {failed}. Asked for no more offers: {stops}.', { n: number(c.recipients), failed: number(c.failed), stops: number(c.stops) })}</p>}

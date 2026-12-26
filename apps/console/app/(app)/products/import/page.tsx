@@ -4,7 +4,7 @@ import { IMPORT_COLUMNS, readProductSheet, toCsv } from '@sellora/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { Button, Card, ErrorNote, PageHeader, inputClass } from '@/components/ui';
+import { BackArrow, Button, Card, ErrorNote, PageHeader, backClass, inputClass } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { downloadText } from '@/lib/download';
 import { useT, formatTaka } from '@/lib/i18n';
@@ -51,7 +51,7 @@ export default function ImportPage() {
 
   return (
     <>
-      <Link href="/products" className="self-start text-sm font-semibold text-brand hover:underline">{t('Back to products')}</Link>
+      <Link href="/products" className={backClass}><BackArrow />{t('Back to products')}</Link>
       <PageHeader title={t('Import products')} note={t('Bring your product list from Excel or Google Sheets.')} />
       <Card title={t('Your list')}>
         <p className="text-sm text-slate">
@@ -66,7 +66,7 @@ export default function ImportPage() {
           onChange={(e) => setText(e.target.value)}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-line px-4 text-sm font-semibold focus-within:border-brand hover:border-ink">
+          <label className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-line px-4 text-sm font-semibold focus-within:border-brand hover:border-muted">
             {t('Choose a CSV file')}
             <input
               type="file"

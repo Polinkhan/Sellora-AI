@@ -1,6 +1,7 @@
 'use client';
 
 import { CREDIT_COSTS, type AiJobType, type AiStep, type PageSpec, type PolicyProblem, type Section, type StartAiJobInput } from '@sellora/shared';
+import { Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ApiError, api, errorMessage, type Image, type Images } from '@/lib/api';
@@ -165,7 +166,7 @@ export function Warnings({ items }: { items: PolicyProblem[] }) {
   const t = useT();
   if (!items.length) return null;
   return (
-    <div role="status" className="rounded-xl border border-line bg-paper p-4 text-sm">
+    <div role="status" className="rounded-xl bg-warn-tint p-4 text-sm">
       <p className="font-semibold">{t('Check these before you publish')}</p>
       <ul className="mt-2 flex flex-col gap-2">
         {items.map((w) => (
@@ -180,9 +181,9 @@ export function Warnings({ items }: { items: PolicyProblem[] }) {
 export function AiBox({ type, title, text, ai, state, cost, children }: { type: AiJobType; cost?: number; title: string; text: string; ai: AiOverview | null; state: Pick<ReturnType<typeof useAiJob>, 'busy' | 'job' | 'error'>; children: ReactNode }) {
   const t = useT();
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-brand/30 bg-brand-tint/50 p-4">
+    <section className="flex flex-col gap-4 rounded-2xl bg-brand-tint p-5">
       <div>
-        <h2 className="font-bold">{t(title)}</h2>
+        <h2 className="flex items-center gap-2 text-[17px] font-semibold tracking-tight"><Sparkles aria-hidden size={18} className="text-brand" />{t(title)}</h2>
         <p className="mt-1 text-sm text-slate">{t(text)}</p>
       </div>
       {state.busy ? <div className="rounded-xl bg-white"><AiProgress type={type} job={state.job} /></div> : ai?.on !== false && children}

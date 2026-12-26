@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Card, PageHeader } from '@/components/ui';
+import { BackArrow, Card, PageHeader, backClass } from '@/components/ui';
 import type { ShopSettings } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { useShopData } from '@/lib/shop';
@@ -26,7 +26,7 @@ export default function RetargetPage() {
   const { data } = useShopData<ShopSettings>('/settings');
   return (
     <>
-      <Link href="/posts/boost" className="self-start text-sm font-semibold text-brand hover:underline">{t('Back')}</Link>
+      <Link href="/posts/boost" className={backClass}><BackArrow />{t('Back')}</Link>
       <PageHeader title={t('Reach people who left')} note={t('Most visitors don’t order the first time. An ad for them usually costs less per order than one for strangers.')} />
       {data && !data.pixelId && (
         <Card title={t('Add your Meta Pixel first')}>
@@ -46,7 +46,7 @@ export default function RetargetPage() {
         <ol className="flex flex-col gap-5">
           {STEPS.map(([title, text], i) => (
             <li key={title} className="flex gap-4">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-tint text-sm font-bold text-brand">{i + 1}</span>
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-tint text-sm font-semibold text-brand">{i + 1}</span>
               <div><p className="font-semibold">{t(title)}</p><p className="mt-1 text-sm text-slate">{t(text)}</p></div>
             </li>
           ))}

@@ -1,6 +1,7 @@
 'use client';
 
 import { MAX_POST_IMAGES, POST_DESIGNS, TONES, type Caption, type PostDesign, type PostImageInput, type Tone } from '@sellora/shared';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api, errorMessage, type Image } from '@/lib/api';
@@ -10,12 +11,12 @@ import type { Post, PostImage } from '@/lib/posts';
 import { useShop } from '@/lib/shop';
 import { Warnings } from './ai';
 import { PublishCard } from './publish';
-import { Badge, Button, Card, ErrorNote, Field, PageHeader, inputClass } from './ui';
+import { BackArrow, Badge, Button, Card, ErrorNote, Field, PageHeader, backClass, inputClass } from './ui';
 import { POST_STATUS } from '@/lib/posts';
 
 const LANGUAGE_NAMES = { bn: 'Bangla', en: 'English' } as const;
 
-const chip = (on: boolean) => `h-9 rounded-lg border px-3 text-sm font-semibold ${on ? 'border-ink bg-ink text-white' : 'border-line bg-white text-slate hover:border-ink'}`;
+const chip = (on: boolean) => `h-9 rounded-lg border px-3 text-sm font-semibold ${on ? 'border-brand bg-brand text-white' : 'border-line bg-white text-slate hover:border-muted'}`;
 
 export function PostEditor({ post, onChange }: { post: Post; onChange: (post: Post) => void }) {
   const t = useT();
@@ -97,6 +98,7 @@ export function PostEditor({ post, onChange }: { post: Post; onChange: (post: Po
 
   return (
     <>
+      <Link href="/posts" className={backClass}><BackArrow />{t('Back to posts')}</Link>
       <PageHeader title={post.product?.name ?? t('Post')} note={<><Badge tone={POST_STATUS[post.status].tone}>{t(POST_STATUS[post.status].label)}</Badge>{post.idea && <span className="ml-2">{t('Idea: {idea}', { idea: post.idea })}</span>}</>}>
         {!locked && <Button kind="danger" disabled={busy} onClick={() => window.confirm(t('Delete this post?')) && run(async () => { await api(base, { method: 'DELETE' }); router.push('/posts'); })}>{t('Delete')}</Button>}
       </PageHeader>
@@ -177,7 +179,7 @@ function DesignForm({ image, name, photos, busy, onSave, onCancel }: { image: Po
       {photos.length > 1 && (
         <div className="flex flex-wrap gap-2">
           {photos.map((p, i) => (
-            <button key={p.id} type="button" aria-pressed={d.photoId === p.id} aria-label={t('Photo {n}', { n: i + 1 })} onClick={() => setD({ ...d, photoId: p.id })} className={`size-16 overflow-hidden rounded-xl border-2 ${d.photoId === p.id ? 'border-ink' : 'border-transparent'}`}>
+            <button key={p.id} type="button" aria-pressed={d.photoId === p.id} aria-label={t('Photo {n}', { n: i + 1 })} onClick={() => setD({ ...d, photoId: p.id })} className={`size-16 overflow-hidden rounded-xl border-2 ${d.photoId === p.id ? 'border-brand' : 'border-transparent'}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
               <img src={p.thumbUrl} alt="" className="size-full object-cover" />
             </button>

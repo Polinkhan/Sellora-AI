@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Badge, Button, Card, ErrorNote, PageHeader, buttonClass, inputClass } from '@/components/ui';
+import { BackArrow, Badge, Button, Card, ErrorNote, PageHeader, backClass, buttonClass, inputClass } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
@@ -44,7 +44,7 @@ export default function DomainPage() {
 
   return (
     <>
-      <Link href="/settings" className="self-start text-sm font-semibold text-brand hover:underline">{t('Back to settings')}</Link>
+      <Link href="/settings" className={backClass}><BackArrow />{t('Back to settings')}</Link>
       <PageHeader title={t('Your own domain')} note={t('Your shop also stays open at its Sellora AI address.')} />
       {!isOwner && <Card><p className="text-sm text-slate">{t('Only the owner of the shop can change the domain.')}</p></Card>}
       {isOwner && <ErrorNote>{(loadError || error) && t(loadError || error)}</ErrorNote>}
@@ -67,7 +67,7 @@ export default function DomainPage() {
       {data?.ready && domain && (
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="flex min-w-0 flex-wrap items-center gap-2 text-xl font-bold"><span className="break-all">{domain.host}</span><Badge tone={active ? 'brand' : 'neutral'}>{t({ waiting: 'Waiting for DNS', securing: 'Almost ready', active: 'Working' }[domain.status])}</Badge></p>
+            <p className="flex min-w-0 flex-wrap items-center gap-2 text-xl font-semibold"><span className="break-all">{domain.host}</span><Badge tone={active ? 'brand' : 'neutral'}>{t({ waiting: 'Waiting for DNS', securing: 'Almost ready', active: 'Working' }[domain.status])}</Badge></p>
             <Button kind="secondary" disabled={busy} onClick={() => window.confirm(t('Remove {host} from your shop?', { host: domain.host })) && run('DELETE')}>{t('Remove')}</Button>
           </div>
           {active && !domain.losing && <p className="text-sm text-slate">{t('Your shop opens at this address, and new posts use it. Keep the DNS record as it is.')} <a href={`https://${domain.host}`} target="_blank" rel="noreferrer" className="font-semibold text-brand hover:underline">{t('Open it')}</a></p>}

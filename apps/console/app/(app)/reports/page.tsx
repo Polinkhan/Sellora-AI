@@ -1,10 +1,11 @@
 'use client';
 
 import { DISTRICTS, REPORT_DAYS, SOURCE_NAMES, bestHour, type Report } from '@sellora/shared';
+import { BarChart3 } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { Columns, Share } from '@/components/chart';
-import { Card, Empty, ErrorNote, PageHeader, buttonClass } from '@/components/ui';
+import { Card, Empty, ErrorNote, PageHeader, Skeleton, buttonClass } from '@/components/ui';
 import { useLanguage, useT, formatNumber, formatTaka, hourOfDay } from '@/lib/i18n';
 import { useShopData } from '@/lib/shop';
 
@@ -19,17 +20,17 @@ export default function ReportsPage() {
     <>
       <PageHeader title={t('Reports')} note={t('Which visits, posts and products turn into orders.')} />
       <ErrorNote>{error && t(error)}</ErrorNote>
-      {!data && !error && <p className="text-slate">{t('Loading your report…')}</p>}
+      {!data && !error && <Skeleton label={t('Loading your report…')} />}
       {data && !data.inPlan && (
-        <Empty title={t('See what sells and why')} text={t('Visitors, orders per 100 visitors, best posts, and where parcels come back. Visits are counted already, so your report starts with the past weeks. Part of the Pro plan.')}>
+        <Empty icon={BarChart3} title={t('See what sells and why')} text={t('Visitors, orders per 100 visitors, best posts, and where parcels come back. Visits are counted already, so your report starts with the past weeks. Part of the Pro plan.')}>
           <Link href="/settings/plan" className={buttonClass()}>{t('See plans')}</Link>
         </Empty>
       )}
       {data?.inPlan && (
         <>
-          <div role="group" aria-label={t('Period')} className="flex w-fit rounded-xl border border-line bg-white p-1">
+          <div role="group" aria-label={t('Period')} className="flex w-fit gap-0.5 rounded-xl bg-ink/[0.06] p-1">
             {REPORT_DAYS.map((d) => (
-              <button key={d} type="button" aria-pressed={d === days} onClick={() => setDays(d)} className={`h-9 rounded-lg px-4 text-sm font-semibold ${d === days ? 'bg-brand-tint text-brand' : 'text-slate hover:text-ink'}`}>{t('{n} days', { n: d })}</button>
+              <button key={d} type="button" aria-pressed={d === days} onClick={() => setDays(d)} className={`h-9 rounded-lg px-4 text-sm font-semibold transition-colors ${d === days ? 'bg-white text-ink shadow-[0_1px_3px_rgb(9_46_36/0.16)]' : 'text-slate hover:text-ink'}`}>{t('{n} days', { n: d })}</button>
             ))}
           </div>
           <div aria-busy={loading} className={`flex flex-col gap-6 ${loading ? 'opacity-50' : ''}`}><Numbers r={data} /></div>
@@ -54,7 +55,7 @@ function Numbers({ r }: { r: Full }) {
   const since = Math.round((Date.parse(r.to) - Date.parse(r.from)) / DAY) + 1;
   return (
     <>
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <dl className="card grid grid-cols-2 gap-px overflow-hidden bg-line lg:grid-cols-4">
         <Stat label={t('Sales')} value={formatTaka(now.sales)} now={now.sales} before={before.sales} />
         <Stat label={t('Orders')} value={number(now.orders)} now={now.orders} before={before.orders} />
         <Stat label={t('Visitors')} value={number(now.visitors)} now={now.visitors} before={before.visitors} />
@@ -62,8 +63,8 @@ function Numbers({ r }: { r: Full }) {
       </dl>
       <p className="-mt-3 text-sm text-muted">{t('Compared with the {n} days before. Cancelled orders are left out.', { n: since })}</p>
 
-      <section className="rounded-2xl border border-line bg-white p-5"><Columns title={t('Sales per day')} unit={t('Sales')} points={r.days.map((d) => ({ label: day(d.day), value: d.sales }))} format={(n) => formatTaka(n)} short={(n) => (n >= 10_000_000 ? `৳${number(Math.round(n / 1_000_000) / 100)}L` : n >= 1_000_000 ? `৳${number(Math.round(n / 10_000) / 10)}K` : formatTaka(n))} /></section>
-      <section className="rounded-2xl border border-line bg-white p-5"><Columns title={t('Visitors per day')} unit={t('Visitors')} points={r.days.map((d) => ({ label: day(d.day), value: d.visitors }))} format={number} /></section>
+      <section className="card p-5 sm:p-6"><Columns title={t('Sales per day')} unit={t('Sales')} points={r.days.map((d) => ({ label: day(d.day), value: d.sales }))} format={(n) => formatTaka(n)} short={(n) => (n >= 10_000_000 ? `৳${number(Math.round(n / 1_000_000) / 100)}L` : n >= 1_000_000 ? `৳${number(Math.round(n / 10_000) / 10)}K` : formatTaka(n))} /></section>
+      <section className="card p-5 sm:p-6"><Columns title={t('Visitors per day')} unit={t('Visitors')} points={r.days.map((d) => ({ label: day(d.day), value: d.visitors }))} format={number} /></section>
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card title={t('From visit to order')}>
@@ -93,14 +94,14 @@ function Numbers({ r }: { r: Full }) {
       />
 
       <div className="grid gap-6 md:grid-cols-[2fr_1fr]">
-        <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
+        <section className="card flex flex-col gap-3 p-5 sm:p-6">
           <Columns title={t('Orders by hour')} unit={t('Orders')} points={r.hours.map((value, h) => ({ label: hour(h), value }))} format={number} />
           <p className="text-sm text-slate">{best.known ? t('Most buyers order from {hour}. Post about an hour earlier.', { hour: hour(best.hour) }) : t('There are too few orders to see a pattern. Until then, 7 to 9 in the evening is a good time to post.')}</p>
         </section>
         <Card title={t('Buyers')}>
           <dl className="flex flex-col gap-4">
-            <div><dt className="text-sm text-muted">{t('Ordered for the first time')}</dt><dd className="text-2xl font-bold tracking-tight">{number(r.buyers.first)}</dd></div>
-            <div><dt className="text-sm text-muted">{t('Came back to order again')}</dt><dd className="text-2xl font-bold tracking-tight">{number(r.buyers.again)}</dd></div>
+            <div><dt className="text-sm text-muted">{t('Ordered for the first time')}</dt><dd className="text-2xl font-semibold tracking-tight tabular-nums">{number(r.buyers.first)}</dd></div>
+            <div><dt className="text-sm text-muted">{t('Came back to order again')}</dt><dd className="text-2xl font-semibold tracking-tight tabular-nums">{number(r.buyers.again)}</dd></div>
           </dl>
         </Card>
       </div>
@@ -112,9 +113,9 @@ function Stat({ label, value, now, before }: { label: string; value: string; now
   const t = useT();
   const change = before ? Math.round(((now - before) / before) * 100) : null;
   return (
-    <div className="rounded-2xl border border-line bg-white p-5">
-      <dt className="text-sm font-medium text-muted">{label}</dt>
-      <dd className="mt-2 text-2xl font-bold tracking-tight">{value}</dd>
+    <div className="bg-white p-5 sm:p-6">
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="mt-1.5 text-[26px] font-semibold leading-8 tracking-tight tabular-nums">{value}</dd>
       <dd className={`mt-1 text-sm ${change === null || change === 0 ? 'text-muted' : change > 0 ? 'text-brand' : 'text-danger'}`}>{change === null ? t('Nothing to compare yet') : change === 0 ? t('Same as before') : change > 0 ? t('{n}% more', { n: change }) : t('{n}% less', { n: -change })}</dd>
     </div>
   );
@@ -125,8 +126,8 @@ const Nothing = ({ children }: { children: ReactNode }) => <p className="text-sm
 
 function Table({ title, heads, rows, none }: { title: string; heads: string[]; none: string; rows: { key: string; href?: string; cells: string[] }[] }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-line bg-white">
-      <h2 className="px-5 pt-5 text-base font-bold">{title}</h2>
+    <section className="overflow-hidden card">
+      <h2 className="px-5 pt-5 text-[17px] font-semibold tracking-tight">{title}</h2>
       {!rows.length ? <div className="px-5 pb-5 pt-3"><Nothing>{none}</Nothing></div> : (
         <div className="overflow-x-auto">
           <table className="mt-2 w-full text-sm">

@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Badge, Button, Empty, ErrorNote, PageHeader, buttonClass, dateTime } from '@/components/ui';
+import { BackArrow, Badge, Button, Empty, ErrorNote, PageHeader, Skeleton, backClass, buttonClass, dateTime } from '@/components/ui';
 import { api, errorMessage, type IncompleteOrder } from '@/lib/api';
 import { useShop, useShopData } from '@/lib/shop';
 import { useT, formatTaka } from '@/lib/i18n';
@@ -43,15 +43,15 @@ export default function IncompletePage() {
 
   return (
     <>
-      <Link href="/orders" className="self-start text-sm font-semibold text-brand hover:underline">{t('Back to orders')}</Link>
+      <Link href="/orders" className={backClass}><BackArrow />{t('Back to orders')}</Link>
       <PageHeader title={t('Incomplete orders')} note={t("Buyers who typed their phone number but didn't order. Kept for 30 days.")} />
       <ErrorNote>{loadError || error}</ErrorNote>
-      {!data && !loadError && <p className="text-slate">{t('Loading…')}</p>}
+      {!data && !loadError && <Skeleton label={t('Loading…')} />}
       {data?.length === 0 && (
         <Empty title={t('No incomplete orders')} text={t('A buyer appears here about 10 minutes after they stop filling in the order form.')} />
       )}
       {!!data?.length && (
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+        <ul className="divide-y divide-line overflow-hidden card">
           {data.map((r) => (
             <li key={r.id} className="grid gap-3 p-4 md:grid-cols-[1fr_1.3fr_auto] md:items-center md:gap-5">
               <div className="min-w-0">

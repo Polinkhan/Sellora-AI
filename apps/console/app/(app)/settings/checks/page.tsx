@@ -3,7 +3,7 @@
 import { DISTRICTS, paisaToTaka, takaToPaisa, toAsciiDigits, type BlockAction, type BlockKind, type VerifyMode } from '@sellora/shared';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
-import { Button, Card, ErrorNote, Field, PageHeader, TakaInput, inputClass } from '@/components/ui';
+import { BackArrow, Button, Card, ErrorNote, Field, PageHeader, Skeleton, TakaInput, backClass, inputClass } from '@/components/ui';
 import { ApiError, api, errorMessage, type OrderChecks } from '@/lib/api';
 import { useShop, useShopData } from '@/lib/shop';
 import { useT, placeName } from '@/lib/i18n';
@@ -22,10 +22,10 @@ function Checks() {
   const { data, setData, error } = useShopData<OrderChecks>('/checks');
   return (
     <>
-      <Link href="/settings" className="self-start text-sm font-semibold text-brand hover:underline">{t('Back to settings')}</Link>
+      <Link href="/settings" className={backClass}><BackArrow />{t('Back to settings')}</Link>
       <PageHeader title={t('Order checks')} note={t('Every order gets a risk level. These rules decide what else happens.')} />
       <ErrorNote>{error}</ErrorNote>
-      {!data && !error && <p className="text-slate">{t('Loading…')}</p>}
+      {!data && !error && <Skeleton label={t('Loading…')} />}
       {data && <RulesForm checks={data} onSaved={setData} />}
       {data && <Blocklist checks={data} onChange={setData} />}
     </>

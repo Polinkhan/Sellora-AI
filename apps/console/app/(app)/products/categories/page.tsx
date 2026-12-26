@@ -1,9 +1,10 @@
 'use client';
 
+import { ArrowDown, ArrowUp, X } from 'lucide-react';
 import { MAX_CATEGORIES } from '@sellora/shared';
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
-import { Button, Card, ErrorNote, PageHeader, inputClass } from '@/components/ui';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { BackArrow, Button, Card, ErrorNote, PageHeader, backClass, inputClass } from '@/components/ui';
 import { api, errorMessage, type Category } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
@@ -16,7 +17,7 @@ export default function CategoriesPage() {
   const { data, error } = useShopData<Category[]>('/categories');
   return (
     <>
-      <Link href="/products" className="self-start text-sm font-semibold text-brand hover:underline">{t('Back to products')}</Link>
+      <Link href="/products" className={backClass}><BackArrow />{t('Back to products')}</Link>
       <PageHeader title={t('Categories')} note={t('Buyers use these to browse your shop. A category shows once it has a live product.')} />
       <ErrorNote>{error}</ErrorNote>
       {data && <CategoryList initial={data} />}
@@ -62,7 +63,7 @@ function CategoryList({ initial }: { initial: Category[] }) {
         {!rows.length && <p className="text-sm text-slate">{t('No categories yet. Add one, like Sarees or Gadgets.')}</p>}
         <ul className="flex flex-col gap-2">
           {rows.map((r, i) => (
-            <li key={r.key} className="flex items-center gap-2">
+            <li key={r.key} className="flex flex-wrap items-center gap-x-2 max-sm:border-b max-sm:border-line max-sm:pb-1 sm:flex-nowrap">
               <input
                 aria-label={t('Category name')}
                 className={inputClass}
@@ -71,10 +72,10 @@ function CategoryList({ initial }: { initial: Category[] }) {
                 disabled={!canEdit}
                 onChange={(e) => change(rows.map((x) => (x.key === r.key ? { ...x, name: e.target.value } : x)))}
               />
-              <span className="w-24 shrink-0 text-right text-sm text-muted tabular-nums">{t('Products: {n}', { n: r.products })}</span>
-              <IconButton label={t('Move {name} up', { name: r.name })} disabled={i === 0} onClick={() => move(i, i - 1)}>↑</IconButton>
-              <IconButton label={t('Move {name} down', { name: r.name })} disabled={i === rows.length - 1} onClick={() => move(i, i + 1)}>↓</IconButton>
-              <IconButton label={t('Remove {name}', { name: r.name })} onClick={() => change(rows.filter((x) => x.key !== r.key))}>×</IconButton>
+              <span className="mr-auto w-24 shrink-0 text-sm sm:mr-0 sm:text-right text-muted tabular-nums">{t('Products: {n}', { n: r.products })}</span>
+              <IconButton label={t('Move {name} up', { name: r.name })} disabled={i === 0} onClick={() => move(i, i - 1)}><ArrowUp aria-hidden size={17} /></IconButton>
+              <IconButton label={t('Move {name} down', { name: r.name })} disabled={i === rows.length - 1} onClick={() => move(i, i + 1)}><ArrowDown aria-hidden size={17} /></IconButton>
+              <IconButton label={t('Remove {name}', { name: r.name })} onClick={() => change(rows.filter((x) => x.key !== r.key))}><X aria-hidden size={17} /></IconButton>
             </li>
           ))}
         </ul>
@@ -94,6 +95,6 @@ function CategoryList({ initial }: { initial: Category[] }) {
   );
 }
 
-function IconButton({ label, ...props }: { label: string; disabled?: boolean; onClick: () => void; children: string }) {
+function IconButton({ label, ...props }: { label: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
   return <button type="button" aria-label={label} {...props} className="flex size-11 shrink-0 items-center justify-center rounded-xl text-lg text-slate hover:bg-paper hover:text-ink disabled:opacity-30" />;
 }

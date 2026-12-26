@@ -1,5 +1,6 @@
 'use client';
 
+import { ImagePlus, X } from 'lucide-react';
 import { MAX_IMAGES, MAX_UPLOAD_BYTES, paisaToTaka, takaToPaisa, toAsciiDigits, type ProductStatus } from '@sellora/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -9,7 +10,7 @@ import { useT } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
 import { useAi } from './ai';
 import { PhotoTools, WriteDescription } from './product-ai';
-import { Button, Card, ErrorNote, Field, PageHeader, TakaInput, buttonClass, inputClass } from './ui';
+import { BackArrow, Button, Card, ErrorNote, Field, PageHeader, TakaInput, backClass, buttonClass, inputClass } from './ui';
 
 type VariantRow = { key: string; id?: string; name: string; price: string; stock: string; savedStock?: string };
 
@@ -135,6 +136,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-6">
+      <Link href="/products" className={backClass}><BackArrow />{t('Back to products')}</Link>
       <PageHeader
         title={product ? product.name : t('Add product')}
         note={product && t({ active: 'Live in your shop', draft: 'Hidden from buyers', archived: 'Archived' }[product.status])}
@@ -149,9 +151,10 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
       {Object.keys(errors).length > 0 && !error && <ErrorNote>{t('Check the highlighted fields.')}</ErrorNote>}
       {notice && <p role="status" className="rounded-xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand">{t(notice)}</p>}
 
-      <fieldset disabled={!canEdit} className="contents">
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1.7fr_1fr] lg:items-start">
+      <fieldset disabled={!canEdit} className="contents min-w-0 lg:flex lg:flex-col lg:gap-6">
         <Card title={t('Photos')}>
-          <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
             {images.map((image, i) => (
               <div key={image.id} className="relative aspect-square overflow-hidden rounded-xl bg-paper">
                 {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
@@ -162,7 +165,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
                   onClick={() => setImages(images.filter((x) => x.id !== image.id))}
                   className="absolute right-1.5 top-1.5 flex size-8 items-center justify-center rounded-full bg-white text-lg leading-none text-ink hover:text-danger"
                 >
-                  ×
+                  <X aria-hidden size={17} />
                 </button>
                 {i === 0 ? (
                   <span className="absolute bottom-1.5 left-1.5 rounded-full bg-white px-2 py-0.5 text-xs font-semibold">{t('Main')}</span>
@@ -178,7 +181,8 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
               </div>
             ))}
             {images.length < MAX_IMAGES && (
-              <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-muted text-center text-sm font-semibold text-slate focus-within:border-brand hover:border-brand hover:text-brand">
+              <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-muted/60 bg-paper text-center text-sm font-semibold text-slate focus-within:border-brand hover:border-brand hover:text-brand">
+                <ImagePlus aria-hidden size={22} strokeWidth={1.7} />
                 {uploading ? t('Uploading…') : t('Add photos')}
                 <input
                   type="file"
@@ -223,8 +227,28 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
           {canEdit && <WriteDescription ai={ai} name={name} text={description} imageIds={images.map((i) => i.id)} language={settings?.language ?? 'bn'} onText={setDescription} />}
         </Card>
 
+        <div className="order-2 lg:order-none">
+        <Card title={t('Options')}>
+          <p className="text-sm text-slate">{t('For sizes or colours. Buyers pick one when they order. Leave the price empty to use the main price.')}</p>
+          {errors.variants && <p className="text-sm font-medium text-danger">{t(errors.variants)}</p>}
+          {variants.map((v) => (
+            <div key={v.key} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]">
+              <input aria-label={t('Option name')} placeholder={t('Red, L')} className={`${inputClass} col-span-3 sm:col-span-1`} value={v.name} onChange={(e) => setVariant(v.key, { name: e.target.value })} />
+              <TakaInput aria-label={t('Option price')} placeholder={price || t('Price')} value={v.price} onChange={(e) => setVariant(v.key, { price: e.target.value })} />
+              <input aria-label={t('Option stock')} placeholder={t('Stock')} inputMode="numeric" className={inputClass} value={v.stock} onChange={(e) => setVariant(v.key, { stock: e.target.value })} />
+              <button type="button" aria-label={t('Remove {name}', { name: v.name || t('option') })} onClick={() => setVariants(variants.filter((x) => x.key !== v.key))} className="flex size-11 items-center justify-center rounded-xl text-xl text-muted hover:text-danger"><X aria-hidden size={17} /></button>
+            </div>
+          ))}
+          <Button kind="secondary" className="self-start" onClick={() => setVariants([...variants, { key: crypto.randomUUID(), name: '', price: '', stock: '' }])}>
+            {t('Add option')}
+          </Button>
+        </Card>
+        </div>
+      </fieldset>
+      <div className="contents lg:sticky lg:top-6 lg:flex lg:flex-col lg:gap-6">
+        <fieldset disabled={!canEdit} className="order-1 min-w-0 lg:order-none">
         <Card title={t('Price and stock')}>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
             <Field label={t('Price')} error={errors.price}>
               <TakaInput value={price} onChange={(e) => setPrice(e.target.value)} />
             </Field>
@@ -238,26 +262,9 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
             )}
           </div>
         </Card>
-
-        <Card title={t('Options')}>
-          <p className="text-sm text-slate">{t('For sizes or colours. Buyers pick one when they order. Leave the price empty to use the main price.')}</p>
-          {errors.variants && <p className="text-sm font-medium text-danger">{t(errors.variants)}</p>}
-          {variants.map((v) => (
-            <div key={v.key} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]">
-              <input aria-label={t('Option name')} placeholder={t('Red, L')} className={`${inputClass} col-span-3 sm:col-span-1`} value={v.name} onChange={(e) => setVariant(v.key, { name: e.target.value })} />
-              <TakaInput aria-label={t('Option price')} placeholder={price || t('Price')} value={v.price} onChange={(e) => setVariant(v.key, { price: e.target.value })} />
-              <input aria-label={t('Option stock')} placeholder={t('Stock')} inputMode="numeric" className={inputClass} value={v.stock} onChange={(e) => setVariant(v.key, { stock: e.target.value })} />
-              <button type="button" aria-label={t('Remove {name}', { name: v.name || t('option') })} onClick={() => setVariants(variants.filter((x) => x.key !== v.key))} className="flex size-11 items-center justify-center rounded-xl text-xl text-muted hover:text-danger">×</button>
-            </div>
-          ))}
-          <Button kind="secondary" className="self-start" onClick={() => setVariants([...variants, { key: crypto.randomUUID(), name: '', price: '', stock: '' }])}>
-            {t('Add option')}
-          </Button>
-        </Card>
-      </fieldset>
-
+        </fieldset>
       {canEdit && (
-        <div className="flex flex-wrap gap-2">
+        <div className="order-3 flex flex-wrap gap-2 lg:order-none">
           <Button type="submit" disabled={waiting}>
             {busy ? t('Saving…') : !product ? t('Add to shop') : product.status === 'archived' ? t('Bring back to shop') : t('Save changes')}
           </Button>
@@ -267,6 +274,8 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
           {product && product.status !== 'archived' && <Button kind="danger" disabled={waiting} onClick={() => save('archived')}>{t('Archive')}</Button>}
         </div>
       )}
+      </div>
+      </div>
     </form>
   );
 }

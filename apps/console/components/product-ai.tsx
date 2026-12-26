@@ -46,12 +46,12 @@ export function PhotoTools({ ai, images, onImage, onClose }: { ai: AiOverview | 
   const [notes, setNotes] = useState('');
   const state = useAiJob(({ result }) => result?.image && onImage(result.image, from));
   const type = scene === 'none' ? 'cutout' : 'scene';
-  const chip = (on: boolean) => `h-10 rounded-lg border px-3.5 text-sm font-semibold ${on ? 'border-ink bg-ink text-white' : 'border-line bg-white text-slate hover:border-ink'}`;
+  const chip = (on: boolean) => `h-10 rounded-lg border px-3.5 text-sm font-semibold ${on ? 'border-brand bg-brand text-white' : 'border-line bg-white text-slate hover:border-muted'}`;
   return (
     <AiBox type={type} title="Change the background" text="Your product stays as it is. The new photo is added next to the original." ai={ai} state={state}>
       <div className="flex flex-wrap gap-2">
         {images.map((image, i) => (
-          <button key={image.id} type="button" aria-pressed={from === image.id} aria-label={t('Photo {n}', { n: i + 1 })} onClick={() => setFrom(image.id)} className={`size-16 overflow-hidden rounded-xl border-2 ${from === image.id ? 'border-ink' : 'border-transparent'}`}>
+          <button key={image.id} type="button" aria-pressed={from === image.id} aria-label={t('Photo {n}', { n: i + 1 })} onClick={() => setFrom(image.id)} className={`size-16 overflow-hidden rounded-xl border-2 ${from === image.id ? 'border-brand' : 'border-transparent'}`}>
             {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
             <img src={image.thumbUrl} alt="" className="size-full object-cover" />
           </button>

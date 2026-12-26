@@ -1,10 +1,11 @@
 'use client';
 
 import { CLOSED_DAYS, EXPORTS, paisaToTaka, takaToPaisa, type ExportKind, type Language } from '@sellora/shared';
+import { CreditCard, Globe, MessageCircle, ShieldCheck, Truck, UsersRound, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { CreditsCard } from '@/components/credits';
-import { Button, Card, ErrorNote, Field, PageHeader, TakaInput, inputClass } from '@/components/ui';
+import { Button, Card, ErrorNote, Field, PageHeader, Skeleton, TakaInput, inputClass } from '@/components/ui';
 import { useLanguage, useT } from '@/lib/i18n';
 import { ApiError, api, downloadFrom, errorMessage, type ShopSettings } from '@/lib/api';
 import { useShop, useShopData } from '@/lib/shop';
@@ -13,32 +14,32 @@ export default function SettingsPage() {
   const t = useT();
   const { data, error } = useShopData<ShopSettings>('/settings');
   if (error) return <ErrorNote>{error}</ErrorNote>;
-  if (!data) return <p className="text-slate">{t('Loading settings…')}</p>;
+  if (!data) return <Skeleton label={t('Loading settings…')} />;
   return <SettingsForm initial={data} />;
 }
 
-type Row = { href: string; title: string; text: string; show?: boolean };
+type Row = { href: string; icon: LucideIcon; title: string; text: string; show?: boolean };
 
 /** Settings with a page of their own. */
 function MoreSettings() {
   const t = useT();
   const { canEdit, isOwner } = useShop();
   const rows: Row[] = [
-    { href: '/settings/plan', title: t('Plan and payments'), text: t('Your plan, what you use of it, and receipts.'), show: isOwner },
-    { href: '/settings/channels', title: t('Facebook and WhatsApp'), text: t('Publish to your Page, and send buyers order messages on WhatsApp.'), show: canEdit },
-    { href: '/settings/couriers', title: t('Couriers'), text: t('Book Steadfast, Pathao or RedX from an order, and follow the parcel here.'), show: true },
-    { href: '/settings/checks', title: t('Order checks'), text: t('Phone codes, item limits, the blocklist and incomplete orders.'), show: canEdit },
-    { href: '/settings/staff', title: t('Staff'), text: t('Invite people to help with orders and products.'), show: isOwner },
-    { href: '/settings/domain', title: t('Your own domain'), text: t('Give your shop an address like www.rupkotha.com.'), show: isOwner },
+    { href: '/settings/plan', icon: CreditCard, title: t('Plan and payments'), text: t('Your plan, what you use of it, and receipts.'), show: isOwner },
+    { href: '/settings/channels', icon: MessageCircle, title: t('Facebook and WhatsApp'), text: t('Publish to your Page, and send buyers order messages on WhatsApp.'), show: canEdit },
+    { href: '/settings/couriers', icon: Truck, title: t('Couriers'), text: t('Book Steadfast, Pathao or RedX from an order, and follow the parcel here.'), show: true },
+    { href: '/settings/checks', icon: ShieldCheck, title: t('Order checks'), text: t('Phone codes, item limits, the blocklist and incomplete orders.'), show: canEdit },
+    { href: '/settings/staff', icon: UsersRound, title: t('Staff'), text: t('Invite people to help with orders and products.'), show: isOwner },
+    { href: '/settings/domain', icon: Globe, title: t('Your own domain'), text: t('Give your shop an address like www.rupkotha.com.'), show: isOwner },
   ];
   return (
-    <nav aria-label={t('More settings')} className="rounded-2xl border border-line bg-white">
-      <ul className="divide-y divide-line">
+    <nav aria-label={t('More settings')}>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {rows.filter((r) => r.show).map((r) => (
           <li key={r.href}>
-            <Link href={r.href} className="flex min-h-16 items-center justify-between gap-4 px-5 py-3 hover:bg-paper">
-              <span><span className="block font-semibold">{r.title}</span><span className="block text-sm text-slate">{r.text}</span></span>
-              <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted"><path d="M9 6l6 6-6 6" /></svg>
+            <Link href={r.href} className="card card-link flex h-full gap-4 p-5">
+              <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-tint text-brand"><r.icon size={20} strokeWidth={1.8} /></span>
+              <span><span className="block font-semibold">{r.title}</span><span className="mt-0.5 block text-sm text-muted">{r.text}</span></span>
             </Link>
           </li>
         ))}

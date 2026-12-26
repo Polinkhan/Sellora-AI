@@ -56,6 +56,8 @@ export const dateTime = (iso: string) => `${date(iso, { day: 'numeric', month: s
 export const formatTaka = (paisa: number) => takaIn(paisa, shown);
 export const formatNumber = (n: number) => numberIn(shown, n);
 export const placeName = (district: string) => districtName(district, shown);
+/** "2026-12-24", a day in Dhaka: 24 Dec. */
+export const shortDay = (day: string) => date(`${day}T06:00:00Z`, { day: 'numeric', month: shown === 'bn' ? 'long' : 'short' });
 export const longDay = (iso: string) => date(iso, { day: 'numeric', month: 'long', year: 'numeric' });
 
 type Current = { language: Language; setLanguage: (l: Language) => void };

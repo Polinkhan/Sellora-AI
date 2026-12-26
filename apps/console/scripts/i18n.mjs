@@ -20,7 +20,7 @@ const text = (n) => (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral
 const readable = (s) => /^[“"A-Z][^\n]*[a-z]/.test(s) && !/^[A-Z][a-zA-Z]*[A-Z][a-zA-Z]*$/.test(s) && !/[{}<>]=|^[A-Z]\d|https?:|\bvar\(--/.test(s.replace(/\{\w+\}/g, ''));
 
 /** The same in both languages, or not words at all. */
-const SAME = /^(Sellora AI|sellora|SA-|English|WhatsApp|Starter|Steadfast|Pathao|RedX|Asia\/Dhaka|Content-Type|Enter|Photoroom answered.*|01X+|https:.*|rupkotha\.com|Confirmation code.*|Name\tPrice.*)$/;
+const SAME = /^(Sellora AI|sellora|SA-|English|WhatsApp|Starter|Steadfast|Pathao|RedX|Asia\/Dhaka|Content-Type|Enter|Ctrl K|Photoroom answered.*|01X+|https:.*|rupkotha\.com|Confirmation code.*|Name\tPrice.*)$/;
 /** Put together from parts in the API. */
 const EXTRA = [
   'Sellora AI {0}, 1 year', 'Sellora AI {0}, 1 month', '{0} AI credits', '{0} SMS codes',

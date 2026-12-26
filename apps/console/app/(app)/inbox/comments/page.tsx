@@ -4,7 +4,7 @@ import type { PostComment } from '@sellora/shared';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { usePolled } from '@/components/messages';
-import { Badge, Button, Empty, ErrorNote, PageHeader, buttonClass, dateTime, inputClass } from '@/components/ui';
+import { BackArrow, Badge, Button, Empty, ErrorNote, PageHeader, Skeleton, backClass, buttonClass, dateTime, inputClass } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { useShop } from '@/lib/shop';
@@ -19,10 +19,10 @@ export default function CommentsPage() {
   const answered = data?.comments.filter((c) => c.status === 'answered') ?? [];
   return (
     <>
-      <Link href="/inbox" className="self-start text-sm font-semibold text-brand hover:underline">{t('Back to the inbox')}</Link>
+      <Link href="/inbox" className={backClass}><BackArrow />{t('Back to the inbox')}</Link>
       <PageHeader title={t('Comments')} note={t('Questions under your Facebook posts.')} />
       <ErrorNote>{error && !data && t(error)}</ErrorNote>
-      {!data && !error && <p className="text-slate">{t('Loading comments…')}</p>}
+      {!data && !error && <Skeleton label={t('Loading comments…')} />}
       {data && !data.inPlan && (
         <Empty title={t('Answer comments from here')} text={t('Price questions are answered for you, and the rest wait here. Part of the Pro plan.')}>
           {canEdit && <Link href="/settings/plan" className={buttonClass()}>{t('See plans')}</Link>}
@@ -32,8 +32,8 @@ export default function CommentsPage() {
       {waiting.length > 0 && <ul className="flex flex-col gap-3">{waiting.map((c) => <Waiting key={c.id} c={c} onChange={setData} />)}</ul>}
       {answered.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-base font-bold">{t('Answered')}</h2>
-          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+          <h2 className="text-base font-semibold">{t('Answered')}</h2>
+          <ul className="divide-y divide-line overflow-hidden card">
             {answered.map((c) => <li key={c.id} className="px-5 py-4"><Words c={c} /></li>)}
           </ul>
         </section>
@@ -75,7 +75,7 @@ function Waiting({ c, onChange }: { c: PostComment; onChange: (next: Comments) =
     if (text.trim()) void run('answer', { text });
   };
   return (
-    <li className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5">
+    <li className="flex flex-col gap-4 card p-5">
       {c.status === 'failed' && <Badge tone="danger">{t('Our answer didn’t go out')}</Badge>}
       <Words c={c} />
       <form onSubmit={send} className="flex flex-wrap items-end gap-2">

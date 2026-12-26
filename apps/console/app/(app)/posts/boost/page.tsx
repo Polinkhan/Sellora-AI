@@ -4,7 +4,7 @@ import { boostPlan, takaToPaisa } from '@sellora/shared';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { Card, Field, PageHeader, TakaInput } from '@/components/ui';
+import { BackArrow, Card, Field, PageHeader, TakaInput, backClass } from '@/components/ui';
 import { useT, formatTaka } from '@/lib/i18n';
 
 const STEPS = [
@@ -25,7 +25,7 @@ export default function BoostPage() {
   const plan = p && c !== null && cost.trim() ? boostPlan(p, c) : null;
   return (
     <>
-      <Link href={post ? `/posts/${encodeURIComponent(post)}` : '/posts'} className="self-start text-sm font-semibold text-brand hover:underline">{t('Back')}</Link>
+      <Link href={post ? `/posts/${encodeURIComponent(post)}` : '/posts'} className={backClass}><BackArrow />{t('Back')}</Link>
       <PageHeader title={t('Boost a post')} note={t('You run the ad on Facebook. This page helps you spend the first money well.')} />
       <Card title={t('What can you spend?')}>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -35,9 +35,9 @@ export default function BoostPage() {
         {plan && (plan.perOrder > 0 ? (
           <div className="flex flex-col gap-3 rounded-xl bg-paper p-4">
             <dl className="grid gap-4 sm:grid-cols-3">
-              <div><dt className="text-sm text-muted">{t('Stop above this cost per order')}</dt><dd className="text-xl font-bold tabular-nums">{formatTaka(plan.perOrder)}</dd></div>
-              <div><dt className="text-sm text-muted">{t('Try per day')}</dt><dd className="text-xl font-bold tabular-nums">{formatTaka(plan.daily)}</dd></div>
-              <div><dt className="text-sm text-muted">{t('For {n} days, in total', { n: plan.days })}</dt><dd className="text-xl font-bold tabular-nums">{formatTaka(plan.total)}</dd></div>
+              <div><dt className="text-sm text-muted">{t('Stop above this cost per order')}</dt><dd className="text-xl font-semibold tabular-nums">{formatTaka(plan.perOrder)}</dd></div>
+              <div><dt className="text-sm text-muted">{t('Try per day')}</dt><dd className="text-xl font-semibold tabular-nums">{formatTaka(plan.daily)}</dd></div>
+              <div><dt className="text-sm text-muted">{t('For {n} days, in total', { n: plan.days })}</dt><dd className="text-xl font-semibold tabular-nums">{formatTaka(plan.total)}</dd></div>
             </dl>
             <p className="text-sm text-slate">{t('That limit is half your profit of {profit} on each sale. The other half covers returned parcels and leaves something for you. It is a starting point, not a promise of sales.', { profit: formatTaka(plan.profit) })}</p>
           </div>
@@ -49,7 +49,7 @@ export default function BoostPage() {
         <ol className="flex flex-col gap-5">
           {STEPS.map(([title, text], i) => (
             <li key={title} className="flex gap-4">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-tint text-sm font-bold text-brand">{i + 1}</span>
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-tint text-sm font-semibold text-brand">{i + 1}</span>
               <div><p className="font-semibold">{t(title)}</p><p className="mt-1 text-sm text-slate">{t(text)}</p></div>
             </li>
           ))}

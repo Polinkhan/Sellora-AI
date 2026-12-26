@@ -1,6 +1,7 @@
 'use client';
 
 import { ORDER_MOVES, cashToCollect, type OrderStatus } from '@sellora/shared';
+import { Check, Printer } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useState } from 'react';
@@ -8,7 +9,7 @@ import { CourierCard, isLive } from '@/components/courier';
 import { EditOrder } from '@/components/order-edit';
 import { OrderMessages } from '@/components/messages';
 import { RiskPanel } from '@/components/risk';
-import { Badge, Button, Card, ErrorNote, ORDER_LABELS, OrderBadge, PageHeader, buttonClass, dateTime } from '@/components/ui';
+import { BackArrow, Badge, Button, Card, ErrorNote, Initial, ORDER_LABELS, ORDER_PATH, OrderBadge, PageHeader, Skeleton, backClass, buttonClass, dateTime } from '@/components/ui';
 import { api, errorMessage, type OrderDetail } from '@/lib/api';
 import { useT, placeName, formatTaka } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
@@ -49,20 +50,22 @@ export default function OrderPage() {
   }
 
   if (loadError) return <ErrorNote>{loadError}</ErrorNote>;
-  if (!order) return <p className="text-slate">{t('Loading order…')}</p>;
+  if (!order) return <Skeleton label={t('Loading order…')} />;
   const { customer } = order;
   const final = (s: OrderStatus) => s === 'cancelled' || s === 'returned';
 
   return (
     <>
-      <Link href="/orders" className="self-start text-sm font-semibold text-brand hover:underline">{t('Back to orders')}</Link>
+      <Link href="/orders" className={backClass}><BackArrow />{t('Back to orders')}</Link>
       <PageHeader title={t('Order #{n}', { n: String(order.number) })} note={`${dateTime(order.createdAt)}, ${order.source === 'manual' ? t('added by hand') : t('from your shop')}`}>
-        <OrderBadge status={order.status} />
-        <a href={`/print/orders?ids=${order.id}`} target="_blank" className={buttonClass('secondary')}>{t('Print')}</a>
+        {final(order.status) && <OrderBadge status={order.status} />}
+        <a href={`/print/orders?ids=${order.id}`} target="_blank" className={buttonClass('secondary')}><Printer aria-hidden />{t('Print')}</a>
       </PageHeader>
       <ErrorNote>{error}</ErrorNote>
       {order.status === 'new' && <RiskPanel order={order} />}
 
+      <section aria-label={t('Order status')} className="card flex flex-col gap-5 p-5 empty:hidden sm:p-6">
+      {!final(order.status) && <Steps order={order} />}
       {ORDER_MOVES[order.status].length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           {asking ? (
@@ -82,6 +85,7 @@ export default function OrderPage() {
           )}
         </div>
       )}
+      </section>
 
       {editing && (
         <EditOrder
@@ -94,14 +98,16 @@ export default function OrderPage() {
         />
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr] lg:items-start">
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[1.35fr_1fr] lg:items-start">
+        <div className="contents lg:flex lg:flex-col lg:gap-5">
         <Card title={t('Items')}>
           <ul className="flex flex-col gap-3">
             {order.items.map((i) => (
-              <li key={i.id} className="flex justify-between gap-4">
-                <span>
+              <li key={i.id} className="flex items-center gap-4">
+                <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-paper text-sm font-semibold tabular-nums text-slate">{i.quantity}×</span>
+                <span className="min-w-0 flex-1">
                   <span className="block font-medium">{i.name}</span>
-                  <span className="block text-sm text-muted">{i.variantName && `${i.variantName}, `}{i.quantity} × {formatTaka(i.unitPrice)}</span>
+                  <span className="block text-sm text-muted">{i.variantName && `${i.variantName}, `}{formatTaka(i.unitPrice)}</span>
                 </span>
                 <span className="font-medium tabular-nums">{formatTaka(i.unitPrice * i.quantity)}</span>
               </li>
@@ -111,18 +117,39 @@ export default function OrderPage() {
             <dt className="text-slate">{t('Subtotal')}</dt><dd className="text-right">{formatTaka(order.subtotal)}</dd>
             <dt className="text-slate">{t('Delivery')}</dt><dd className="text-right">{order.deliveryCharge ? formatTaka(order.deliveryCharge) : t('Free')}</dd>
             {order.advancePaid > 0 && <><dt className="text-slate">{t('Paid in advance')}</dt><dd className="text-right">−{formatTaka(order.advancePaid)}</dd></>}
-            <dt className="pt-1 text-base font-bold">{t('Collect on delivery')}</dt><dd className="pt-1 text-right text-base font-bold">{formatTaka(cashToCollect(order))}</dd>
+            <dt className="pt-1 text-base font-semibold">{t('Collect on delivery')}</dt><dd className="pt-1 text-right text-base font-semibold">{formatTaka(cashToCollect(order))}</dd>
           </dl>
         </Card>
+          <div className="order-3 empty:hidden lg:order-none">
+          <OrderMessages order={order} onAnswered={reload} />
+          </div>
+          <div className="order-4 empty:hidden lg:order-none">
+          <Card title={t('History')}>
+            <ol className="flex flex-col text-sm">
+              {order.events.map((e) => (
+                <li key={e.id} className="relative flex justify-between gap-4 pb-4 pl-5 before:absolute before:left-0 before:top-1.5 before:size-2 before:rounded-full before:bg-brand after:absolute after:bottom-0 after:left-[3.5px] after:top-4 after:w-px after:bg-line last:pb-0 last:after:hidden">
+                  <span><span className="font-medium">{t(ORDER_LABELS[e.status])}</span>{e.note && <span className="block text-muted">{t(e.note)}</span>}</span>
+                  <span className="shrink-0 text-muted">{dateTime(e.createdAt)}</span>
+                </li>
+              ))}
+            </ol>
+          </Card>
+          </div>
+        </div>
 
-        <div className="flex flex-col gap-4">
-          <CourierCard order={order} onChange={setData} />
+        <div className="contents lg:flex lg:flex-col lg:gap-5">
+          <div className="order-1 empty:hidden lg:order-none">
           <Card title={t('Buyer')}>
             <div>
-              <p className="font-medium">{order.name}</p>
-              <a href={`tel:${order.phone}`} className="font-semibold text-brand hover:underline">{order.phone}</a>
-              {order.phoneVerified && <span className="ml-2"><Badge tone="brand">{t('Phone confirmed')}</Badge></span>}
-              <p className="mt-2 text-sm text-slate">{order.address}, {order.area}, {placeName(order.district)}</p>
+              <div className="flex items-center gap-3">
+                <Initial name={order.name} />
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{order.name}</p>
+                  <a href={`tel:${order.phone}`} className="text-[15px] font-medium tabular-nums text-brand hover:underline">{order.phone}</a>
+                </div>
+                {order.phoneVerified && <span className="ml-auto"><Badge tone="brand">{t('Phone confirmed')}</Badge></span>}
+              </div>
+              <p className="mt-4 text-[15px] text-slate">{order.address}, {order.area}, {placeName(order.district)}</p>
               {order.note && <p className="mt-3 rounded-xl bg-paper p-3 text-sm">{order.note}</p>}
               {!editing && !isLive(order.shipments[0]) && ['new', 'confirmed', 'packed'].includes(order.status) && (
                 <button type="button" className="mt-1 h-11 text-sm font-semibold text-brand hover:underline" onClick={() => setEditing(true)}>{t('Edit order')}</button>
@@ -136,19 +163,36 @@ export default function OrderPage() {
               {order.successRate !== null && <span className="mt-1 block">{t('Accepts {n}% of deliveries across Sellora shops.', { n: order.successRate })}</span>}
             </p>
           </Card>
-          <OrderMessages order={order} onAnswered={reload} />
-          <Card title={t('History')}>
-            <ol className="flex flex-col gap-2.5 text-sm">
-              {order.events.map((e) => (
-                <li key={e.id} className="flex justify-between gap-4">
-                  <span><span className="font-medium">{t(ORDER_LABELS[e.status])}</span>{e.note && <span className="block text-muted">{t(e.note)}</span>}</span>
-                  <span className="shrink-0 text-muted">{dateTime(e.createdAt)}</span>
-                </li>
-              ))}
-            </ol>
-          </Card>
+          </div>
+          <div className="order-2 empty:hidden lg:order-none">
+          <CourierCard order={order} onChange={setData} />
+          </div>
         </div>
       </div>
     </>
+  );
+}
+
+/** Where the order is on its way to the buyer, and when it got to each step. */
+function Steps({ order }: { order: OrderDetail }) {
+  const t = useT();
+  const now = ORDER_PATH.indexOf(order.status as (typeof ORDER_PATH)[number]);
+  return (
+    <ol className="grid grid-cols-5">
+      {ORDER_PATH.map((s, i) => {
+        const event = order.events.filter((e) => e.status === s).at(-1);
+        const done = i <= now;
+        return (
+          <li key={s} aria-current={i === now ? 'step' : undefined} className="relative flex flex-col items-center gap-2 text-center">
+            {i > 0 && <span aria-hidden className={`absolute right-1/2 top-[13px] h-0.5 w-full ${done ? 'bg-brand' : 'bg-line'}`} />}
+            <span aria-hidden className={`relative z-10 grid size-7 place-items-center rounded-full ring-4 ring-white ${done ? 'bg-brand text-white' : 'bg-line text-muted'} ${i === now ? '!ring-brand-tint' : ''}`}>
+              {done ? <Check size={15} strokeWidth={2.6} /> : <span className="size-1.5 rounded-full bg-muted" />}
+            </span>
+            <span className={`text-xs sm:text-sm ${i === now ? 'font-semibold' : done ? 'font-medium' : 'text-muted'}`}>{t(ORDER_LABELS[s])}</span>
+            <span className="-mt-2 hidden text-xs text-muted sm:block">{event && done ? dateTime(event.createdAt) : ''}</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

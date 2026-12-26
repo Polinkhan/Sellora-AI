@@ -1,9 +1,10 @@
 'use client';
 
 import { COURIER_FIELDS, COURIER_NAMES, type ConnectableCourier } from '@sellora/shared';
+import { Truck } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
-import { Badge, Button, Card, ErrorNote, Field, PageHeader, inputClass } from '@/components/ui';
+import { BackArrow, Badge, Button, Card, ErrorNote, Field, PageHeader, backClass, inputClass } from '@/components/ui';
 import { api, errorMessage, fieldErrors, type Couriers } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
@@ -26,7 +27,7 @@ export default function CouriersPage() {
 
   return (
     <>
-      <Link href="/settings" className="self-start text-sm font-semibold text-brand hover:underline">{t('Back to settings')}</Link>
+      <Link href="/settings" className={backClass}><BackArrow />{t('Back to settings')}</Link>
       <PageHeader title={t('Couriers')} note={t('Connect your own merchant account. The courier pays you directly.')} />
       <ErrorNote>{loadError || error}</ErrorNote>
       {data?.available.map((provider) => {
@@ -34,8 +35,9 @@ export default function CouriersPage() {
         return (
           <Card key={provider}>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="flex items-center gap-2 text-base font-bold">
+              <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-tint text-brand"><Truck size={20} strokeWidth={1.8} /></span>
+              <div className="min-w-0 flex-1">
+                <h2 className="flex flex-wrap items-center gap-2 text-[17px] font-semibold">
                   {t(COURIER_NAMES[provider])}
                   {account && !account.problem && <Badge tone="brand">{t('Connected')}</Badge>}
                   {account?.isDefault && data.accounts.length > 1 && <Badge>{t('Used first')}</Badge>}

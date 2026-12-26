@@ -12,5 +12,8 @@
   "devDependencies": {
     "@types/react": "^19.1.6",
     "react": "^19.1.0"
+  },
+  "dependencies": {
+    "lucide-react": "^1.96.0"
   }
 }

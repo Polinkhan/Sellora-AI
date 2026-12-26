@@ -26,7 +26,7 @@ export function CreditsCard() {
   return (
     <div id="credits" className="scroll-mt-6">
       <Card title={t('AI credits')}>
-        <p className="text-3xl font-bold tabular-nums tracking-tight">{formatNumber(ai.balance)}</p>
+        <p className="text-3xl font-semibold tabular-nums tracking-tight">{formatNumber(ai.balance)}</p>
         {!!ai.grants.length && (
           <ul className="flex flex-col gap-1.5 text-sm">
             {ai.grants.map((g, i) => (

@@ -36,7 +36,7 @@ export function Columns({ title, points, format, short, unit }: { title: string;
   return (
     <figure aria-labelledby={id} className="flex flex-col gap-3">
       <figcaption className="flex min-h-6 flex-wrap items-baseline justify-between gap-x-4">
-        <span id={id} className="text-base font-bold">{title}</span>
+        <span id={id} className="text-[17px] font-semibold tracking-tight">{title}</span>
         <span role="status" className="text-sm text-slate">{shown && <><strong className="font-semibold text-ink">{format(shown.value)}</strong> {shown.label}</>}</span>
       </figcaption>
       <div className="grid grid-cols-[auto_1fr] gap-x-3 text-xs text-muted">
@@ -58,7 +58,7 @@ export function Columns({ title, points, format, short, unit }: { title: string;
           <div aria-hidden className="absolute inset-0 flex items-end">
             {points.map((p, i) => (
               <span key={i} className={`flex h-full flex-1 items-end justify-center ${points.length > 45 ? 'px-px sm:px-0.5' : 'px-0.5'} ${at === i ? 'bg-paper' : ''}`}>
-                <span className={`w-full max-w-6 ${points.length > 45 ? 'rounded-t-[2px]' : 'rounded-t'} ${at === i ? 'bg-brand-dark' : 'bg-brand'}`} style={{ height: p.value ? `max(2px, ${(p.value / top) * 100}%)` : 0 }} />
+                <span className={`w-full max-w-6 ${points.length > 45 ? 'rounded-t-[2px]' : 'rounded-t-[4px]'} ${at === i ? 'bg-deep' : 'bg-brand'}`} style={{ height: p.value ? `max(2px, ${(p.value / top) * 100}%)` : 0 }} />
               </span>
             ))}
           </div>

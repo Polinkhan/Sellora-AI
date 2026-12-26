@@ -14,7 +14,7 @@ import { BACK_TEXT,
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
-import { Button, Card, ErrorNote, Field, PageHeader, inputClass } from '@/components/ui';
+import { BackArrow, Button, Card, ErrorNote, Field, PageHeader, Skeleton, backClass, inputClass } from '@/components/ui';
 import { api, errorMessage, type Product } from '@/lib/api';
 import { useT, formatNumber } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
@@ -48,7 +48,7 @@ export default function NewCampaignPage() {
   const { data: audience } = useShopData<{ count: number }>(`/campaigns/audience?${new URLSearchParams({ who: known ? who : 'all', days: String(days), boughtId })}`);
   const count = known ? audience?.count : undefined;
 
-  if (!data) return loadError ? <ErrorNote>{t(loadError)}</ErrorNote> : <p className="text-slate">{t('Loading campaigns…')}</p>;
+  if (!data) return loadError ? <ErrorNote>{t(loadError)}</ErrorNote> : <Skeleton label={t('Loading campaigns…')} />;
   const onSale = products?.filter((p) => p.status === 'active') ?? [];
   const product = onSale.find((p) => p.id === productId);
   const bn = data.language === 'bn';
@@ -80,7 +80,7 @@ export default function NewCampaignPage() {
   const radio = 'flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4 has-checked:border-brand has-checked:bg-brand-tint';
   return (
     <>
-      <Link href="/campaigns" className="self-start text-sm font-semibold text-brand hover:underline">{t('Back to campaigns')}</Link>
+      <Link href="/campaigns" className={backClass}><BackArrow />{t('Back to campaigns')}</Link>
       <PageHeader title={t('New campaign')} />
       <form onSubmit={send} className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
         <div className="flex flex-col gap-6">
@@ -141,8 +141,8 @@ export default function NewCampaignPage() {
               <p lang={data.language} className="mt-1.5 rounded-xl bg-white p-2.5 text-center text-sm font-semibold text-brand">{STOP_BUTTON[data.language]}</p>
             </div>
             <dl className="grid grid-cols-[1fr_auto] gap-y-2 text-sm">
-              <dt className="text-slate">{t('Buyers who get it')}</dt><dd className="text-right font-bold tabular-nums">{count === null || count === undefined ? '–' : formatNumber(count)}</dd>
-              <dt className="text-slate">{t('Meta charges you about')}</dt><dd className="text-right font-bold tabular-nums">${((count ?? 0) * WHATSAPP_RATES.marketing).toFixed(2)}</dd>
+              <dt className="text-slate">{t('Buyers who get it')}</dt><dd className="text-right font-semibold tabular-nums">{count === null || count === undefined ? '–' : formatNumber(count)}</dd>
+              <dt className="text-slate">{t('Meta charges you about')}</dt><dd className="text-right font-semibold tabular-nums">${((count ?? 0) * WHATSAPP_RATES.marketing).toFixed(2)}</dd>
             </dl>
             <p className="text-sm text-slate">{t('You pay Meta directly, only for messages that arrive.')}</p>
             {(count ?? 0) > NEW_NUMBER_LIMIT && <p className="text-sm text-slate">{t('A new WhatsApp number can write to about {n} people a day. Meta raises this by itself when buyers like your messages.', { n: NEW_NUMBER_LIMIT })}</p>}

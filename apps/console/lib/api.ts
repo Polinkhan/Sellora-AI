@@ -171,6 +171,9 @@ export type Overview = {
   toCheck: number;
   incomplete: number;
   notBooked: number;
+  days: { day: string; orders: number; sales: number }[];
+  recent: { id: string; number: number; status: OrderStatus; name: string; total: number; riskLevel: 'low' | 'medium' | 'high'; createdAt: string; items: { name: string; quantity: number }[] }[];
+  done: { product: boolean; design: boolean; facebook: boolean; courier: boolean; order: boolean };
 };
 
 export type CustomerPage = {

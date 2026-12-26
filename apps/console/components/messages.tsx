@@ -50,7 +50,7 @@ export function Bubble({ m }: { m: Message }) {
   const file = `${API}/v1/shops/${shop.id}/inbox/files/${m.id}`;
   return (
     <li className={`flex max-w-[85%] flex-col gap-1 sm:max-w-md ${m.outbound ? 'items-end self-end' : 'items-start self-start'}`}>
-      <div className={`whitespace-pre-line break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.outbound ? 'bg-brand-tint' : 'border border-line bg-white'}`}>
+      <div className={`whitespace-pre-line break-words px-4 py-2.5 text-[15px] leading-relaxed ${m.outbound ? 'rounded-2xl rounded-br-md bg-brand text-white' : 'rounded-2xl rounded-bl-md bg-white shadow-[0_0_0_1px_rgb(9_46_36/0.08)]'}`}>
         {m.file &&
           (m.type === 'image' || m.type === 'sticker' ? (
             // eslint-disable-next-line @next/next/no-img-element -- fetched through the API from WhatsApp
@@ -58,12 +58,12 @@ export function Bubble({ m }: { m: Message }) {
           ) : m.type === 'audio' ? (
             <audio controls src={file} className="max-w-full" />
           ) : (
-            <a href={file} target="_blank" rel="noreferrer" className="font-semibold text-brand hover:underline">{t('Open file')}</a>
+            <a href={file} target="_blank" rel="noreferrer" className="font-semibold underline">{t('Open file')}</a>
           ))}
         {m.body || (!m.file && t('This kind of message can only be seen in the app it came from.'))}
       </div>
       <p className={`px-1 text-xs ${m.status === 'failed' ? 'text-danger' : 'text-muted'}`}>
-        {dateTime(m.createdAt)}{m.outbound && ` · ${t(MESSAGE_STATUS[m.status])}`}{m.automatic && ` · ${t('Automatic')}`}
+        {dateTime(m.createdAt)}{m.outbound && `, ${t(MESSAGE_STATUS[m.status])}`}{m.automatic && `, ${t('Automatic')}`}
       </p>
       {m.error && <p className="px-1 text-xs text-danger">{t(m.error)}</p>}
     </li>

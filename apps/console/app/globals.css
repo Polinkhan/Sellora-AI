@@ -4,4 +4,22 @@
 body {
   background: var(--color-paper);
   color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The large inputs of sign-up. */
+@utility field {
+  border-radius: 12px;
+  background: #fff;
+  outline: none;
+  box-shadow: 0 0 0 1px var(--color-line), 0 1px 2px rgb(9 46 36 / 0.05);
+  transition: box-shadow 0.15s;
+  &:focus,
+  &:focus-within {
+    box-shadow: 0 0 0 2px var(--color-brand), 0 0 0 6px rgb(10 99 80 / 0.12);
+  }
+}
+
+textarea {
+  field-sizing: content;
 }

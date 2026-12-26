@@ -2,7 +2,7 @@
 
 import { useParams } from 'next/navigation';
 import { ProductForm } from '@/components/product-form';
-import { ErrorNote } from '@/components/ui';
+import { ErrorNote, Skeleton } from '@/components/ui';
 import type { Product } from '@/lib/api';
 import { useShopData } from '@/lib/shop';
 import { useT } from '@/lib/i18n';
@@ -12,6 +12,6 @@ export default function EditProductPage() {
   const { id } = useParams<{ id: string }>();
   const { data, setData, error } = useShopData<Product>(`/products/${id}`);
   if (error) return <ErrorNote>{error}</ErrorNote>;
-  if (!data) return <p className="text-slate">{t('Loading product…')}</p>;
+  if (!data) return <Skeleton label={t('Loading product…')} />;
   return <ProductForm product={data} onSaved={setData} />;
 }

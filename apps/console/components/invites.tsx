@@ -37,8 +37,8 @@ export function Invites({ onJoined }: { onJoined: () => void }) {
     <div className="flex flex-col gap-3">
       <ErrorNote>{error}</ErrorNote>
       {invites.map((i) => (
-        <section key={i.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand bg-white p-5">
-          <p><span className="font-bold">{i.shopName}</span> {t('invited you to join as {role}.', { role: t(ROLES[i.role] ?? i.role) })}</p>
+        <section key={i.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand-tint p-5">
+          <p><span className="font-semibold">{i.shopName}</span> {t('invited you to join as {role}.', { role: t(ROLES[i.role] ?? i.role) })}</p>
           <span className="flex gap-2">
             <Button disabled={busy} onClick={() => answer(i, true)}>{t('Join')}</Button>
             <Button kind="secondary" disabled={busy} onClick={() => answer(i, false)}>{t('Decline')}</Button>

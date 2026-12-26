@@ -56,7 +56,7 @@ export function PublishCard({ post, saveCaption, onChange }: { post: Post; /** S
       <Card title={t('On Facebook')}>
         <p className="text-sm text-slate">{post.channel?.name}{post.publishedAt && `, ${dateTime(post.publishedAt)}`}</p>
         <dl className="flex gap-10">
-          <div><dt className="text-sm text-muted">{t('Orders from this post')}</dt><dd className="text-2xl font-bold tabular-nums">{formatNumber(post.orders)}</dd></div>
+          <div><dt className="text-sm text-muted">{t('Orders from this post')}</dt><dd className="text-2xl font-semibold tabular-nums">{formatNumber(post.orders)}</dd></div>
         </dl>
         <p className="text-sm text-muted">{t('Counted when a buyer orders within 7 days of opening the link in this post.')}</p>
         <div className="flex flex-wrap gap-2">

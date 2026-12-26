@@ -1,10 +1,11 @@
 'use client';
 
+import { Check } from 'lucide-react';
 import { CREDIT_TOPUP, PLANS, PLAN_FEATURES, PLAN_NAMES, PLAN_POINTS, SMS_TOPUP, type BillingCycle, type Plan } from '@sellora/shared';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Badge, Button, Card, ErrorNote, PageHeader } from '@/components/ui';
+import { BackArrow, Badge, Button, Card, ErrorNote, PageHeader, backClass } from '@/components/ui';
 import { api, errorMessage, type Billing, type Payment, type Quote } from '@/lib/api';
 import { useLanguage, useT, formatNumber, formatTaka } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
@@ -61,7 +62,7 @@ function Owner() {
 
   return (
     <>
-      <Link href="/settings" className="self-start text-sm font-semibold text-brand hover:underline">{t('Back to settings')}</Link>
+      <Link href="/settings" className={backClass}><BackArrow />{t('Back to settings')}</Link>
       <PageHeader title={t('Plan and payments')} />
       <Returned onPaid={() => { void refresh(); void api<Billing>(`/shops/${shop.id}/billing`).then(setData); }} />
       <ErrorNote>{(loadError || error) && t(loadError || error)}</ErrorNote>
@@ -70,7 +71,7 @@ function Owner() {
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="flex items-center gap-2 text-xl font-bold">{PLAN_NAMES[data.plan]}<Badge tone={data.status === 'active' ? 'brand' : data.status === 'trial' ? 'neutral' : 'danger'}>{t({ trial: 'Free trial', active: 'Active', grace: 'Payment due', expired: 'Paused' }[data.status])}</Badge></p>
+                <p className="flex items-center gap-2 text-xl font-semibold">{PLAN_NAMES[data.plan]}<Badge tone={data.status === 'active' ? 'brand' : data.status === 'trial' ? 'neutral' : 'danger'}>{t({ trial: 'Free trial', active: 'Active', grace: 'Payment due', expired: 'Paused' }[data.status])}</Badge></p>
                 <p className="mt-1 text-sm text-slate">
                   {data.covered
                     ? t('Paid from your other shop. Change the plan there.')
@@ -92,7 +93,7 @@ function Owner() {
             <>
               <div role="group" aria-label={t('Pay')} className="flex gap-1 self-start rounded-xl border border-line bg-white p-1">
                 {(['monthly', 'yearly'] as const).map((c) => (
-                  <button key={c} type="button" aria-pressed={chosen === c} onClick={() => setCycle(c)} className={`h-10 rounded-lg px-4 text-sm font-semibold ${chosen === c ? 'bg-ink text-white' : 'text-slate hover:text-ink'}`}>{c === 'monthly' ? t('Every month') : t('Every year, 2 months free')}</button>
+                  <button key={c} type="button" aria-pressed={chosen === c} onClick={() => setCycle(c)} className={`h-10 rounded-lg px-4 text-sm font-semibold ${chosen === c ? 'bg-brand text-white' : 'text-slate hover:text-ink'}`}>{c === 'monthly' ? t('Every month') : t('Every year, 2 months free')}</button>
                 ))}
               </div>
               <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -102,12 +103,12 @@ function Owner() {
                   return (
                     <li key={p} className={`flex flex-col gap-4 rounded-2xl border bg-white p-5 ${mine ? 'border-brand' : 'border-line'}`}>
                       <div>
-                        <h2 className="flex items-center justify-between font-bold">{PLAN_NAMES[p]}{mine && <Badge tone="brand">{t('Your plan')}</Badge>}</h2>
-                        <p className="mt-2 text-2xl font-bold tabular-nums tracking-tight">{formatTaka(PLAN_FEATURES[p][chosen])}</p>
+                        <h2 className="flex items-center justify-between font-semibold">{PLAN_NAMES[p]}{mine && <Badge tone="brand">{t('Your plan')}</Badge>}</h2>
+                        <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight">{formatTaka(PLAN_FEATURES[p][chosen])}</p>
                         <p className="text-sm text-muted">{chosen === 'monthly' ? t('a month') : t('a year')}</p>
                       </div>
                       <p className="text-sm font-medium">{PLAN_POINTS[p].intro[language]}</p>
-                      <ul className="flex flex-1 flex-col gap-1.5 text-sm text-slate">{PLAN_POINTS[p].points.map((x) => <li key={x.en}>{x[language]}</li>)}</ul>
+                      <ul className="flex flex-1 flex-col gap-1.5 text-sm text-slate">{PLAN_POINTS[p].points.map((x) => <li key={x.en} className="flex gap-2"><Check aria-hidden size={16} strokeWidth={2.4} className="mt-0.5 shrink-0 text-brand" />{x[language]}</li>)}</ul>
                       <PayButton q={q} busy={busy || !data.ready} isNext={data.nextPlan === p} onPay={() => checkout({ kind: 'subscription', plan: p, cycle: chosen })} onLater={() => next(p)} />
                     </li>
                   );

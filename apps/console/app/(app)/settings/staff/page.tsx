@@ -3,7 +3,7 @@
 import { PLAN_FEATURES, PLAN_NAMES, type Plan, type StaffRole } from '@sellora/shared';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
-import { Badge, Button, Card, ErrorNote, Field, PageHeader, dateTime, inputClass } from '@/components/ui';
+import { BackArrow, Badge, Button, Card, ErrorNote, Field, PageHeader, backClass, dateTime, inputClass } from '@/components/ui';
 import { api, errorMessage, type Staff } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
@@ -54,7 +54,7 @@ function StaffList() {
   const used = data ? data.members.filter((m) => m.role !== 'owner').length + data.invites.length : 0;
   return (
     <>
-      <Link href="/settings" className="self-start text-sm font-semibold text-brand hover:underline">{t('Back to settings')}</Link>
+      <Link href="/settings" className={backClass}><BackArrow />{t('Back to settings')}</Link>
       <PageHeader title={t('Staff')} note={t('{used} of {limit} places used on your {plan} plan.', { used, limit, plan: PLAN_NAMES[plan] })} />
       <ErrorNote>{loadError || error}</ErrorNote>
       <Card title={t('Invite someone')}>
@@ -70,7 +70,7 @@ function StaffList() {
         <p className="text-sm text-muted">{t(ROLES[role].can)} {t('They sign in with this number to join. The invitation works for 7 days.')}</p>
       </Card>
       {data && (
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+        <ul className="divide-y divide-line overflow-hidden card">
           {data.members.map((m) => (
             <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <span>

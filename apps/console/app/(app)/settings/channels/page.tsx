@@ -3,7 +3,7 @@
 import { BOT_CREDITS, FREE_REPLIES, ORDER_MESSAGES, ORDER_MESSAGE_TEXT, WHATSAPP_RATES, fillTemplate, messagesPerOrder, templateName, type FacebookSettings, type OrderMessage, type WhatsappSettings } from '@sellora/shared';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Badge, Button, Card, ErrorNote, PageHeader } from '@/components/ui';
+import { BackArrow, Badge, Button, Card, ErrorNote, PageHeader, backClass } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { whatsappSignup, type Channels } from '@/lib/channels';
 import { useT } from '@/lib/i18n';
@@ -44,7 +44,7 @@ export default function ChannelsPage() {
 
   return (
     <>
-      <Link href="/settings" className="self-start text-sm font-semibold text-brand hover:underline">{t('Back to settings')}</Link>
+      <Link href="/settings" className={backClass}><BackArrow />{t('Back to settings')}</Link>
       <PageHeader title={t('Facebook and WhatsApp')} note={t('Your own Page and number. Meta bills you directly for paid messages and ads.')} />
       <ErrorNote>{(loadError || error) && t(loadError || error)}</ErrorNote>
       {data?.mock && <p className="rounded-xl border border-line bg-white px-4 py-3 text-sm text-slate">{t('Test mode: nothing leaves this computer.')}</p>}

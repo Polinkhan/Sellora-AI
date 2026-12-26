@@ -1,9 +1,9 @@
 'use client';
 
-
+import { Users } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Badge, Button, Empty, ErrorNote, PageHeader, dateTime, inputClass } from '@/components/ui';
+import { Badge, Button, Empty, ErrorNote, Initial, PageHeader, SearchInput, Skeleton, dateTime, inputClass } from '@/components/ui';
 import type { CustomerPage } from '@/lib/api';
 import { useT, formatTaka } from '@/lib/i18n';
 import { useShopData } from '@/lib/shop';
@@ -26,27 +26,30 @@ export default function CustomersPage() {
     <>
       <PageHeader title={t('Customers')} note={t('Everyone who has ordered from your shop.')} />
       <div className="flex flex-col gap-2 sm:flex-row">
-        <input type="search" aria-label={t('Search customers')} placeholder={t('Search by name or phone')} className={inputClass} value={typed} onChange={(e) => setTyped(e.target.value)} />
+        <SearchInput label={t('Search by name or phone')} value={typed} onChange={(e) => setTyped(e.target.value)} className="flex-1 sm:max-w-xl" />
         <select aria-label={t('Sort by')} className={`${inputClass} sm:w-52`} value={query.sort} onChange={(e) => setQuery({ ...query, sort: e.target.value, page: 1 })}>
           {Object.entries(SORTS).map(([k, label]) => <option key={k} value={k}>{t(label)}</option>)}
         </select>
       </div>
       <ErrorNote>{error}</ErrorNote>
-      {!data && !error && <p className="text-slate">{t('Loading…')}</p>}
+      {!data && !error && <Skeleton label={t('Loading…')} />}
       {data?.customers.length === 0 && (
-        <Empty title={query.search ? t('No matching customers') : t('No customers yet')} text={query.search ? t('Try another name or number.') : t('Buyers appear here after their first order.')} />
+        <Empty icon={Users} title={query.search ? t('No matching customers') : t('No customers yet')} text={query.search ? t('Try another name or number.') : t('Buyers appear here after their first order.')} />
       )}
       {!!data?.customers.length && (
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+        <ul className="divide-y divide-line overflow-hidden card">
           {data.customers.map((c) => (
             <li key={c.id}>
-              <Link href={`/customers/${c.id}`} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 p-4 hover:bg-paper md:grid-cols-[1.4fr_1fr_1fr_110px]">
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold">{c.name}</span>
-                  <span className="block text-sm text-muted">{c.phone}</span>
+              <Link href={`/customers/${c.id}`} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-3 transition-colors hover:bg-brand-tint/40 md:grid-cols-[1.4fr_1fr_1fr_110px]">
+                <span className="flex min-w-0 items-center gap-3.5">
+                  <Initial name={c.name} />
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{c.name}</span>
+                    <span className="block text-sm tabular-nums text-muted">{c.phone}</span>
+                  </span>
                 </span>
                 <span className="hidden text-sm text-slate md:block">{dateTime(c.lastOrderAt)}</span>
-                <span className="col-start-1 flex flex-wrap items-center gap-1.5 text-sm text-slate md:col-start-auto">
+                <span className="col-start-1 flex flex-wrap items-center gap-1.5 max-md:pl-[54px] text-sm text-slate md:col-start-auto">
                   {t('Orders: {n}', { n: c.orders })}
                   {c.returned > 0 && <Badge tone="danger">{t('Returned: {n}', { n: c.returned })}</Badge>}
                 </span>

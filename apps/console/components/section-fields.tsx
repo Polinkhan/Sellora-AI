@@ -1,5 +1,6 @@
 'use client';
 
+import { X } from 'lucide-react';
 import { MAX_ITEMS, MAX_UPLOAD_BYTES, youtubeId, type Section, type SectionType } from '@sellora/shared';
 import { useRef, useState } from 'react';
 import { api, errorMessage, type Image, type Images } from '@/lib/api';
@@ -208,7 +209,7 @@ export function Photos({ label, hint, max, ids, images, onChange, onImage }: Pho
           <span key={id} className="relative size-20 overflow-hidden rounded-xl bg-paper">
             {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
             {images[id] && <img src={images[id].thumbUrl} alt={`${label} ${i + 1}`} className="size-full object-cover" />}
-            <button type="button" aria-label={t('Remove photo {n}', { n: i + 1 })} onClick={() => onChange(ids.filter((x) => x !== id))} className="absolute right-1 top-1 flex size-7 items-center justify-center rounded-full bg-white leading-none hover:text-danger">×</button>
+            <button type="button" aria-label={t('Remove photo {n}', { n: i + 1 })} onClick={() => onChange(ids.filter((x) => x !== id))} className="absolute right-1 top-1 flex size-7 items-center justify-center rounded-full bg-white leading-none hover:text-danger"><X aria-hidden size={17} /></button>
           </span>
         ))}
         {(max === 1 || ids.length < max) && (

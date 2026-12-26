@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
-import { Figtree } from 'next/font/google';
+import { Anek_Bangla, Anek_Latin } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { LanguageProvider } from '@/lib/i18n';
 import './globals.css';
 
-const figtree = Figtree({ subsets: ['latin'], variable: '--font-figtree' });
+// One type family drawn for both scripts, so Bangla and English look like one voice.
+const latin = Anek_Latin({ subsets: ['latin'], variable: '--font-latin' });
+const bangla = Anek_Bangla({ subsets: ['bengali'], variable: '--font-bangla' });
 
 export const metadata: Metadata = {
   title: 'Sellora AI',
@@ -13,8 +15,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={figtree.variable}>
-      <body className="font-sans antialiased"><LanguageProvider>{children}</LanguageProvider></body>
+    <html lang="en" className={`${latin.variable} ${bangla.variable}`}>
+      <body className="font-sans"><LanguageProvider>{children}</LanguageProvider></body>
     </html>
   );
 }

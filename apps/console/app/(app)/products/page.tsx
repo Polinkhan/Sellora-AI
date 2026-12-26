@@ -1,9 +1,10 @@
 'use client';
 
 import { type ProductStatus } from '@sellora/shared';
+import { ImageIcon, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Badge, Button, Empty, ErrorNote, PageHeader, buttonClass, inputClass } from '@/components/ui';
+import { Badge, Button, Empty, ErrorNote, PageHeader, SearchInput, Skeleton, buttonClass } from '@/components/ui';
 import type { Product } from '@/lib/api';
 import { useShop, useShopData } from '@/lib/shop';
 import { useT, formatTaka, type Translate } from '@/lib/i18n';
@@ -28,10 +29,10 @@ export default function ProductsPage() {
       <PageHeader title={t('Products')}>
         {canEdit && <Link href="/products/categories" className={buttonClass('secondary')}>{t('Categories')}</Link>}
         {canEdit && <Link href="/products/import" className={buttonClass('secondary')}>{t('Import')}</Link>}
-        {canEdit && <Link href="/products/new" className={buttonClass()}>{t('Add product')}</Link>}
+        {canEdit && <Link href="/products/new" className={buttonClass()}><Plus aria-hidden />{t('Add product')}</Link>}
       </PageHeader>
       <ErrorNote>{error}</ErrorNote>
-      {!data && !error && <p className="text-slate">{t('Loading products…')}</p>}
+      {!data && !error && <Skeleton label={t('Loading products…')} />}
       {data?.length === 0 &&
         (archived ? (
           <Empty title={t('Nothing archived')} text={t('Products you archive appear here. You can bring them back at any time.')} />
@@ -39,17 +40,17 @@ export default function ProductsPage() {
           <Empty title={t('Add your first product')} text={t('A photo, a name and a price are enough to start taking orders. Already have a product list? Import it from a spreadsheet.')} />
         ))}
       {!!data && data.length > 10 && (
-        <input type="search" value={search} onChange={(e) => { setSearch(e.target.value); setShown(STEP); }} className={`${inputClass} max-w-md`} placeholder={t('Search products')} aria-label={t('Search products')} />
+        <SearchInput label={t('Search products')} value={search} onChange={(e) => { setSearch(e.target.value); setShown(STEP); }} className="max-w-xl" />
       )}
       {!!data?.length && !found.length && <p className="text-slate">{t('No product matches this.')}</p>}
       {!!found.length && (
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+        <ul className="divide-y divide-line overflow-hidden card">
           {found.slice(0, shown).map((p) => (
             <li key={p.id}>
-              <Link href={`/products/${p.id}`} className="flex items-center gap-4 p-3 hover:bg-paper">
-                <span className="size-14 shrink-0 overflow-hidden rounded-xl bg-paper">
+              <Link href={`/products/${p.id}`} className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-brand-tint/40 sm:px-5">
+                <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-paper text-muted ring-1 ring-ink/[0.06]">
                   {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
-                  {p.images[0] && <img src={p.images[0].thumbUrl} alt="" className="size-full object-cover" />}
+                  {p.images[0] ? <img src={p.images[0].thumbUrl} alt="" className="size-full object-cover" /> : <ImageIcon aria-hidden size={20} strokeWidth={1.6} />}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{p.name}</span>

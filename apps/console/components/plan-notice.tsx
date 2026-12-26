@@ -31,8 +31,8 @@ export function PlanNotice() {
   return (
     <div role="status" className={`flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium print:hidden ${strong ? 'bg-danger-tint text-danger' : 'bg-brand-tint text-brand'}`}>
       <p>{text}</p>
-      {isOwner && shop.deleteAt && <Link href="/settings#close" className="font-bold underline underline-offset-4">{t('Open it again')}</Link>}
-      {isOwner && !shop.suspended && !shop.deleteAt && <Link href="/settings/plan" className="font-bold underline underline-offset-4">{t(status === 'trial' ? 'Choose a plan' : 'Pay now')}</Link>}
+      {isOwner && shop.deleteAt && <Link href="/settings#close" className="font-semibold underline underline-offset-4">{t('Open it again')}</Link>}
+      {isOwner && !shop.suspended && !shop.deleteAt && <Link href="/settings/plan" className="font-semibold underline underline-offset-4">{t(status === 'trial' ? 'Choose a plan' : 'Pay now')}</Link>}
     </div>
   );
 }
