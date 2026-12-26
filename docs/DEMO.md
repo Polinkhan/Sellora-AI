@@ -32,5 +32,6 @@ To show the AI at work, open **Design**, choose a product and let AI build the p
 
 - Nothing leaves your computer. Facebook, WhatsApp, the courier, SMS and payments are test versions.
 - "See on Facebook" leads nowhere, because the posts are not really there.
+- Each number gets 3 sign-in codes in 10 minutes. If you see "Too many codes for this number", wait 10 minutes or run `pnpm demo` again. Stay signed in once you are in.
 - To start over, run `pnpm demo` again.
 - The photos have free licences. Who took them is in [apps/api/demo/CREDITS.md](../apps/api/demo/CREDITS.md).

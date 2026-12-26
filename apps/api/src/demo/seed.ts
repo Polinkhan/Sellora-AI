@@ -115,6 +115,8 @@ async function build(prisma: PrismaService, s: Services) {
   const say = (text: string) => console.log(`  ${text}`);
   console.log('\nBuilding the demo shop…');
   await removeOld(prisma, s.closing);
+  // Rehearsing uses up the sign-in codes of these made-up numbers, so a new shop starts with a clean count.
+  await prisma.otpCode.deleteMany({ where: { phone: { in: [OWNER, ...STAFF].map((p) => p.phone) }, purpose: 'login' } });
 
   /* The shop and its people */
 
