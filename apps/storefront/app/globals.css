@@ -13,6 +13,14 @@ body,
   font-family: var(--font-baloo), system-ui, sans-serif;
 }
 
+/* The public website speaks with the voice of the console. */
+[data-font='site'] {
+  font-family: var(--font-latin), var(--font-bangla), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+/* Bangla letters reach higher and lower than Latin ones. */
+@custom-variant lang-bn (&:lang(bn));
+
 body {
   color: var(--color-ink);
   background: #fff;

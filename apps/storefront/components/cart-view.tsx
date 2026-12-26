@@ -67,8 +67,8 @@ export function CartView({ shop }: { shop: Shop }) {
   const subtotal = items.reduce((n, i) => n + i.price * i.quantity, 0);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-      <h1 className="text-3xl font-bold tracking-tight">{t.cart}</h1>
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-14">
+      <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl">{t.cart}</h1>
       {changed && !ordered && <p role="status" className="mt-4 rounded-xl bg-paper px-4 py-3 text-sm font-medium">{t.cartChanged}</p>}
       {failed && (
         <div role="alert" className="py-16 text-center">
@@ -89,7 +89,7 @@ export function CartView({ shop }: { shop: Shop }) {
             <ul className="divide-y divide-line self-start border-y border-line">
               {items.map(({ line, product, variant, max, quantity, price }) => (
                 <li key={`${product.id}:${variant?.id ?? ''}`} className="flex gap-4 py-4">
-                  <a href={`/p/${product.slug}`} className="size-20 shrink-0 overflow-hidden rounded-xl bg-paper">
+                  <a href={`/p/${product.slug}`} className="size-24 shrink-0 overflow-hidden rounded-xl bg-brand-tint">
                     {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
                     {product.images[0] && <img src={product.images[0].thumbUrl} alt="" className="size-full object-cover" />}
                   </a>

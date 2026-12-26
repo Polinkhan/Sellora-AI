@@ -2,6 +2,7 @@
 
 import { DISTRICTS, deliveryCharge, formatTaka, normalizeBdPhone, toAsciiDigits } from '@sellora/shared';
 import { HumanCheck } from '@sellora/ui';
+import { Check } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { Shop } from '@/lib/api';
 import type { CartLine } from '@/lib/cart';
@@ -12,7 +13,7 @@ import { countStart } from '@/lib/visits';
 import { fill, localDigits, textFor, type Text } from '@/lib/text';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
-const input = 'h-12 w-full rounded-xl border border-line bg-white px-3.5 text-base font-normal outline-none focus:border-brand aria-invalid:border-danger';
+const input = 'h-13 w-full rounded-xl border border-line bg-white px-4 text-base font-normal outline-none transition-[border-color,box-shadow] hover:border-muted/60 focus:border-brand focus:ring-4 focus:ring-brand/12 aria-invalid:border-danger';
 
 type Details = { name: string; phone: string; district: string; area: string; address: string; note: string };
 type ErrorKey = keyof Text['errors'];
@@ -152,8 +153,9 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
 
   if (placed) {
     return (
-      <section id="order" className="rounded-2xl bg-brand-tint p-6">
-        <h2 ref={doneRef} tabIndex={-1} className="text-xl font-bold outline-none">{t.thanks}</h2>
+      <section id="order" className="scroll-mt-20 animate-in rounded-2xl bg-brand-tint p-6 sm:p-8">
+        <span aria-hidden className="mb-5 grid size-14 place-items-center rounded-full bg-brand text-white"><Check size={28} strokeWidth={2.4} /></span>
+        <h2 ref={doneRef} tabIndex={-1} className="text-2xl font-bold leading-snug tracking-tight outline-none">{t.thanks}</h2>
         <p className="mt-2 text-slate">{t.thanksText}</p>
         <dl className="mt-5 grid grid-cols-[1fr_auto] gap-y-2 tabular-nums">
           <dt>{t.orderNumber}</dt><dd className="text-right font-bold">{localDigits(placed.number, lang)}</dd>
@@ -183,10 +185,10 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
   });
 
   return (
-    <form id="order" ref={formRef} onSubmit={(e: FormEvent) => { e.preventDefault(); void send(); }} noValidate className="relative flex scroll-mt-4 flex-col gap-4 rounded-2xl border border-line bg-white p-5 sm:p-6">
+    <form id="order" ref={formRef} onSubmit={(e: FormEvent) => { e.preventDefault(); void send(); }} noValidate className="relative flex scroll-mt-20 flex-col gap-5 rounded-2xl bg-white p-5 shadow-[0_0_0_1px_var(--color-line),0_24px_48px_-32px_rgb(0_0_0/0.35)] sm:p-7">
       <div>
-        <h2 className="text-xl font-bold">{title || t.orderTitle}</h2>
-        <p className="mt-1 text-sm text-slate">{t.orderText}</p>
+        <h2 className="text-2xl font-bold leading-snug tracking-tight">{title || t.orderTitle}</h2>
+        <p className="mt-1 text-slate">{t.orderText}</p>
       </div>
       {children}
       {/* Programs fill in every field they find. People can't see or reach this one. */}
@@ -214,11 +216,11 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
         </label>
       )}
 
-      <dl className="grid grid-cols-[1fr_auto] gap-y-2 border-t border-line pt-4 text-sm tabular-nums">
+      <dl className="grid grid-cols-[1fr_auto] gap-y-2 rounded-xl bg-brand-tint p-4 tabular-nums">
         <dt className="text-slate">{t.subtotal}</dt><dd className="text-right">{formatTaka(subtotal, lang)}</dd>
         <dt className="text-slate">{t.delivery}</dt>
         <dd className="text-right">{delivery === null ? <span className="text-muted">{t.afterDistrict}</span> : delivery ? formatTaka(delivery, lang) : t.free}</dd>
-        <dt className="text-base font-bold">{t.total}</dt><dd className="text-right text-base font-bold">{formatTaka(subtotal + (delivery ?? 0), lang)}</dd>
+        <dt className="border-t border-ink/10 pt-3 text-lg font-bold">{t.total}</dt><dd className="border-t border-ink/10 pt-3 text-right text-lg font-bold">{formatTaka(subtotal + (delivery ?? 0), lang)}</dd>
       </dl>
 
       {asksCode && (
@@ -250,7 +252,7 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
       )}
       {shop.checksBuyers && <HumanCheck key={tries} quiet language={lang} onToken={(token) => (human.current = token)} />}
       {failure && <p role="alert" className="rounded-xl bg-danger-tint px-4 py-3 text-sm font-medium text-danger">{failure}</p>}
-      <button type="submit" disabled={busy} className="h-14 rounded-xl bg-brand text-lg font-bold text-white hover:bg-brand-dark disabled:opacity-60">
+      <button type="submit" disabled={busy} className="h-15 rounded-xl bg-brand text-lg font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60">
         {busy ? t.placing : asksCode ? t.confirm : t.place}
       </button>
     </form>

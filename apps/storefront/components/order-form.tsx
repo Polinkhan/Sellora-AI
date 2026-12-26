@@ -56,9 +56,9 @@ export function OrderForm({ shop, product, title }: { shop: Shop; product: Produ
             {product.variants.map((v) => (
               <label
                 key={v.id}
-                className={`flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-brand ${
+                className={`flex min-h-12 items-center gap-2 rounded-xl border px-5 font-semibold transition-colors focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-brand ${
                   v.maxQuantity < 1 ? 'cursor-not-allowed border-line text-muted line-through' : 'cursor-pointer'
-                } ${v.id === variantId ? 'border-brand bg-brand-tint text-brand' : 'border-line'}`}
+                } ${v.id === variantId ? 'border-brand bg-brand-tint text-brand ring-1 ring-brand' : 'border-line hover:border-muted'}`}
               >
                 <input
                   type="radio"
@@ -97,7 +97,7 @@ export function OrderForm({ shop, product, title }: { shop: Shop; product: Produ
               track('AddToCart', { ids: [product.id], value: (variant?.price ?? product.price) * count });
               setAdded(true);
             }}
-            className="h-12 w-full rounded-xl border border-brand font-bold text-brand hover:bg-brand-tint"
+            className="h-13 w-full rounded-xl bg-brand-tint font-bold text-brand transition-colors hover:bg-brand hover:text-white"
           >
             {t.addToCart}
           </button>

@@ -25,11 +25,11 @@ export function Countdown({ endsAt, heading, language }: { endsAt: string; headi
     [left % 60, t.seconds],
   ];
   return (
-    <section className="bg-brand px-4 py-8 text-center text-white">
+    <section className="bg-brand px-4 py-10 text-center text-white">
       {heading && <h2 className="text-xl font-bold">{heading}</h2>}
       <p role="timer" className="mt-3 flex justify-center gap-6 tabular-nums">
         {parts.map(([n, label]) => (
-          <span key={label} className="min-w-12"><span className="block text-3xl font-bold">{localDigits(n, language)}</span><span className="text-sm">{label}</span></span>
+          <span key={label} className="min-w-12"><span className="block text-4xl font-bold">{localDigits(n, language)}</span><span className="text-sm">{label}</span></span>
         ))}
       </p>
     </section>

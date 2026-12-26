@@ -6,7 +6,7 @@ import type { Product } from '@/lib/api';
 export function Gallery({ images, name, photoLabel }: { images: Product['images']; name: string; photoLabel: string }) {
   const [index, setIndex] = useState(0);
   const main = images[index];
-  if (!main) return <div className="flex aspect-square items-center justify-center rounded-2xl bg-paper text-6xl font-bold text-line">{name[0]}</div>;
+  if (!main) return <div className="flex aspect-square items-center justify-center rounded-2xl bg-brand-tint text-8xl font-bold text-brand/20">{name[0]}</div>;
   return (
     <div className="flex flex-col gap-3">
       <div className="aspect-square overflow-hidden rounded-2xl bg-paper">
@@ -22,7 +22,7 @@ export function Gallery({ images, name, photoLabel }: { images: Product['images'
               aria-label={`${photoLabel} ${i + 1}`}
               aria-pressed={i === index}
               onClick={() => setIndex(i)}
-              className={`size-16 shrink-0 overflow-hidden rounded-xl border-2 ${i === index ? 'border-brand' : 'border-transparent'}`}
+              className={`size-[72px] shrink-0 overflow-hidden rounded-xl border-2 transition-colors ${i === index ? 'border-brand' : 'border-transparent'}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
               <img src={image.thumbUrl} alt="" className="size-full object-cover" />

@@ -19,7 +19,7 @@ export function ReportForm({ subdomain, language }: { subdomain: string; languag
   }
 
   if (state === 'done') return <p role="status" className="mt-8 text-lg font-semibold">{t.reportDone}</p>;
-  const input = 'mt-2 w-full rounded-xl border border-line bg-white px-3.5 text-base outline-none focus:border-brand';
+  const input = 'mt-2 w-full rounded-xl border border-line bg-white px-3.5 text-base outline-none transition-shadow focus:border-brand focus:ring-4 focus:ring-brand/12';
   return (
     <form onSubmit={send} className="mt-8 flex flex-col gap-5">
       <fieldset>

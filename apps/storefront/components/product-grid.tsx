@@ -19,13 +19,13 @@ export function CategoryNav({ shop, current }: { shop: Shop; current?: string })
   if (!shop.categories.length) return null;
   const links = [{ href: '/', name: t.all, on: !current }, ...shop.categories.map((c) => ({ href: `/c/${c.slug}`, name: c.name, on: c.slug === current }))];
   return (
-    <nav aria-label={t.categories} className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+    <nav aria-label={t.categories} className="-mx-4 mb-8 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
       {links.map((l) => (
         <a
           key={l.href}
           href={l.href}
           aria-current={l.on ? 'page' : undefined}
-          className={`flex h-11 shrink-0 items-center rounded-xl border px-4 text-sm font-semibold ${l.on ? 'border-brand bg-brand text-white' : 'border-line hover:border-brand hover:text-brand'}`}
+          className={`flex h-11 shrink-0 items-center rounded-xl px-5 text-sm font-semibold transition-colors ${l.on ? 'bg-brand text-white' : 'bg-brand-tint text-ink hover:text-brand'}`}
         >
           {l.name}
         </a>
@@ -52,23 +52,23 @@ export function Pager({ shop, path, page, pages }: { shop: Shop; path: string; p
 
 export function ProductGrid({ shop, products, large }: { shop: Shop; products: Product[]; large?: boolean }) {
   const t = textFor(shop.language);
-  const columns = products.length === 1 ? 'max-w-md' : large ? 'sm:grid-cols-2' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4';
+  const columns = products.length === 1 ? 'max-w-md' : large && products.length !== 4 ? 'grid-cols-2 lg:grid-cols-3' : large ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4';
   return (
-    <ul className={`grid gap-x-4 gap-y-8 sm:gap-x-6 ${columns}`}>
+    <ul className={`grid gap-x-3.5 gap-y-8 sm:gap-x-6 sm:gap-y-12 ${columns}`}>
       {products.map((p) => (
         <li key={p.id}>
           <a href={`/p/${p.slug}`} className="group block">
-            <span className={`flex items-center justify-center overflow-hidden rounded-2xl bg-paper text-5xl font-bold text-line ${large ? 'aspect-[4/5]' : 'aspect-square'}`}>
+            <span className={`flex items-center justify-center overflow-hidden rounded-2xl bg-brand-tint text-6xl font-bold text-brand/20 ${large ? 'aspect-[4/5]' : 'aspect-square'}`}>
               {p.images[0] ? (
-                <img src={large ? p.images[0].url : p.images[0].thumbUrl} alt="" loading="lazy" className="size-full object-cover" />
+                <img src={large ? p.images[0].url : p.images[0].thumbUrl} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035]" />
               ) : (
                 p.name[0]
               )}
             </span>
-            <span className={`mt-3 line-clamp-2 block font-semibold group-hover:underline ${large ? 'text-lg' : ''}`}>{p.name}</span>
+            <span className={`mt-3 line-clamp-2 block font-semibold leading-snug transition-colors group-hover:text-brand ${large ? 'sm:text-lg' : ''}`}>{p.name}</span>
             <span className="mt-1 flex flex-wrap items-baseline gap-x-2">
               <Price shop={shop} product={p} />
-              {p.maxQuantity < 1 && <span className="text-sm font-medium text-danger">{t.soldOut}</span>}
+              {p.maxQuantity < 1 && <span className="text-sm font-semibold text-danger">{t.soldOut}</span>}
             </span>
           </a>
         </li>

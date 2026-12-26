@@ -1,7 +1,8 @@
 import { formatTaka, isSectionEmpty, youtubeId, type PageSpec, type Section, type SectionOf } from '@sellora/shared';
+import { Banknote, Truck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Image, Images, Product, Shop } from '@/lib/api';
-import { localDigits, textFor } from '@/lib/text';
+import { fill, localDigits, textFor } from '@/lib/text';
 import { Countdown } from './countdown';
 import { Gallery } from './gallery';
 import { OrderBar } from './order-bar';
@@ -65,8 +66,8 @@ function draw(s: Section, data: PageData, main: boolean): ReactNode {
           <ul className="grid gap-4 md:grid-cols-3">
             {s.props.items.filter((i) => i.text).map((i, n) => (
               <li key={n}>
-                <figure className="flex h-full flex-col justify-between gap-4 rounded-2xl border border-line p-5">
-                  <blockquote className="leading-relaxed">{i.text}</blockquote>
+                <figure className="flex h-full flex-col justify-between gap-6 rounded-2xl bg-brand-tint p-6">
+                  <blockquote className="text-lg leading-relaxed">{i.text}</blockquote>
                   {i.name && <figcaption className="text-sm font-semibold text-slate">{i.name}</figcaption>}
                 </figure>
               </li>
@@ -80,7 +81,7 @@ function draw(s: Section, data: PageData, main: boolean): ReactNode {
           <div className="divide-y divide-line border-y border-line">
             {s.props.items.filter((i) => i.question && i.answer).map((i, n) => (
               <details key={n} className="group">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-semibold [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-semibold [&::-webkit-details-marker]:hidden">
                   {i.question}
                   <span aria-hidden className="text-xl font-normal text-muted transition-transform group-open:rotate-45 motion-reduce:transition-none">+</span>
                 </summary>
@@ -94,14 +95,14 @@ function draw(s: Section, data: PageData, main: boolean): ReactNode {
       const card = s.variant === 'card';
       const body = (
         <>
-          {s.props.heading && <h2 className="text-2xl font-bold tracking-tight">{s.props.heading}</h2>}
-          {s.props.text && <p className={`mx-auto mt-2 max-w-2xl whitespace-pre-line leading-relaxed ${card ? 'text-slate' : 'text-white/90'}`}>{s.props.text}</p>}
+          {s.props.heading && <h2 className="text-[1.75rem] font-bold leading-tight tracking-tight sm:text-4xl">{s.props.heading}</h2>}
+          {s.props.text && <p className={`mx-auto mt-4 max-w-2xl text-lg whitespace-pre-line leading-relaxed ${card ? 'text-slate' : 'text-white/90'}`}>{s.props.text}</p>}
         </>
       );
       return card ? (
         <Wrap narrow><div className="rounded-2xl bg-brand-tint p-8 text-center">{body}</div></Wrap>
       ) : (
-        <section className="bg-brand px-4 py-12 text-center text-white">{body}</section>
+        <section className="bg-brand px-4 py-16 text-center text-white sm:py-20">{body}</section>
       );
     }
     case 'comparison':
@@ -134,8 +135,8 @@ function draw(s: Section, data: PageData, main: boolean): ReactNode {
 
 function Wrap({ heading, narrow, id, children }: { heading?: string; narrow?: boolean; id?: string; children: ReactNode }) {
   return (
-    <section id={id} className={`mx-auto scroll-mt-4 px-4 py-8 sm:px-6 sm:py-12 ${narrow ? 'max-w-3xl' : 'max-w-6xl'}`}>
-      {heading && <h2 className="mb-6 text-2xl font-bold tracking-tight sm:text-3xl">{heading}</h2>}
+    <section id={id} className={`mx-auto scroll-mt-16 px-4 py-10 sm:px-6 sm:py-16 ${narrow ? 'max-w-3xl' : 'max-w-6xl'}`}>
+      {heading && <h2 className="mb-8 text-balance text-[1.75rem] font-bold leading-tight tracking-tight sm:text-4xl">{heading}</h2>}
       {children}
     </section>
   );
@@ -166,14 +167,14 @@ function Hero({ section: { variant, props }, data, main }: PartProps<'hero'>) {
 
   if (variant === 'cover') {
     return (
-      <section className="relative flex min-h-[72vh] items-end overflow-hidden bg-ink text-white">
+      <section className="relative flex min-h-[78vh] items-end overflow-hidden bg-ink text-white">
         {image && <Photo image={image} eager className="absolute inset-0 size-full object-cover" />}
         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10" />
         <div className="relative mx-auto w-full max-w-6xl px-4 pb-12 pt-32 sm:px-6 sm:pb-16">
-          <Heading className="max-w-3xl text-balance text-4xl font-bold leading-tight tracking-tight sm:text-6xl">{heading}</Heading>
+          <Heading className="max-w-3xl text-balance text-[2.6rem] font-bold leading-[1.1] tracking-tight sm:text-7xl">{heading}</Heading>
           {props.text && <p className="mt-4 max-w-xl whitespace-pre-line text-lg text-white/90">{props.text}</p>}
           {product && <p className="mt-4 text-2xl font-bold tabular-nums">{formatTaka(product.price, shop.language)}</p>}
-          {props.button && <a href={href} className="mt-8 inline-flex h-13 items-center rounded-xl bg-white px-7 font-bold text-ink hover:bg-white/90">{props.button}</a>}
+          {props.button && <a href={href} className="mt-8 inline-flex h-14 items-center rounded-xl bg-white px-8 text-lg font-bold transition-colors text-ink hover:bg-white/90">{props.button}</a>}
         </div>
       </section>
     );
@@ -182,10 +183,10 @@ function Hero({ section: { variant, props }, data, main }: PartProps<'hero'>) {
   const center = variant === 'center';
   const words = (
     <div className={center ? 'mx-auto flex max-w-2xl flex-col items-center text-center' : 'flex flex-col items-start'}>
-      <Heading className="text-balance text-4xl font-bold leading-tight tracking-tight sm:text-5xl">{heading}</Heading>
+      <Heading className="text-balance text-[2.6rem] font-bold leading-[1.12] tracking-tight sm:text-6xl">{heading}</Heading>
       {props.text && <p className="mt-4 whitespace-pre-line text-lg leading-relaxed text-slate">{props.text}</p>}
       {product && <div className="mt-5"><Price shop={shop} product={product} large /></div>}
-      {props.button && <a href={href} className="mt-7 inline-flex h-13 items-center rounded-xl bg-brand px-7 font-bold text-white hover:bg-brand-dark">{props.button}</a>}
+      {props.button && <a href={href} className="mt-7 inline-flex h-14 items-center rounded-xl bg-brand px-8 text-lg font-bold transition-colors text-white hover:bg-brand-dark">{props.button}</a>}
     </div>
   );
   if (center) {
@@ -221,10 +222,30 @@ function Products({ section: { variant, props }, data }: PartProps<'products'>) 
       <ProductGrid shop={shop} products={products} large={variant === 'large'} />
       {total > products.length && (
         <p className="mt-10 text-center">
-          <a href="/all" className="inline-flex h-12 items-center rounded-xl border border-line px-6 font-bold hover:border-brand hover:text-brand">{t.seeAll}</a>
+          <a href="/all" className="inline-flex h-13 items-center rounded-xl bg-brand-tint px-7 font-bold text-brand transition-colors hover:bg-brand hover:text-white">{t.seeAll}</a>
         </p>
       )}
     </Wrap>
+  );
+}
+
+/** What it costs to get it, before the buyer reaches the form. */
+function Terms({ shop }: { shop: Shop }) {
+  const t = textFor(shop.language);
+  const { deliveryInside, deliveryOutside, freeDeliveryMin } = shop.delivery;
+  const price = (n: number) => (n ? formatTaka(n, shop.language) : t.free);
+  const row = 'flex items-start gap-2.5';
+  return (
+    <ul className="mt-5 flex flex-col gap-2.5 text-slate">
+      <li className={row}><Banknote aria-hidden size={20} strokeWidth={1.7} className="mt-0.5 shrink-0 text-brand" /><span><span className="font-semibold text-ink">{t.cod}</span><span className="block text-sm">{t.codText}</span></span></li>
+      <li className={row}>
+        <Truck aria-hidden size={20} strokeWidth={1.7} className="mt-0.5 shrink-0 text-brand" />
+        <span>
+          <span className="text-ink">{deliveryInside === deliveryOutside ? fill(t.deliveryPrice, { price: price(deliveryInside) }) : fill(t.deliveryPrices, { inside: price(deliveryInside), outside: price(deliveryOutside) })}</span>
+          {!!freeDeliveryMin && <span className="block text-sm">{fill(t.freeFrom, { price: price(freeDeliveryMin) })}</span>}
+        </span>
+      </li>
+    </ul>
   );
 }
 
@@ -232,8 +253,8 @@ function Buy({ shop, product, main }: { shop: Shop; product: Product; main: bool
   const t = textFor(shop.language);
   const Heading = main ? 'h1' : 'h2';
   return (
-    <section className="mx-auto grid max-w-6xl gap-8 px-4 py-6 sm:px-6 sm:py-10 md:grid-cols-2 md:gap-12">
-      <div className="md:sticky md:top-6 md:self-start">
+    <section className="mx-auto grid max-w-6xl gap-8 px-4 py-6 sm:px-6 sm:py-12 md:grid-cols-2 md:gap-14">
+      <div className="md:sticky md:top-24 md:self-start">
         <Gallery images={product.images} name={product.name} photoLabel={t.photo} />
       </div>
       <div className="flex flex-col gap-6">
@@ -241,8 +262,8 @@ function Buy({ shop, product, main }: { shop: Shop; product: Product; main: bool
           <Heading className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{product.name}</Heading>
           <div className="mt-3 flex flex-wrap items-baseline gap-x-3">
             <Price shop={shop} product={product} large />
-            <span className="text-sm font-medium text-slate">{t.cod}</span>
           </div>
+          <Terms shop={shop} />
         </div>
         {product.description && <p className="whitespace-pre-line leading-relaxed text-slate">{product.description}</p>}
         <OrderForm key={product.id} shop={shop} product={product} />
@@ -255,7 +276,7 @@ function Order({ section: { props }, data }: PartProps<'order'>) {
   const { shop } = data;
   const product = data.product!;
   return (
-    <section className="bg-paper px-4 py-10 sm:py-14">
+    <section className="bg-brand-tint px-4 py-12 sm:py-20">
       <div className="mx-auto max-w-xl">
         <div className="mb-5 flex items-center gap-4">
           {product.images[0] && <img src={product.images[0].thumbUrl} alt="" className="size-20 rounded-xl object-cover" />}
@@ -265,6 +286,7 @@ function Order({ section: { props }, data }: PartProps<'order'>) {
           </div>
         </div>
         {product.description && <p className="mb-5 whitespace-pre-line leading-relaxed text-slate">{product.description}</p>}
+        <div className="mb-6"><Terms shop={shop} /></div>
         <OrderForm key={product.id} shop={shop} product={product} title={props.heading} />
       </div>
     </section>
@@ -318,7 +340,7 @@ function TextBlock({ section: { variant, props }, data }: PartProps<'text'>) {
     <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-8 sm:px-6 sm:py-12 md:grid-cols-2 md:gap-14">
       <Photo image={image} className="aspect-[4/5] w-full rounded-2xl bg-paper object-cover" />
       <div>
-        {props.heading && <h2 className="mb-4 text-2xl font-bold tracking-tight sm:text-3xl">{props.heading}</h2>}
+        {props.heading && <h2 className="mb-5 text-balance text-[1.75rem] font-bold leading-tight tracking-tight sm:text-4xl">{props.heading}</h2>}
         {body}
       </div>
     </section>
