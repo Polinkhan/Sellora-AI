@@ -10,7 +10,7 @@
     "react": "^19.1.0"
   },
   "devDependencies": {
-    "@types/react": "^19.1.6",
+    "@types/react": "^19.3.4",
     "react": "^19.1.0"
   },
   "dependencies": {
