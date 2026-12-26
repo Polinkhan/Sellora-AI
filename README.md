@@ -26,8 +26,16 @@ cp .env.example .env
 pnpm install
 pnpm db:up              # Postgres and Redis in Docker
 pnpm db:deploy          # apply migrations
-pnpm dev                # API :4000, console :3000, storefront :3001 (background jobs run inside the API)
+pnpm dev                # starts Postgres and Redis if they are off, then API :4000, console :3000, storefront :3001, admin :3002
 ```
+
+Why three web apps and not one:
+
+- **Console** (:3000) is where sellers sign in.
+- **Storefront** (:3001) is the public website and every shop. Shops also run on the sellers' own domains, so this app must never share an address with a signed-in seller.
+- **Admin** (:3002) is for the Sellora AI team only, on an address that can be closed to everyone else.
+
+Background jobs run inside the API.
 
 The root scripts load `.env` for you. A new variable the apps need in development must also be listed under `dev.passThroughEnv` in `turbo.json`, or Turborepo drops it.
 

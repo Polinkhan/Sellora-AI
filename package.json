@@ -6,12 +6,12 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": ". ./scripts/env.sh && turbo run dev",
+    "dev": "pnpm db:up && . ./scripts/env.sh && turbo run dev",
     "build": ". ./scripts/env.sh && turbo run build",
     "typecheck": "turbo run typecheck",
     "test": ". ./scripts/env.sh && turbo run test",
     "format": "prettier --write .",
-    "db:up": "docker compose up -d postgres redis",
+    "db:up": "docker compose up -d --wait postgres redis",
     "db:down": "docker compose down",
     "db:generate": "pnpm --filter @sellora/db generate",
     "db:migrate": ". ./scripts/env.sh && pnpm --filter @sellora/db migrate:dev",
