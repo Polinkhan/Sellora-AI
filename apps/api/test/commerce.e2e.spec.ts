@@ -117,7 +117,16 @@ describe('Phase 1: products and orders', () => {
       expect(await stockOf(product.id)).toBe(3);
 
       const overview = await as(seller, 'get', '/overview').expect(200);
-      expect(overview.body).toEqual({ newOrders: 0, toShip: 0, ordersToday: 1, salesToday: 306000, activeProducts: 1, toCheck: 0, incomplete: 0, notBooked: 0 });
+      const { days, recent, ...counts } = overview.body;
+      expect(counts).toEqual({
+        newOrders: 0, toShip: 0, ordersToday: 1, salesToday: 306000, activeProducts: 1, toCheck: 0, incomplete: 0, notBooked: 0,
+        done: { product: true, design: false, facebook: false, courier: false, order: true },
+      });
+      // Every day of the chart is there, days without orders too. The last one is today in Dhaka.
+      expect(days).toHaveLength(14);
+      expect(days[13]).toEqual({ day: new Date(Date.now() + 6 * 3600_000).toISOString().slice(0, 10), orders: 1, sales: 306000 });
+      expect(days.slice(0, 13).every((d: { orders: number; sales: number }) => d.orders === 0 && d.sales === 0)).toBe(true);
+      expect(recent).toEqual([expect.objectContaining({ id, number: 1001, status: 'delivered', total: 306000, items: [{ name: 'Red Saree', quantity: 2 }] })]);
     });
   });
 

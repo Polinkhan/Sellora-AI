@@ -514,7 +514,8 @@ export class OrdersService {
   async overview(shopId: string) {
     const now = Date.now() + DHAKA_OFFSET;
     const today = new Date(now - (now % DAY) - DHAKA_OFFSET);
-    const [newOrders, todayTotals, toShip, activeProducts, toCheck, incomplete, notBooked] = await Promise.all([
+    const first = new Date(today.getTime() - (OVERVIEW_DAYS - 1) * DAY);
+    const [newOrders, todayTotals, toShip, activeProducts, toCheck, incomplete, notBooked, perDay, recent, orders, couriers, pages, designs] = await Promise.all([
       this.prisma.order.count({ where: { shopId, status: 'new' } }),
       this.prisma.order.aggregate({
         where: { shopId, createdAt: { gte: today }, status: { not: 'cancelled' } },
@@ -526,8 +527,30 @@ export class OrdersService {
       this.prisma.order.count({ where: { shopId, ...TO_CHECK } }),
       this.prisma.incompleteOrder.count({ where: IncompleteService.waiting(shopId) }),
       this.prisma.order.count({ where: { shopId, ...NOT_BOOKED } }),
+      this.prisma.$queryRaw<{ day: string; orders: number; sales: number }[]>`
+        SELECT ("createdAt" + interval '6 hours')::date::text AS day, count(*)::int AS orders, sum(total)::float8 AS sales
+        FROM orders WHERE "shopId" = ${shopId} AND "createdAt" >= ${first} AND status <> 'cancelled' GROUP BY 1`,
+      this.prisma.order.findMany({
+        where: { shopId },
+        select: { id: true, number: true, status: true, name: true, total: true, riskLevel: true, createdAt: true, items: { select: { name: true, quantity: true } } },
+        orderBy: { number: 'desc' },
+        take: 6,
+      }),
+      this.prisma.order.count({ where: { shopId } }),
+      this.prisma.courierAccount.count({ where: { shopId } }),
+      this.prisma.channel.count({ where: { shopId, kind: 'facebook' } }),
+      this.prisma.page.count({ where: { shopId, publishedVersionId: { not: null } } }),
     ]);
+    const days = Array.from({ length: OVERVIEW_DAYS }, (_, i) => {
+      const day = new Date(first.getTime() + i * DAY + DHAKA_OFFSET).toISOString().slice(0, 10);
+      const found = perDay.find((d) => d.day === day);
+      return { day, orders: found?.orders ?? 0, sales: found?.sales ?? 0 };
+    });
     return {
+      days,
+      recent,
+      /** The first steps of a new shop. */
+      done: { product: activeProducts > 0, design: designs > 0, facebook: pages > 0, courier: couriers > 0, order: orders > 0 },
       newOrders,
       toShip,
       ordersToday: todayTotals._count,
@@ -550,6 +573,9 @@ export class OrdersService {
     return { delivered: count('delivered'), returned: count('returned') };
   }
 }
+
+/** How far back the home screen's chart goes. */
+const OVERVIEW_DAYS = 14;
 
 /** The courier refused, or didn't answer, and no other booking worked. */
 const NOT_BOOKED = {
