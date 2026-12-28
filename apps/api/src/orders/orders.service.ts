@@ -39,6 +39,7 @@ import { lockShop } from '../common/lock';
 import { OTP_TTL_MINUTES } from '../config';
 import { JobsService } from '../jobs/jobs.service';
 import { PlansService, planError } from '../plans/plans.service';
+import { imageView } from '../media/media.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const PAGE_SIZE = 25;
@@ -285,9 +286,11 @@ export class OrdersService {
       this.prisma.order.count({ where: toCheck }),
       this.prisma.order.count({ where: { ...match, ...NOT_BOOKED } }),
     ]);
+    const photos = await this.photos(shopId, orders.flatMap((o) => o.items.map((i) => i.productId)));
     return {
       orders: orders.map((o) => ({
         id: o.id,
+        photo: photoOf(photos, o.items),
         number: o.number,
         status: o.status,
         source: o.source,
@@ -324,6 +327,7 @@ export class OrdersService {
     });
     const count = (s: string) => history.find((h) => h.status === s)?._count ?? 0;
     const everywhere = await this.history.find(this.prisma, order.phone);
+    const photos = await this.photos(shopId, order.items.map((i) => i.productId));
     const { idempotencyKey: _key, shopId: _shop, items, events, shipments, post, postId: _post, ...rest } = order;
     return {
       ...rest,
@@ -336,7 +340,9 @@ export class OrdersService {
         variantName: i.variantName,
         unitPrice: i.unitPrice,
         quantity: i.quantity,
+        photo: (i.productId && photos.get(i.productId)) || null,
       })),
+      photo: photoOf(photos, items),
       shipments: shipments.map((x) => shipmentView(x)),
       events: events.map((e) => ({ id: e.id, status: e.status, note: e.note, createdAt: e.createdAt })),
       /** This buyer's other orders in this shop. */
@@ -515,7 +521,9 @@ export class OrdersService {
     const now = Date.now() + DHAKA_OFFSET;
     const today = new Date(now - (now % DAY) - DHAKA_OFFSET);
     const first = new Date(today.getTime() - (OVERVIEW_DAYS - 1) * DAY);
-    const [newOrders, todayTotals, toShip, activeProducts, toCheck, incomplete, notBooked, perDay, recent, orders, couriers, pages, designs] = await Promise.all([
+    const before = new Date(first.getTime() - OVERVIEW_DAYS * DAY);
+    const month = new Date(today.getTime() - 30 * DAY);
+    const [newOrders, todayTotals, toShip, activeProducts, toCheck, incomplete, notBooked, perDay, recent, orders, couriers, pages, designs, earlier, best, ended, low] = await Promise.all([
       this.prisma.order.count({ where: { shopId, status: 'new' } }),
       this.prisma.order.aggregate({
         where: { shopId, createdAt: { gte: today }, status: { not: 'cancelled' } },
@@ -532,15 +540,33 @@ export class OrdersService {
         FROM orders WHERE "shopId" = ${shopId} AND "createdAt" >= ${first} AND status <> 'cancelled' GROUP BY 1`,
       this.prisma.order.findMany({
         where: { shopId },
-        select: { id: true, number: true, status: true, name: true, total: true, riskLevel: true, createdAt: true, items: { select: { name: true, quantity: true } } },
+        select: { id: true, number: true, status: true, name: true, total: true, riskLevel: true, createdAt: true, items: { select: { name: true, quantity: true, productId: true } } },
         orderBy: { number: 'desc' },
-        take: 6,
+        take: 9,
       }),
       this.prisma.order.count({ where: { shopId } }),
       this.prisma.courierAccount.count({ where: { shopId } }),
       this.prisma.channel.count({ where: { shopId, kind: 'facebook' } }),
       this.prisma.page.count({ where: { shopId, publishedVersionId: { not: null } } }),
+      this.prisma.order.aggregate({ where: { shopId, createdAt: { gte: before, lt: first }, status: { not: 'cancelled' } }, _sum: { total: true } }),
+      this.prisma.$queryRaw<{ id: string; name: string; sold: number; sales: number }[]>`
+        SELECT p.id, p.name, sum(i.quantity)::int AS sold, sum(i.quantity::bigint * i."unitPrice")::float8 AS sales
+        FROM order_items i JOIN orders o ON o.id = i."orderId" JOIN products p ON p.id = i."productId"
+        WHERE o."shopId" = ${shopId} AND o.status <> 'cancelled' AND o."createdAt" >= ${month} AND p.status = 'active'
+        GROUP BY p.id ORDER BY sold DESC, sales DESC, p.id LIMIT 5`,
+      this.prisma.order.groupBy({ by: ['status'], where: { shopId, createdAt: { gte: month }, status: { in: ['delivered', 'returned'] } }, _count: true }),
+      // A product with options runs low when one of them does.
+      this.prisma.$queryRaw<{ id: string; name: string; option: string | null; stock: number }[]>`
+        SELECT * FROM (
+          SELECT DISTINCT ON (p.id) p.id, p.name, v.name AS option, coalesce(v.stock, p.stock) AS stock
+          FROM products p LEFT JOIN product_variants v ON v."productId" = p.id
+          WHERE p."shopId" = ${shopId} AND p.status = 'active'
+            AND (CASE WHEN v.id IS NULL THEN p.stock ELSE v.stock END) <= ${LOW_STOCK}
+          ORDER BY p.id, coalesce(v.stock, p.stock)
+        ) x ORDER BY stock, name LIMIT 5`,
     ]);
+    const photos = await this.photos(shopId, [...best.map((b) => b.id), ...low.map((l) => l.id), ...recent.flatMap((o) => o.items.map((i) => i.productId))]);
+    const count = (status: string) => ended.find((g) => g.status === status)?._count ?? 0;
     const days = Array.from({ length: OVERVIEW_DAYS }, (_, i) => {
       const day = new Date(first.getTime() + i * DAY + DHAKA_OFFSET).toISOString().slice(0, 10);
       const found = perDay.find((d) => d.day === day);
@@ -548,7 +574,13 @@ export class OrdersService {
     });
     return {
       days,
-      recent,
+      /** The same number of days before these, to compare with. */
+      salesBefore: earlier._sum.total ?? 0,
+      recent: recent.map((o) => ({ ...o, items: o.items.map(({ name, quantity }) => ({ name, quantity })), photo: photoOf(photos, o.items) })),
+      best: best.map((b) => ({ ...b, photo: photos.get(b.id) ?? null })),
+      low: low.map((l) => ({ ...l, photo: photos.get(l.id) ?? null })),
+      /** How the parcels of the last 30 days ended. */
+      ended: { delivered: count('delivered'), returned: count('returned') },
       /** The first steps of a new shop. */
       done: { product: activeProducts > 0, design: designs > 0, facebook: pages > 0, courier: couriers > 0, order: orders > 0 },
       newOrders,
@@ -562,6 +594,14 @@ export class OrdersService {
     };
   }
 
+  /** The first photo of each of these products, small. */
+  private async photos(shopId: string, ids: (string | null)[]) {
+    const wanted = [...new Set(ids.filter((id): id is string => !!id))];
+    if (!wanted.length) return new Map<string, string>();
+    const images = await this.prisma.media.findMany({ where: { shopId, productId: { in: wanted } }, orderBy: [{ position: 'asc' }, { createdAt: 'asc' }], distinct: ['productId'] });
+    return new Map(images.map((m) => [m.productId!, imageView(m).thumbUrl]));
+  }
+
   /** How this buyer's earlier orders in this shop ended. */
   private async ended(tx: Prisma.TransactionClient, shopId: string, customerId: string) {
     const groups = await tx.order.groupBy({
@@ -573,6 +613,11 @@ export class OrdersService {
     return { delivered: count('delivered'), returned: count('returned') };
   }
 }
+
+/** At this many pieces or fewer, a product is on the home screen's list. */
+const LOW_STOCK = 3;
+
+const photoOf = (photos: Map<string, string>, items: { productId: string | null }[]) => items.map((i) => i.productId && photos.get(i.productId)).find(Boolean) || null;
 
 /** How far back the home screen's chart goes. */
 const OVERVIEW_DAYS = 14;
