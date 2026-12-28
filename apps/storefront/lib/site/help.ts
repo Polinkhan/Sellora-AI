@@ -57,6 +57,26 @@ export const ARTICLES: Article[] = [
     bn: { q: 'ফোন বা মেসেঞ্জারের অর্ডার যোগ করা', a: [['অর্ডার খুলে অর্ডার যোগ করুন চাপুন।', 'পণ্য বেছে নিন, ক্রেতার নাম, নম্বর ও ঠিকানা লিখুন।', 'অর্ডারটি কোথা থেকে এল জানান।'], 'অন্য অর্ডারের মতোই যাচাই, লেবেল আর কুরিয়ার বুকিং হয়, স্টকও কমে।'] },
   },
   {
+    slug: 'follow-order', group: 'orders',
+    en: { q: 'Let buyers follow their order', a: ['Every shop has a Track your order page. The link is at the bottom of the shop and on the thank-you page.', ['The buyer types the mobile number they ordered with and the order number.', 'They see each step, from confirmed to delivered, and what they will pay.'], 'You do nothing for this. The steps change when you confirm an order, pack it, or when the courier moves the parcel.'] },
+    bn: { q: 'ক্রেতা নিজেই অর্ডার দেখবেন', a: ['প্রতিটি দোকানে অর্ডার দেখার একটি পেজ আছে। লিংক থাকে দোকানের নিচে আর অর্ডারের পর ধন্যবাদ পেজে।', ['ক্রেতা যে মোবাইল নম্বরে অর্ডার করেছেন সেটি আর অর্ডার নম্বর লেখেন।', 'নিশ্চিত হওয়া থেকে পৌঁছানো পর্যন্ত প্রতিটি ধাপ আর কত টাকা দিতে হবে, দেখতে পান।'], 'এর জন্য আপনাকে কিছু করতে হবে না। আপনি অর্ডার নিশ্চিত বা প্যাক করলে, কিংবা কুরিয়ার পার্সেল এগিয়ে নিলে ধাপ বদলায়।'] },
+  },
+  {
+    slug: 'profit', group: 'orders',
+    en: { q: 'See your real profit', a: [['Open a product and fill in Your cost: what one piece costs you to buy or make. Buyers never see it.', 'With many products, use the Cost column when you import from a sheet.', 'Open Reports and look at What you keep. Reports are part of the Pro plan.'], 'It counts delivered orders only, and takes off the goods, the courier, discounts and returned parcels. Ads, packing and pay are not in it. A new cost counts for new orders, so old months stay as they were.'] },
+    bn: { q: 'আসল লাভ দেখা', a: [['পণ্য খুলে আপনার খরচ লিখুন: একটি কিনতে বা বানাতে যা লাগে। ক্রেতারা এটা দেখেন না।', 'পণ্য অনেক হলে শিট থেকে আনার সময় Cost কলামে লিখুন।', 'রিপোর্ট খুলে আপনার লাভ দেখুন। রিপোর্ট Pro প্ল্যানে আছে।'], 'শুধু পৌঁছে যাওয়া অর্ডার ধরা হয়। পণ্যের খরচ, কুরিয়ার, ছাড় আর ফেরত পার্সেল বাদ যায়। বিজ্ঞাপন, প্যাকিং আর বেতন এতে নেই। খরচ বদলালে নতুন অর্ডারে ধরা হবে, আগের মাসের হিসাব একই থাকবে।'] },
+  },
+  {
+    slug: 'promo-codes', group: 'marketing',
+    en: { q: 'Give a discount with a promo code', a: [['Open Promo codes, then New code.', 'Type a short code such as EID10, and choose percent off, taka off or free delivery.', 'Set limits if you like: a smallest order, a last day, a number of orders, or once per buyer.', 'Put the code in your post or message.'], 'Buyers type it in the order form and see the new total at once. The Promo codes page shows how many orders each code brought, and you can switch a code off at any time.'] },
+    bn: { q: 'প্রোমো কোডে ছাড় দেওয়া', a: [['প্রোমো কোড খুলে নতুন কোড চাপুন।', 'EID10-এর মতো ছোট একটি কোড লিখুন। শতাংশ ছাড়, টাকা ছাড় বা ফ্রি ডেলিভারি বেছে নিন।', 'চাইলে সীমা দিন: সবচেয়ে ছোট অর্ডার, শেষ দিন, কতটি অর্ডার, বা প্রতি ক্রেতা একবার।', 'কোডটি পোস্ট বা মেসেজে দিন।'], 'ক্রেতা অর্ডার ফর্মে কোড লিখলে সাথে সাথে নতুন মোট দেখেন। কোন কোডে কত অর্ডার এল, প্রোমো কোড পেজে দেখা যায়। যেকোনো সময় কোড বন্ধ করতে পারবেন।'] },
+  },
+  {
+    slug: 'reviews', group: 'shop',
+    en: { q: 'Collect reviews from buyers', a: ['Only someone whose parcel was delivered can write one, so every review comes from a real order.', ['The buyer opens Track your order after the parcel arrives, gives stars and writes a few words.', 'Open Reviews to read it, and choose Show in shop or Hide.', 'Add an answer if you want. Buyers see it under the review.'], 'Nothing appears in your shop until you have read it. You can\'t change a buyer\'s words.'] },
+    bn: { q: 'ক্রেতার রিভিউ নেওয়া', a: ['যার পার্সেল পৌঁছেছে শুধু তিনিই লিখতে পারেন, তাই প্রতিটি রিভিউ আসল অর্ডার থেকে আসে।', ['পার্সেল হাতে পেয়ে ক্রেতা অর্ডার দেখার পেজ খুলে স্টার দেন আর কয়েক কথা লেখেন।', 'রিভিউ খুলে পড়ুন, তারপর দোকানে দেখান বা লুকান।', 'চাইলে উত্তর দিন। রিভিউয়ের নিচে ক্রেতারা সেটা দেখেন।'], 'আপনি না পড়া পর্যন্ত দোকানে কিছু দেখা যায় না। ক্রেতার লেখা বদলানো যায় না।'] },
+  },
+  {
     slug: 'facebook-page', group: 'marketing',
     en: { q: 'Publish to your Facebook Page', a: [['Open Settings, then Facebook and WhatsApp, and connect your Page.', 'Open Posts, choose New post and a product.', 'Pick a caption and pictures. Change what you like.', 'Publish now, or choose a day and time.'], 'Facebook lets apps publish to Pages, not to personal profiles. For a profile, copy the text and pictures from the post and share them yourself.'] },
     bn: { q: 'ফেসবুক পেজে পোস্ট করা', a: [['সেটিংস থেকে ফেসবুক ও WhatsApp খুলে পেজ যুক্ত করুন।', 'পোস্ট খুলে নতুন পোস্ট চাপুন, পণ্য বেছে নিন।', 'ক্যাপশন ও ছবি বেছে নিন, পছন্দমতো বদলান।', 'এখনই প্রকাশ করুন, বা দিন ও সময় ঠিক করুন।'], 'ফেসবুক অ্যাপকে পেজে পোস্ট করতে দেয়, ব্যক্তিগত প্রোফাইলে নয়। প্রোফাইলের জন্য লেখা ও ছবি কপি করে নিজে শেয়ার করুন।'] },

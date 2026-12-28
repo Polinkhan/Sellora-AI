@@ -1,5 +1,5 @@
 import { ORDER_MESSAGE_TEXT, fillTemplate, formatTaka, type Language } from '@sellora/shared';
-import { Globe, Phone as PhoneIcon } from 'lucide-react';
+import { Check, Globe, Phone as PhoneIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import parcel from '@/app/site/media/parcel.webp';
 import worn from '@/app/site/media/worn.webp';
@@ -22,6 +22,7 @@ function Tile({ title, text, className = '', children }: { title: string; text: 
 export function Tiles({ lang, words: t }: { lang: Language; words: Copy['tiles'] }) {
   const ask = ORDER_MESSAGE_TEXT.ask[lang];
   const sold = [18, 11, 4];
+  const till = [184_500_00, -109_200_00, -14_300_00, -5_400_00];
   return (
     <ul className="grid gap-4 sm:gap-5 lg:grid-cols-12">
       <Tile title={t.check.title} text={t.check.text} className="lg:col-span-7">
@@ -85,6 +86,30 @@ export function Tiles({ lang, words: t }: { lang: Language; words: Copy['tiles']
             </li>
           ))}
         </ul>
+      </Tile>
+
+      <Tile title={t.follow.title} text={t.follow.text} className="lg:col-span-5">
+        <ol className="mx-7 mt-auto pb-8 sm:mx-10 sm:pb-10">
+          {t.follow.steps.map((name, i) => {
+            const done = i < 3;
+            return (
+              <li key={name} className="relative flex gap-4 pb-6 last:pb-0 lg:pb-9">
+                {i < 3 && <span aria-hidden className={`absolute bottom-0 left-[13px] top-7 w-0.5 ${i < 2 ? 'bg-brand' : 'bg-field-strong'}`} />}
+                <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-full ${done ? 'bg-brand text-on-brand' : 'bg-field-strong'}`}>{done && <Check size={16} strokeWidth={2.6} />}</span>
+                <span className="flex min-w-0 flex-1 justify-between gap-x-4 text-[17px] leading-7 max-sm:flex-col sm:items-baseline"><span className={done ? 'font-medium' : 'text-muted'}>{name}</span><span className="text-[15px] text-muted">{t.follow.times[i]}</span></span>
+              </li>
+            );
+          })}
+        </ol>
+      </Tile>
+
+      <Tile title={t.profit.title} text={t.profit.text} className="lg:col-span-7">
+        <dl className="mx-7 mb-7 mt-auto rounded-[26px] bg-paper px-6 pt-4 text-[17px] sm:mx-10 sm:mb-10 sm:px-8">
+          {t.profit.rows.map((name, i) => (
+            <div key={name} className="flex justify-between gap-4 border-b border-line py-3.5"><dt>{name}</dt><dd className="whitespace-nowrap tabular-nums text-muted">{till[i]! < 0 && '−'}{formatTaka(Math.abs(till[i]!), lang)}</dd></div>
+          ))}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 py-6"><dt className="font-medium">{t.profit.keep}</dt><dd className="display text-[2.5rem] leading-none tabular-nums sm:text-[3.25rem]">{formatTaka(till.reduce((a, b) => a + b, 0), lang)}</dd></div>
+        </dl>
       </Tile>
     </ul>
   );

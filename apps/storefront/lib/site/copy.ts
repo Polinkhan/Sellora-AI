@@ -48,6 +48,8 @@ const en = {
     posts: { title: 'Posts that sound like your shop.', text: 'In Bangla, English or both, published now or at the hour your buyers order most.', caption: 'For the days that call for a saree. Green cotton jamdani, gold border, blouse piece included. ৳2,450, pay when it reaches you.', shop: 'Rupkotha', when: 'Tomorrow, 8:00 pm' },
     inbox: { title: '“Price?” Answered at 2 am.', text: 'Comments and Messenger get the price, the delivery charge and the link at once. Complaints wait for you.', ask: 'Price? Is the blouse piece included?', answer: 'Yes, it is included. The saree is ৳2,450 and delivery to Khulna is ৳130. You can order here: rupkotha.sellora.ai' },
     report: { title: 'See which post sold.', text: 'Every post has its own link, so you know where the next taka should go.', bars: ['Jamdani, Friday evening', 'Eid collection', 'New colours'], orders: 'orders' },
+    follow: { title: 'Buyers stop asking where it is.', text: 'With their phone and order number they see each step in your shop, and can write a review once it arrives.', steps: ['Order confirmed', 'Packed', 'With the courier', 'Delivered'], times: ['Sunday, 11:20 am', 'Sunday, 4:05 pm', 'Monday, 10:40 am', ''] },
+    profit: { title: 'Sales are not profit.', text: 'Type what each product costs you once. The report takes off the goods, the courier, the discounts and the parcels that came back.', rows: ['Products sold', 'What they cost you', 'Courier and returns', 'Promo codes'], keep: 'What you keep' },
     note: 'Names and numbers in these pictures are samples.',
   },
   loss: {
@@ -79,7 +81,8 @@ const en = {
     all_: 'All',
     rows: {
       credits: 'AI credits a month', products: 'Products in each shop', orders: 'Orders a month', shops: 'Shops', staff: 'Staff members', couriers: 'Couriers', sms: 'SMS codes a month',
-      facebook: 'Publish to your Facebook Page', whatsapp: 'WhatsApp', checks: 'Phone codes and order history from other shops', domain: 'Your own domain', marketing: 'Content calendar, automatic replies, campaigns and reports',
+      facebook: 'Publish to your Facebook Page', whatsapp: 'WhatsApp', checks: 'Phone codes and order history from other shops', domain: 'Your own domain', marketing: 'Content calendar, automatic replies, campaigns, reports and profit',
+      selling: 'Promo codes, reviews and order tracking',
     },
     whatsapp: { off: 'Button on your shop', notifications: 'Order messages', inbox: 'Order messages and inbox', campaigns: 'Messages, inbox and campaigns' },
     creditTitle: 'What AI credits buy',
@@ -154,6 +157,8 @@ const bn: Copy = {
     posts: { title: 'পোস্ট, আপনার দোকানের ভাষায়।', text: 'বাংলায়, ইংরেজিতে বা দুটোতেই। এখনই, কিংবা ক্রেতারা যে সময়ে সবচেয়ে বেশি অর্ডার করেন তখন।', caption: 'যেদিন শাড়ি পরতে ইচ্ছে করে, সেদিনের জন্য। সবুজ কটন জামদানি, সোনালি পাড়, সাথে ব্লাউজ পিস। ৳২,৪৫০, হাতে পেয়ে টাকা দিন।', shop: 'রূপকথা', when: 'আগামীকাল, রাত ৮:০০' },
     inbox: { title: '“দাম কত?” উত্তর যায় রাত ২টায়ও।', text: 'কমেন্ট আর মেসেঞ্জারে দাম, ডেলিভারি চার্জ আর লিংক সাথে সাথে পৌঁছায়। অভিযোগ থাকে আপনার জন্য।', ask: 'দাম কত? ব্লাউজ পিস আছে?', answer: 'জি, ব্লাউজ পিস সাথেই আছে। শাড়ির দাম ৳২,৪৫০, খুলনায় ডেলিভারি ৳১৩০। অর্ডার করুন এখানে: rupkotha.sellora.ai' },
     report: { title: 'কোন পোস্টে বিক্রি হলো, দেখুন।', text: 'প্রতিটি পোস্টের আলাদা লিংক থাকে। তাই পরের টাকাটা কোথায় দেবেন, বোঝা যায়।', bars: ['জামদানি, শুক্রবার সন্ধ্যা', 'ঈদ কালেকশন', 'নতুন রং'], orders: 'অর্ডার' },
+    follow: { title: '“পার্সেল কোথায়?” আর শুনতে হবে না।', text: 'ফোন আর অর্ডার নম্বর দিয়ে ক্রেতা নিজেই আপনার দোকানে প্রতিটি ধাপ দেখেন। হাতে পেলে রিভিউও লিখতে পারেন।', steps: ['অর্ডার নিশ্চিত', 'প্যাক হয়েছে', 'কুরিয়ারের কাছে', 'পৌঁছে গেছে'], times: ['রবিবার, সকাল ১১:২০', 'রবিবার, বিকাল ৪:০৫', 'সোমবার, সকাল ১০:৪০', ''] },
+    profit: { title: 'বিক্রি মানেই লাভ নয়।', text: 'কোন পণ্যে আপনার কত খরচ, একবার লিখে রাখুন। রিপোর্ট পণ্যের খরচ, কুরিয়ার, ছাড় আর ফেরত পার্সেল বাদ দিয়ে আসল লাভ দেখায়।', rows: ['পণ্য বিক্রি', 'পণ্যে আপনার খরচ', 'কুরিয়ার ও ফেরত', 'প্রোমো কোড'], keep: 'আপনার লাভ' },
     note: 'এসব ছবির নাম আর সংখ্যা নমুনা।',
   },
   loss: {
@@ -185,7 +190,8 @@ const bn: Copy = {
     all_: 'সব',
     rows: {
       credits: 'মাসে এআই ক্রেডিট', products: 'প্রতি দোকানে পণ্য', orders: 'মাসে অর্ডার', shops: 'দোকান', staff: 'স্টাফ', couriers: 'কুরিয়ার', sms: 'মাসে এসএমএস কোড',
-      facebook: 'নিজের ফেসবুক পেজে পোস্ট', whatsapp: 'WhatsApp', checks: 'ফোন কোড ও অন্য দোকানের অর্ডার ইতিহাস', domain: 'নিজের ডোমেইন', marketing: 'কনটেন্ট ক্যালেন্ডার, নিজে নিজে উত্তর, ক্যাম্পেইন ও রিপোর্ট',
+      facebook: 'নিজের ফেসবুক পেজে পোস্ট', whatsapp: 'WhatsApp', checks: 'ফোন কোড ও অন্য দোকানের অর্ডার ইতিহাস', domain: 'নিজের ডোমেইন', marketing: 'কনটেন্ট ক্যালেন্ডার, নিজে নিজে উত্তর, ক্যাম্পেইন, রিপোর্ট ও লাভের হিসাব',
+      selling: 'প্রোমো কোড, রিভিউ আর অর্ডার ট্র্যাকিং',
     },
     whatsapp: { off: 'দোকানে বাটন', notifications: 'অর্ডারের মেসেজ', inbox: 'অর্ডারের মেসেজ ও ইনবক্স', campaigns: 'মেসেজ, ইনবক্স ও ক্যাম্পেইন' },
     creditTitle: 'এআই ক্রেডিটে কী হয়',

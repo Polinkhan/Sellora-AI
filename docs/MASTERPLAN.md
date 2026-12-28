@@ -38,12 +38,17 @@ The market is large and already served by store builders, but none of them turns
 | --- | --- | --- | --- |
 | [Zatiq Easy](https://www.zatiqeasy.com/pricing) (Bangladesh) | Store builder, order and inventory tools, courier integration (Pathao, RedX, Steadfast), own payment and courier services, AI help for product images and descriptions | Free; Starter ৳599, Pro ৳1,099, Growth ৳2,499 a month; plus a per-order fee on some plans (5% physical goods on Free) | We generate the whole page design, not just text inside a theme. No per-order fees. Single-product landing pages are the default, not an add-on |
 | [DeshiCommerce](https://futurestartup.com/2024/10/07/deshicommerce-ecommerce-solution-story/) (Bangladesh) | SaaS store builder with RedX, Pathao and bKash integration; customization sold as a service | ৳500, ৳2,000 and ৳4,000 a month (2024) | Same as above; much smaller user base |
+| SeloraX (Bangladesh) | Store builder with AI texts and order tools, sold with support | About ৳2,999 to ৳9,999 a month | Lower price, whole pages from one photo. The name is close to ours, which can confuse buyers and matters for the trademark check |
+| Pathao Commerce (Bangladesh) | Store builder from the courier company, tied to its own delivery | New in this market | We work with every courier, so a seller can change or mix them |
+| Bitcommerz (Bangladesh) | Bangla-first landing pages and order management for Facebook sellers | About ৳1,299 to ৳5,999 a month | AI builds the page and the posts, and orders are checked before they ship |
 | Freelancer + WordPress | Landing page on WooCommerce with a Bangla order form, built per seller | One-off fee plus hosting | We replace the freelancer: minutes instead of days, and marketing content included |
 | Global AI site builders (Durable, Wix AI, Shopify Magic) | Generate a website from a prompt | USD 15–40 a month | Built for card checkout and Western shops; weak Bangla; no cash on delivery or local couriers |
 | Social content AI (Predis.ai, AdCreative.ai, Canva) | Generate ad images and captions | USD 20–40 a month | Content only, no storefront or orders |
 | Meta's own AI ad tools | Generate ad variations inside Ads Manager | Free with ad spend | Only works once the seller is in Ads Manager; we feed them the product images and copy to use there |
 
-Prices for global tools are approximate, from memory; local prices are from the linked pages.
+Prices for global tools are approximate, from memory; local prices are from the linked pages, or were read in December 2026 and can change.
+
+What the local sites look like: all of them use the same kit of blue or purple gradients, icon cards and dashboard collages. Sellora AI is built around large product photos and calm surfaces instead, so it is recognised at a glance.
 
 ### Our position
 
@@ -96,7 +101,7 @@ Version 1 has nine modules. Each module below lists what ships in the first rele
 
 ### 2. Products and catalog
 
-- Product: name, description, price, compare-at price, stock, variants (size, colour), images, category.
+- Product: name, description, price, compare-at price, the seller's own cost (never shown to buyers), stock, variants (size, colour), images, category.
 - Bulk add from a spreadsheet for existing sellers.
 - AI image tools: background removal, clean-up, lifestyle backgrounds (AI plans).
 - Delivery charge rules: inside Dhaka, outside Dhaka, free above an amount.
@@ -118,6 +123,9 @@ Version 1 has nine modules. Each module below lists what ships in the first rele
 - Order list with filters, search, bulk actions, invoice and packing-slip printing.
 - Manual order entry for orders taken by phone or Messenger.
 - Incomplete-order capture: the form saves phone and name as the buyer types, so the seller can call buyers who left.
+- Order tracking for buyers with their phone number and order number.
+- Reviews, only from buyers whose parcel was delivered, shown after the seller has read them.
+- Promo codes: percent, taka or free delivery, with limits.
 - Customer list built from orders, with order history and delivery success rate.
 
 ### 5. Courier
@@ -148,7 +156,7 @@ Version 1 has nine modules. Each module below lists what ships in the first rele
 - Auto-replies to Facebook comments ("price?" → price + order link).
 - Messenger order bot that answers common questions and sends the order link.
 - Win-back and retargeting: WhatsApp template campaigns to past buyers; Pixel audiences guidance.
-- Analytics: page visits, order conversion, best posts, delivery success by area.
+- Analytics: page visits, order conversion, best posts, delivery success by area, and profit after goods, courier, discounts and returns.
 
 ### 9. Billing and platform admin
 
@@ -173,6 +181,7 @@ Four paid plans, priced in taka, with AI sold as monthly credits so AI cost neve
 | Facebook | Share Kit | Page publishing + scheduling | Same | Same |
 | WhatsApp | Off | Order notifications | Notifications + inbox | Notifications + inbox + campaigns |
 | Fake-order protection | Basic checks | Full | Full | Full |
+| Promo codes, reviews, order tracking | Yes | Yes | Yes | Yes |
 | Marketing suite (calendar, auto-replies, Messenger bot, retargeting, analytics) | No | No | No | Yes |
 | Support | Help centre | Chat | Chat | Priority chat + onboarding call |
 

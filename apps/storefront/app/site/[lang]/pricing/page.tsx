@@ -25,6 +25,7 @@ function rows(t: Copy, lang: Language): [string, (f: PlanFeatures) => string][] 
     [r.shops, (f) => n(f.shops)],
     [r.staff, (f) => n(f.staff)],
     [r.couriers, (f) => n(f.couriers, t.prices.all_)],
+    [r.selling, () => t.prices.yes],
     [r.sms, (f) => n(f.smsCodes)],
     [r.facebook, (f) => has(f.facebookPages)],
     [r.whatsapp, (f) => t.prices.whatsapp[f.whatsapp]],
