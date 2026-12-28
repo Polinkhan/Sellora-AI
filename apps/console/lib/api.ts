@@ -105,6 +105,8 @@ export type PrintData = {
 
 export type OrderRow = {
   id: string;
+  /** Of the first product that still has one. */
+  photo: string | null;
   number: number;
   status: OrderStatus;
   source: 'storefront' | 'manual' | 'messenger';
@@ -153,7 +155,7 @@ export type OrderDetail = Omit<OrderRow, 'summary' | 'shipment'> & {
   note: string;
   subtotal: number;
   deliveryCharge: number;
-  items: { id: string; name: string; variantName: string | null; unitPrice: number; quantity: number }[];
+  items: { id: string; name: string; variantName: string | null; unitPrice: number; quantity: number; photo: string | null }[];
   /** The post whose link brought the buyer. */
   post: { id: string; name: string | null } | null;
   events: { id: string; status: OrderStatus; note: string; createdAt: string }[];
@@ -172,7 +174,11 @@ export type Overview = {
   incomplete: number;
   notBooked: number;
   days: { day: string; orders: number; sales: number }[];
-  recent: { id: string; number: number; status: OrderStatus; name: string; total: number; riskLevel: 'low' | 'medium' | 'high'; createdAt: string; items: { name: string; quantity: number }[] }[];
+  recent: { id: string; number: number; status: OrderStatus; name: string; total: number; riskLevel: 'low' | 'medium' | 'high'; createdAt: string; items: { name: string; quantity: number }[]; photo: string | null }[];
+  salesBefore: number;
+  best: { id: string; name: string; sold: number; sales: number; photo: string | null }[];
+  low: { id: string; name: string; option: string | null; stock: number; photo: string | null }[];
+  ended: { delivered: number; returned: number };
   done: { product: boolean; design: boolean; facebook: boolean; courier: boolean; order: boolean };
 };
 

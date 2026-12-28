@@ -29,36 +29,36 @@ export default function CustomerPage() {
       <PageHeader title={c.name} note={t('Customer since {date}', { date: dateTime(c.since) })}>
         <a href={`tel:${c.phone}`} className={buttonClass('secondary')}><Phone aria-hidden />{t('Call {phone}', { phone: c.phone })}</a>
       </PageHeader>
-      <dl className="card grid grid-cols-2 gap-px overflow-hidden bg-line sm:grid-cols-4">
+      <dl className="card grid grid-cols-2 gap-y-6 p-6 sm:grid-cols-4 sm:p-7">
         {facts.map(([label, value]) => (
-          <div key={label} className="bg-white px-5 py-4 sm:px-6 sm:py-5">
-            <dt className="text-sm text-muted">{label}</dt>
-            <dd className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</dd>
+          <div key={label}>
+            <dt className="text-[15px] text-muted">{label}</dt>
+            <dd className="mt-1 text-[34px] font-semibold leading-10 tracking-[-0.04em] tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
       <Card title={t('Delivery')}>
         {c.address && <p>{c.address.address}, {c.address.area}, {placeName(c.address.district)}</p>}
-        <p className="text-sm text-slate">
+        <p className="text-[15px] leading-6 text-muted">
           {finished ? t('Accepted {n} of {total} finished deliveries.', { n: c.delivered, total: finished }) : t('No finished deliveries yet.')}
         </p>
       </Card>
       {c.offers !== 'no' && (
         <Card title={t('Offers on WhatsApp')}>
-          <p className="text-sm text-slate">{c.offers === 'yes' ? t('This buyer asked for offers when ordering.') : t('This buyer gets no more offers. They can ask for them again with their next order.')}</p>
+          <p className="text-[15px] leading-6 text-muted">{c.offers === 'yes' ? t('This buyer asked for offers when ordering.') : t('This buyer gets no more offers. They can ask for them again with their next order.')}</p>
           {c.offers === 'yes' && <Button kind="secondary" className="self-start" onClick={() => void api<CustomerDetail>(`/shops/${shop.id}/customers/${id}/offers/stop`, { method: 'POST' }).then(setData).catch(() => undefined)}>{t('Stop offers')}</Button>}
         </Card>
       )}
-      <ul className="divide-y divide-line overflow-hidden card">
+      <ul className="card overflow-hidden py-1.5">
         {c.orders.map((o) => (
           <li key={o.id}>
-            <Link href={`/orders/${o.id}`} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 px-5 sm:grid-cols-[1fr_auto_80px] py-3.5 transition-colors hover:bg-brand-tint/40">
+            <Link href={`/orders/${o.id}`} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1.5 px-5 py-3.5 sm:grid-cols-[1fr_auto_90px] sm:px-7 transition-colors hover:bg-field">
               <span className="min-w-0">
-                <span className="block font-semibold">#{o.number} <span className="ml-1 text-sm font-normal text-muted">{dateTime(o.createdAt)}</span></span>
-                <span className="block truncate text-sm text-slate">{o.items}</span>
+                <span className="block text-[17px] font-medium tracking-[-0.01em]">#{o.number} <span className="ml-1 text-sm font-normal text-muted">{dateTime(o.createdAt)}</span></span>
+                <span className="block truncate text-[15px] text-muted">{o.items}</span>
               </span>
               <span className="max-sm:order-last"><OrderBadge status={o.status} /></span>
-              <span className="text-right font-semibold tabular-nums">{formatTaka(o.total)}</span>
+              <span className="text-right text-[17px] tabular-nums">{formatTaka(o.total)}</span>
             </Link>
           </li>
         ))}

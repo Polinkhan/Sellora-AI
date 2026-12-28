@@ -102,7 +102,7 @@ export function SectionFields({ section, images, onChange, onImage }: Props) {
   const props = section.props as Record<string, unknown>;
   const fields = FIELDS[section.type];
   const set = (key: string, value: unknown) => onChange({ [key]: value });
-  if (!fields.length) return <p className="text-sm text-slate">{t('The name, price, photos and text come from the product itself.')}</p>;
+  if (!fields.length) return <p className="text-[15px] leading-6 text-muted">{t('The name, price, photos and text come from the product itself.')}</p>;
 
   return (
     <div className="flex flex-col gap-4">
@@ -134,7 +134,7 @@ export function SectionFields({ section, images, onChange, onImage }: Props) {
                 <legend className="mb-1.5 text-sm font-semibold">{t(f.label)}</legend>
                 {f.hint && <p className="text-sm text-muted">{t(f.hint)}</p>}
                 {items.map((item, i) => (
-                  <div key={i} className="flex flex-col gap-2 rounded-xl border border-line p-3">
+                  <div key={i} className="flex flex-col gap-2 rounded-2xl bg-field p-3">
                     {f.fields.map((x) => {
                       const change = (v: string) => set(f.key, items.map((y, n) => (n === i ? { ...y, [x.key]: v } : y)));
                       const common = { 'aria-label': `${t(x.label)} ${i + 1}`, placeholder: t(x.label), value: item[x.key] ?? '' };
@@ -206,10 +206,10 @@ export function Photos({ label, hint, max, ids, images, onChange, onImage }: Pho
       <p className="text-sm font-semibold">{label}</p>
       <div className="flex flex-wrap gap-2">
         {ids.map((id, i) => (
-          <span key={id} className="relative size-20 overflow-hidden rounded-xl bg-paper">
+          <span key={id} className="relative size-20 overflow-hidden rounded-2xl bg-field">
             {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
             {images[id] && <img src={images[id].thumbUrl} alt={`${label} ${i + 1}`} className="size-full object-cover" />}
-            <button type="button" aria-label={t('Remove photo {n}', { n: i + 1 })} onClick={() => onChange(ids.filter((x) => x !== id))} className="absolute right-1 top-1 flex size-7 items-center justify-center rounded-full bg-white leading-none hover:text-danger"><X aria-hidden size={17} /></button>
+            <button type="button" aria-label={t('Remove photo {n}', { n: i + 1 })} onClick={() => onChange(ids.filter((x) => x !== id))} className="absolute right-1 top-1 flex size-7 items-center justify-center rounded-full bg-surface leading-none hover:text-danger"><X aria-hidden size={17} /></button>
           </span>
         ))}
         {(max === 1 || ids.length < max) && (

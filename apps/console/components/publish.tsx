@@ -54,9 +54,9 @@ export function PublishCard({ post, saveCaption, onChange }: { post: Post; /** S
   if (post.status === 'published') {
     return (
       <Card title={t('On Facebook')}>
-        <p className="text-sm text-slate">{post.channel?.name}{post.publishedAt && `, ${dateTime(post.publishedAt)}`}</p>
+        <p className="text-[15px] leading-6 text-muted">{post.channel?.name}{post.publishedAt && `, ${dateTime(post.publishedAt)}`}</p>
         <dl className="flex gap-10">
-          <div><dt className="text-sm text-muted">{t('Orders from this post')}</dt><dd className="text-2xl font-semibold tabular-nums">{formatNumber(post.orders)}</dd></div>
+          <div><dt className="text-sm text-muted">{t('Orders from this post')}</dt><dd className="mt-1 text-[2rem] font-semibold tabular-nums tracking-[-0.04em]">{formatNumber(post.orders)}</dd></div>
         </dl>
         <p className="text-sm text-muted">{t('Counted when a buyer orders within 7 days of opening the link in this post.')}</p>
         <div className="flex flex-wrap gap-2">
@@ -67,7 +67,7 @@ export function PublishCard({ post, saveCaption, onChange }: { post: Post; /** S
     );
   }
   if (!data) return null;
-  if (waiting) return <Card title={t('Publish on Facebook')}><p role="status" className="text-sm text-slate">{t('Publishing…')}</p></Card>;
+  if (waiting) return <Card title={t('Publish on Facebook')}><p role="status" className="text-[15px] leading-6 text-muted">{t('Publishing…')}</p></Card>;
   return (
     <Card title={t('Publish on Facebook')}>
       <ErrorNote>{(error || post.problem) && t(error || post.problem!)}</ErrorNote>
@@ -77,10 +77,10 @@ export function PublishCard({ post, saveCaption, onChange }: { post: Post; /** S
           <Button kind="secondary" className="self-start" disabled={busy} onClick={() => run('DELETE')}>{t('Cancel this time')}</Button>
         </>
       ) : !data.plan.facebook ? (
-        <p className="text-sm text-slate">{t('Part of the {plan} plan and larger ones.', { plan: 'Starter' })} <Link href="/settings/plan" className="font-semibold text-brand hover:underline">{t('See plans')}</Link></p>
+        <p className="text-[15px] leading-6 text-muted">{t('Part of the {plan} plan and larger ones.', { plan: 'Starter' })} <Link href="/settings/plan" className="text-brand hover:underline">{t('See plans')}</Link></p>
       ) : !pages.length ? (
         <>
-          <p className="text-sm text-slate">{data.ready ? t('Connect your Facebook Page once, then publish from here.') : t('Publishing from here opens soon. Until then, share it yourself below.')}</p>
+          <p className="text-[15px] leading-6 text-muted">{data.ready ? t('Connect your Facebook Page once, then publish from here.') : t('Publishing from here opens soon. Until then, share it yourself below.')}</p>
           {data.ready && <Link href="/settings/channels" className={`${buttonClass('secondary')} self-start`}>{t('Connect a Page')}</Link>}
         </>
       ) : (

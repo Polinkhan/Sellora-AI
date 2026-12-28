@@ -33,7 +33,7 @@ import { useT } from '@/lib/i18n';
 import { useShop } from '@/lib/shop';
 import { AiBox, AiProgress, Warnings, useAi, useAiJob } from './ai';
 import { Photos, SECTION_NAMES, SectionFields, VARIANT_NAMES } from './section-fields';
-import { Button, ErrorNote, Field, buttonClass, dateTime, inputClass } from './ui';
+import { Button, ErrorNote, Field, buttonClass, dateTime, inputClass, chipClass, Switch, segmentClass } from './ui';
 
 type Tab = 'sections' | 'template' | 'look' | 'link' | 'history';
 type Saving = 'idle' | 'waiting' | 'saving' | 'failed';
@@ -256,11 +256,11 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-white px-4 py-2.5">
-        <Link href="/design" aria-label={t('Back')} className="grid size-10 place-items-center rounded-lg text-slate hover:bg-paper hover:text-ink"><ArrowLeft aria-hidden size={20} /></Link>
-        <h1 className="min-w-0 truncate font-semibold">{preview.product?.name ?? t('Home page')}</h1>
-        <span role="status" className={`text-sm ${saving === 'failed' ? 'font-semibold text-danger' : 'text-muted'}`}>{t(status)}</span>
-        {saving === 'failed' && <button type="button" onClick={() => void saveNow()} className="text-sm font-semibold text-brand">{t('Try again')}</button>}
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface px-3 py-2.5 sm:px-4">
+        <Link href="/design" aria-label={t('Back')} className="grid size-10 place-items-center rounded-full text-slate transition-colors hover:bg-field hover:text-ink"><ArrowLeft aria-hidden size={20} /></Link>
+        <h1 className="min-w-0 truncate text-[17px] font-semibold tracking-[-0.015em]">{preview.product?.name ?? t('Home page')}</h1>
+        <span role="status" className={`text-[15px] ${saving === 'failed' ? 'font-semibold text-danger' : 'text-muted'}`}>{t(status)}</span>
+        {saving === 'failed' && <button type="button" onClick={() => void saveNow()} className="text-[15px] text-brand">{t('Try again')}</button>}
         <div className="ml-auto flex items-center gap-2">
           <Button kind="secondary" className="lg:hidden" onClick={() => setShowPreview(!showPreview)}>{showPreview ? t('Edit') : t('Preview')}</Button>
           <Button kind="secondary" disabled={!past.length || busy} onClick={undo}>{t('Undo')}</Button>
@@ -269,27 +269,27 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
       </header>
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[400px_1fr]">
-        <div className={`min-h-0 flex-col border-r border-line bg-white ${showPreview ? 'hidden lg:flex' : 'flex'}`}>
-          <div role="tablist" className="flex border-b border-line px-2">
+        <div className={`min-h-0 flex-col border-r border-line bg-surface ${showPreview ? 'hidden lg:flex' : 'flex'}`}>
+          <div role="tablist" className="mx-4 mt-4 flex rounded-full bg-field p-1">
             {TABS.map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`h-11 flex-1 border-b-2 text-sm font-semibold ${tab === id ? 'border-brand text-brand' : 'border-transparent text-slate hover:text-ink'}`}>
+              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`${segmentClass(tab === id)} flex-1 !px-1`}>
                 {t(label)}
               </button>
             ))}
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
             <ErrorNote>{error}</ErrorNote>
-            {notice && <p role="status" className="rounded-xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand">{t(notice)}</p>}
+            {notice && <p role="status" className="rounded-2xl bg-brand-tint px-5 py-3.5 text-[15px] text-brand">{t(notice)}</p>}
             {tab === 'sections' && (
               <>
                 <Warnings items={warnings} />
                 <ol className="flex flex-col gap-2">
                   {spec.sections.map((s, i) => (
-                    <li key={s.id} className={`rounded-xl border ${open === s.id ? 'border-brand' : 'border-line'}`}>
+                    <li key={s.id} className={`rounded-2xl transition-colors ${open === s.id ? 'bg-surface shadow-[inset_0_0_0_2px_var(--color-brand)]' : 'bg-field hover:bg-field-strong'}`}>
                       <div className="flex items-center">
-                        <button type="button" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)} className="min-w-0 flex-1 px-3.5 py-3 text-left">
-                          <span className={`block text-sm font-semibold ${s.hidden ? 'text-muted' : ''}`}>{t(SECTION_NAMES[s.type])}</span>
-                          <span className="block truncate text-xs text-muted">
+                        <button type="button" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)} className="min-w-0 flex-1 px-4 py-3 text-left">
+                          <span className={`block text-[15px] font-medium ${s.hidden ? 'text-muted' : ''}`}>{t(SECTION_NAMES[s.type])}</span>
+                          <span className="block truncate text-sm text-muted">
                             {s.hidden ? t('Hidden') : isSectionEmpty(s, photos) ? t('Not shown until you fill it in') : ('heading' in s.props && s.props.heading) || t(VARIANT_NAMES[s.variant] ?? s.variant)}
                           </span>
                         </button>
@@ -297,7 +297,7 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
                         <IconButton label={t('Move {name} down', { name: t(SECTION_NAMES[s.type]) })} disabled={i === spec.sections.length - 1} onClick={() => move(i, 1)}><ArrowDown aria-hidden size={17} /></IconButton>
                       </div>
                       {open === s.id && (
-                        <div className="flex flex-col gap-4 border-t border-line p-3.5">
+                        <div className="flex flex-col gap-4 border-t border-line p-4">
                           {VARIANTS[s.type].length > 1 && (
                             <Choice label={t('Layout')} options={VARIANTS[s.type].map((v) => [v, t(VARIANT_NAMES[v] ?? v)])} value={s.variant} onChange={(variant) => patch(s.id, { variant } as Partial<Section>)} />
                           )}
@@ -311,12 +311,12 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
                             (sectionJob.busy ? (
                               <AiProgress type="section" job={sectionJob.job} />
                             ) : (
-                              <button type="button" onClick={() => sectionJob.start({ type: 'section', key: pageKey, section: s, language, notes: '' })} className="self-start text-sm font-semibold text-brand hover:underline">
+                              <button type="button" onClick={() => sectionJob.start({ type: 'section', key: pageKey, section: s, language, notes: '' })} className="self-start text-[15px] text-brand hover:underline">
                                 {t('Rewrite with AI ({n} credits)', { n: CREDIT_COSTS.section })}
                               </button>
                             ))}
                           <ErrorNote>{sectionJob.error && t(sectionJob.error)}</ErrorNote>
-                          <div className="flex gap-4 border-t border-line pt-3 text-sm font-semibold">
+                          <div className="flex gap-4 border-t border-line pt-3.5 text-[15px]">
                             <button type="button" className="text-slate hover:text-ink" onClick={() => patch(s.id, { hidden: !s.hidden })}>{s.hidden ? t('Show') : t('Hide')}</button>
                             {spec.sections.length < MAX_SECTIONS && s.type !== 'buy' && s.type !== 'order' && (
                               <button type="button" className="text-slate hover:text-ink" onClick={() => setSections([...spec.sections.slice(0, i + 1), { ...s, id: crypto.randomUUID() }, ...spec.sections.slice(i + 1)])}>{t('Duplicate')}</button>
@@ -343,14 +343,14 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
                   <input aria-label={t('Anything to mention?')} placeholder={t('Anything to mention? For example: Eid offer')} maxLength={500} className={inputClass} value={wish} onChange={(e) => setWish(e.target.value)} />
                   <Button className="self-start" onClick={() => pageJob.start({ type: 'page', key: pageKey, language, notes: wish })}>{t('Write the page')}</Button>
                 </AiBox>
-                <h2 className="mt-2 text-sm font-semibold">{t('Or start from a template')}</h2>
-                <p className="text-sm text-slate">{t('A template replaces the sections on this page. Undo brings your page back, and buyers see nothing until you publish.')}</p>
+                <h2 className="mt-3 text-[17px] font-semibold tracking-[-0.015em]">{t('Or start from a template')}</h2>
+                <p className="text-[15px] leading-6 text-muted">{t('A template replaces the sections on this page. Undo brings your page back, and buyers see nothing until you publish.')}</p>
                 {(Object.keys(TEMPLATES) as TemplateId[]).map((id) => (
-                  <button key={id} type="button" onClick={() => { change({ ...pageFromTemplate(id, kind, language), seo: spec.seo }); setOpen(null); }} className="flex items-start gap-3.5 rounded-xl border border-line p-3.5 text-left hover:border-muted">
+                  <button key={id} type="button" onClick={() => { change({ ...pageFromTemplate(id, kind, language), seo: spec.seo }); setOpen(null); }} className="flex items-start gap-4 rounded-2xl bg-field p-4 text-left transition-colors hover:bg-field-strong">
                     <Sketch template={id} kind={kind} language={language} />
                     <span>
-                      <span className="block font-semibold">{t(TEMPLATES[id].name)}</span>
-                      <span className="mt-0.5 block text-sm text-slate">{t(TEMPLATES[id].description)}</span>
+                      <span className="block text-[15px] font-medium">{t(TEMPLATES[id].name)}</span>
+                      <span className="mt-0.5 block text-sm text-muted">{t(TEMPLATES[id].description)}</span>
                     </span>
                   </button>
                 ))}
@@ -376,7 +376,7 @@ export function PageEditor({ pageKey, initial }: { pageKey: string; initial: Edi
         <div className={`min-h-0 flex-col items-center gap-3 bg-paper p-3 lg:p-5 ${showPreview ? 'flex' : 'hidden lg:flex'}`}>
           <div className="hidden items-center gap-4 lg:flex">
             <Choice options={[['phone', t('Phone')], ['computer', t('Computer')]]} value={phone ? 'phone' : 'computer'} onChange={(v) => setPhone(v === 'phone')} />
-            {publishedAt && <a href={shop.url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-brand hover:underline">{t('Open my shop')}</a>}
+            {publishedAt && <a href={shop.url} target="_blank" rel="noreferrer" className="text-[15px] text-brand hover:underline">{t('Open my shop')}</a>}
           </div>
           <PreviewFrame spec={spec} images={images} data={preview} focus={open} phone={phone} src={`${storefrontUrl(shop.subdomain)}/preview`} />
         </div>
@@ -392,10 +392,10 @@ function IconButton({ label, children, ...props }: { label: string; disabled: bo
 function Choice({ label, options, value, onChange }: { label?: string; options: [string, string][]; value: string; onChange: (v: string) => void }) {
   return (
     <div role="group" aria-label={label ?? options.map((o) => o[1]).join(' / ')} className="flex flex-col gap-1.5">
-      {label && <p className="text-sm font-semibold">{label}</p>}
+      {label && <p className="text-[15px] font-medium">{label}</p>}
       <div className="flex flex-wrap gap-1.5">
         {options.map(([id, name]) => (
-          <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)} className={`h-9 rounded-lg border px-3 text-sm font-semibold ${value === id ? 'border-brand bg-brand text-white' : 'border-line bg-white text-slate hover:border-muted'}`}>{name}</button>
+          <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)} className={chipClass(value === id)}>{name}</button>
         ))}
       </div>
     </div>
@@ -409,18 +409,18 @@ function Look({ spec, own, shopTheme, onChange }: { spec: PageSpec; own: boolean
   return (
     <div className="flex flex-col gap-5">
       {own && (
-        <label className="flex items-center gap-3 text-sm font-semibold">
-          <input type="checkbox" className="size-5 accent-brand" checked={spec.theme === null} onChange={(e) => onChange(e.target.checked ? null : theme)} />
+        <label className="flex cursor-pointer items-center justify-between gap-4 text-[15px] font-medium">
           {t('Same look as the home page')}
+          <Switch checked={spec.theme === null} onChange={(e) => onChange(e.target.checked ? null : theme)} />
         </label>
       )}
       {(!own || spec.theme) && (
         <>
           <div role="group" aria-label={t('Colour')} className="flex flex-col gap-1.5">
-            <p className="text-sm font-semibold">{t('Colour')}</p>
+            <p className="text-[15px] font-medium">{t('Colour')}</p>
             <div className="grid grid-cols-2 gap-2">
               {(Object.keys(PALETTES) as PaletteId[]).map((id) => (
-                <button key={id} type="button" aria-pressed={theme.palette === id} onClick={() => set({ palette: id })} className={`flex h-12 items-center gap-3 rounded-xl border px-3 text-sm font-semibold ${theme.palette === id ? 'border-2 border-brand' : 'border-line hover:border-muted'}`}>
+                <button key={id} type="button" aria-pressed={theme.palette === id} onClick={() => set({ palette: id })} className={`flex h-12 items-center gap-3 rounded-2xl px-3.5 text-[15px] transition-colors ${theme.palette === id ? 'bg-surface shadow-[inset_0_0_0_2px_var(--color-brand)]' : 'bg-field hover:bg-field-strong'}`}>
                   <span aria-hidden className="size-6 rounded-full" style={{ background: PALETTES[id].accent }} />
                   {t(PALETTES[id].name)}
                 </button>
@@ -445,7 +445,7 @@ function LinkSettings({ spec, images, name, onImage, onChange }: { spec: PageSpe
   const seo = spec.seo ?? NO_SEO;
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-slate">{t('This is what people see on Google, Facebook and WhatsApp when someone shares this page.')}</p>
+      <p className="text-[15px] leading-6 text-muted">{t('This is what people see on Google, Facebook and WhatsApp when someone shares this page.')}</p>
       <Field label={t('Title')} hint={t('Leave empty to use the name and price.')}><input className={inputClass} maxLength={70} placeholder={name} value={seo.title} onChange={(e) => onChange({ title: e.target.value }, 'seo-title')} /></Field>
       <Field label={t('Description')} hint={t('One or two sentences.')}><textarea rows={3} maxLength={200} className={`${inputClass} h-auto py-2.5`} value={seo.description} onChange={(e) => onChange({ description: e.target.value }, 'seo-text')} /></Field>
       <Photos label={t('Photo')} hint={t('Without one, a product photo is used. Wide photos work best.')} max={1} ids={seo.imageId ? [seo.imageId] : []} images={images} onImage={onImage} onChange={(ids) => onChange({ imageId: ids[0] ?? null })} />
@@ -463,21 +463,21 @@ function History({ base, publishedAt, busy, onRestore, onStandard }: { base: str
   }, [base, publishedAt]);
 
   if (error) return <ErrorNote>{error}</ErrorNote>;
-  if (!versions) return <p className="text-sm text-slate">{t('Loading history…')}</p>;
+  if (!versions) return <p className="text-[15px] leading-6 text-muted">{t('Loading history…')}</p>;
   return (
     <>
-      {!versions.length && <p className="text-sm text-slate">{t('Each time you publish, the page is kept here so you can go back to it.')}</p>}
+      {!versions.length && <p className="text-[15px] leading-6 text-muted">{t('Each time you publish, the page is kept here so you can go back to it.')}</p>}
       <ul className="divide-y divide-line">
         {versions.map((v) => (
-          <li key={v.id} className="flex min-h-12 items-center justify-between gap-3 text-sm">
-            <span className="font-medium">{dateTime(v.createdAt)}</span>
-            {v.live ? <span className="font-semibold text-brand">{t('Live now')}</span> : <button type="button" disabled={busy} onClick={() => onRestore(v.id)} className="font-semibold text-slate hover:text-ink">{t('Open this version')}</button>}
+          <li key={v.id} className="flex min-h-12 items-center justify-between gap-3 text-[15px]">
+            <span>{dateTime(v.createdAt)}</span>
+            {v.live ? <span className="text-brand">{t('Live now')}</span> : <button type="button" disabled={busy} onClick={() => onRestore(v.id)} className="text-slate hover:text-ink">{t('Open this version')}</button>}
           </li>
         ))}
       </ul>
       {publishedAt &&
         (asking ? (
-          <div className="flex flex-col gap-2 rounded-xl border border-line p-3.5">
+          <div className="flex flex-col gap-2 rounded-2xl bg-field p-4">
             <p className="text-sm">{t('Take your design off the shop and show the standard page? It stays in this history.')}</p>
             <div className="flex gap-2">
               <Button kind="danger" disabled={busy} onClick={() => { setAsking(false); onStandard(); }}>{t('Use standard page')}</Button>
@@ -495,7 +495,7 @@ function History({ base, publishedAt, busy, onRestore, onStandard }: { base: str
 function Sketch({ template, kind, language }: { template: TemplateId; kind: EditorPage['kind']; language: Language }) {
   const { accent, tint } = PALETTES[TEMPLATES[template].theme.palette];
   return (
-    <span aria-hidden className="flex w-16 shrink-0 flex-col gap-1 rounded-md border border-line p-1">
+    <span aria-hidden className="flex w-16 shrink-0 flex-col gap-1 rounded-lg bg-white p-1.5">
       {pageFromTemplate(template, kind, language).sections.map((s) => {
         if (s.type === 'hero') return <span key={s.id} className="h-7 rounded-sm" style={{ background: accent }} />;
         if (s.type === 'products' || s.type === 'gallery' || s.type === 'benefits') {
@@ -532,5 +532,5 @@ function PreviewFrame({ spec, images, data, focus, phone, src }: FrameProps) {
     frame.current?.contentWindow?.postMessage({ type: 'sellora:preview', spec, focus, data: { ...data, images } }, origin);
   }, [ready, spec, images, data, focus, origin]);
 
-  return <iframe ref={frame} src={src} title={t('Page preview')} className={`min-h-0 w-full flex-1 card ${phone ? 'max-w-[400px]' : ''}`} />;
+  return <iframe ref={frame} src={src} title={t('Page preview')} className={`min-h-0 w-full flex-1 bg-white ${phone ? 'float max-w-[400px] rounded-[36px]' : 'rounded-[20px]'}`} />;
 }

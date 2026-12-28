@@ -5,7 +5,7 @@ import { useState } from 'react';
 import type { Image } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { AiBox, AiCost, AiProgress, Warnings, useAiJob, type AiOverview } from './ai';
-import { Button, ErrorNote, inputClass } from './ui';
+import { Button, ErrorNote, inputClass, chipClass } from './ui';
 
 /** Writes or improves the description. The seller's own text comes back with one click. */
 export function WriteDescription({ ai, name, text, imageIds, language, onText }: { ai: AiOverview | null; name: string; text: string; imageIds: string[]; language: Language; onText: (text: string) => void }) {
@@ -46,7 +46,6 @@ export function PhotoTools({ ai, images, onImage, onClose }: { ai: AiOverview | 
   const [notes, setNotes] = useState('');
   const state = useAiJob(({ result }) => result?.image && onImage(result.image, from));
   const type = scene === 'none' ? 'cutout' : 'scene';
-  const chip = (on: boolean) => `h-10 rounded-lg border px-3.5 text-sm font-semibold ${on ? 'border-brand bg-brand text-white' : 'border-line bg-white text-slate hover:border-muted'}`;
   return (
     <AiBox type={type} title="Change the background" text="Your product stays as it is. The new photo is added next to the original." ai={ai} state={state}>
       <div className="flex flex-wrap gap-2">
@@ -58,9 +57,9 @@ export function PhotoTools({ ai, images, onImage, onClose }: { ai: AiOverview | 
         ))}
       </div>
       <div role="group" aria-label={t('Background')} className="flex flex-wrap gap-2">
-        <button type="button" aria-pressed={scene === 'none'} onClick={() => setScene('none')} className={chip(scene === 'none')}>{t('Plain white')}</button>
+        <button type="button" aria-pressed={scene === 'none'} onClick={() => setScene('none')} className={chipClass(scene === 'none')}>{t('Plain white')}</button>
         {(Object.keys(SCENES) as SceneId[]).map((id) => (
-          <button key={id} type="button" aria-pressed={scene === id} onClick={() => setScene(id)} className={chip(scene === id)}>{t(SCENES[id].en)}</button>
+          <button key={id} type="button" aria-pressed={scene === id} onClick={() => setScene(id)} className={chipClass(scene === id)}>{t(SCENES[id].en)}</button>
         ))}
       </div>
       {scene !== 'none' && <input aria-label={t('What should be in the picture?')} placeholder={t('Anything special? For example: a blue tablecloth')} maxLength={200} className={inputClass} value={notes} onChange={(e) => setNotes(e.target.value)} />}

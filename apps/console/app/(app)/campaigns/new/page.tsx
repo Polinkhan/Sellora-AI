@@ -14,7 +14,7 @@ import { BACK_TEXT,
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
-import { BackArrow, Button, Card, ErrorNote, Field, PageHeader, Skeleton, backClass, inputClass } from '@/components/ui';
+import { BackArrow, Button, Card, ErrorNote, Field, PageHeader, Skeleton, backClass, inputClass, chipClass } from '@/components/ui';
 import { api, errorMessage, type Product } from '@/lib/api';
 import { useT, formatNumber } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
@@ -77,19 +77,19 @@ export default function NewCampaignPage() {
     }
   }
 
-  const radio = 'flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4 has-checked:border-brand has-checked:bg-brand-tint';
+  const radio = 'flex cursor-pointer items-start gap-3 rounded-2xl bg-field p-4 text-[15px] transition-colors hover:bg-field-strong has-checked:bg-brand-tint has-checked:shadow-[inset_0_0_0_2px_var(--color-brand)]';
   return (
     <>
       <Link href="/campaigns" className={backClass}><BackArrow />{t('Back to campaigns')}</Link>
       <PageHeader title={t('New campaign')} />
-      <form onSubmit={send} className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
-        <div className="flex flex-col gap-6">
+      <form onSubmit={send} className="grid items-start gap-5 lg:grid-cols-[1fr_360px]">
+        <div className="flex flex-col gap-5">
           <Card title={t('What is it about?')}>
             <div className="grid gap-3 sm:grid-cols-3">
               {CAMPAIGN_KINDS.map((k) => (
                 <label key={k} className={radio}>
-                  <input type="radio" name="kind" className="mt-1 accent-brand" checked={kind === k} onChange={() => { setKind(k); if (k === 'back') setWho('quiet'); }} />
-                  <span><span className="block font-semibold">{t(CAMPAIGN_NAMES[k])}</span><span className="block text-sm text-slate">{t(ABOUT[k])}</span></span>
+                  <input type="radio" name="kind" className="mt-1" checked={kind === k} onChange={() => { setKind(k); if (k === 'back') setWho('quiet'); }} />
+                  <span><span className="block font-medium">{t(CAMPAIGN_NAMES[k])}</span><span className="mt-0.5 block text-sm text-muted">{t(ABOUT[k])}</span></span>
                 </label>
               ))}
             </div>
@@ -107,45 +107,45 @@ export default function NewCampaignPage() {
           </Card>
           <Card title={t('Who gets it?')}>
             <div className="flex flex-col gap-3">
-              <label className={radio}><input type="radio" name="who" className="mt-1 accent-brand" checked={who === 'all'} onChange={() => setWho('all')} /><span className="font-semibold">{t('Everyone who wants offers')}</span></label>
+              <label className={radio}><input type="radio" name="who" className="mt-1" checked={who === 'all'} onChange={() => setWho('all')} /><span className="font-medium">{t('Everyone who wants offers')}</span></label>
               <label className={radio}>
-                <input type="radio" name="who" className="mt-1 accent-brand" checked={who === 'quiet'} onChange={() => setWho('quiet')} />
-                <span className="flex flex-1 flex-wrap items-center justify-between gap-2"><span className="font-semibold">{t('No order for a while')}</span>
+                <input type="radio" name="who" className="mt-1" checked={who === 'quiet'} onChange={() => setWho('quiet')} />
+                <span className="flex flex-1 flex-wrap items-center justify-between gap-2"><span className="font-medium">{t('No order for a while')}</span>
                   {who === 'quiet' && <select aria-label={t('For how long')} className={`${inputClass} !w-auto`} value={days} onChange={(e) => setDays(Number(e.target.value))}>{QUIET_DAYS.map((d) => <option key={d} value={d}>{t('{n} days', { n: d })}</option>)}</select>}
                 </span>
               </label>
               <label className={radio}>
-                <input type="radio" name="who" className="mt-1 accent-brand" checked={who === 'product'} onChange={() => setWho('product')} />
-                <span className="flex flex-1 flex-wrap items-center justify-between gap-2"><span className="font-semibold">{t('Bought a certain product')}</span>
+                <input type="radio" name="who" className="mt-1" checked={who === 'product'} onChange={() => setWho('product')} />
+                <span className="flex flex-1 flex-wrap items-center justify-between gap-2"><span className="font-medium">{t('Bought a certain product')}</span>
                   {who === 'product' && <select aria-label={t('Product they bought')} required className={`${inputClass} sm:!w-60`} value={boughtId} onChange={(e) => setBoughtId(e.target.value)}><option value="">{t('Choose a product')}</option>{products?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}
                 </span>
               </label>
             </div>
-            <p className="text-sm text-slate">{t('Buyers on your blocklist and those who got a campaign in the last 7 days are left out.')}</p>
+            <p className="text-[15px] leading-6 text-muted">{t('Buyers on your blocklist and those who got a campaign in the last 7 days are left out.')}</p>
           </Card>
           <Card title={t('When?')}>
             <div className="flex flex-wrap gap-2">
-              <Button kind={at ? 'secondary' : 'primary'} onClick={() => setAt('')}>{t('As soon as possible')}</Button>
-              {[['11:00', 'Next 11 AM'], ['16:00', 'Next 4 PM'], ['19:30', 'Next 7:30 PM']].map(([hour, label]) => <Button key={hour} kind={at.endsWith(hour!) ? 'primary' : 'secondary'} onClick={() => setAt(next(hour!))}>{t(label!)}</Button>)}
+              <button type="button" aria-pressed={!at} onClick={() => setAt('')} className={chipClass(!at)}>{t('As soon as possible')}</button>
+              {[['11:00', 'Next 11 AM'], ['16:00', 'Next 4 PM'], ['19:30', 'Next 7:30 PM']].map(([hour, label]) => <button key={hour} type="button" aria-pressed={at.endsWith(hour!)} onClick={() => setAt(next(hour!))} className={chipClass(at.endsWith(hour!))}>{t(label!)}</button>)}
             </div>
             <Field label={t('Date and time in Bangladesh')}>
               <input type="datetime-local" className={`${inputClass} sm:max-w-sm`} min={dhaka(Date.now())} max={dhaka(Date.now() + MAX_SCHEDULE_DAYS * 24 * 60 * 60_000)} value={at} onChange={(e) => setAt(e.target.value)} />
             </Field>
-            <p className="text-sm text-slate">{t('Messages only go out between 9 in the morning and 9 in the evening.')}</p>
+            <p className="text-[15px] leading-6 text-muted">{t('Messages only go out between 9 in the morning and 9 in the evening.')}</p>
           </Card>
         </div>
-        <div className="flex flex-col gap-6 lg:sticky lg:top-6">
+        <div className="flex flex-col gap-5 lg:sticky lg:top-20">
           <Card title={t('Preview')}>
             <div className="rounded-2xl bg-brand-tint p-3">
-              <p lang={data.language} className="whitespace-pre-line break-words rounded-xl bg-white p-3 text-sm leading-relaxed">{message}</p>
-              <p lang={data.language} className="mt-1.5 rounded-xl bg-white p-2.5 text-center text-sm font-semibold text-brand">{STOP_BUTTON[data.language]}</p>
+              <p lang={data.language} className="whitespace-pre-line break-words rounded-xl bg-surface p-3 text-sm leading-relaxed">{message}</p>
+              <p lang={data.language} className="mt-1.5 rounded-xl bg-surface p-2.5 text-center text-sm font-semibold text-brand">{STOP_BUTTON[data.language]}</p>
             </div>
-            <dl className="grid grid-cols-[1fr_auto] gap-y-2 text-sm">
-              <dt className="text-slate">{t('Buyers who get it')}</dt><dd className="text-right font-semibold tabular-nums">{count === null || count === undefined ? '–' : formatNumber(count)}</dd>
-              <dt className="text-slate">{t('Meta charges you about')}</dt><dd className="text-right font-semibold tabular-nums">${((count ?? 0) * WHATSAPP_RATES.marketing).toFixed(2)}</dd>
+            <dl className="grid grid-cols-[1fr_auto] gap-y-2.5 text-[15px]">
+              <dt className="text-muted">{t('Buyers who get it')}</dt><dd className="text-right font-semibold tabular-nums">{count === null || count === undefined ? '–' : formatNumber(count)}</dd>
+              <dt className="text-muted">{t('Meta charges you about')}</dt><dd className="text-right font-semibold tabular-nums">${((count ?? 0) * WHATSAPP_RATES.marketing).toFixed(2)}</dd>
             </dl>
-            <p className="text-sm text-slate">{t('You pay Meta directly, only for messages that arrive.')}</p>
-            {(count ?? 0) > NEW_NUMBER_LIMIT && <p className="text-sm text-slate">{t('A new WhatsApp number can write to about {n} people a day. Meta raises this by itself when buyers like your messages.', { n: NEW_NUMBER_LIMIT })}</p>}
+            <p className="text-[15px] leading-6 text-muted">{t('You pay Meta directly, only for messages that arrive.')}</p>
+            {(count ?? 0) > NEW_NUMBER_LIMIT && <p className="text-[15px] leading-6 text-muted">{t('A new WhatsApp number can write to about {n} people a day. Meta raises this by itself when buyers like your messages.', { n: NEW_NUMBER_LIMIT })}</p>}
             {count === 0 && <p className="text-sm text-danger">{t('Nobody would get this right now. Choose other buyers.')}</p>}
             {!approved && <p className="text-sm text-danger">{t('Meta has not approved this message yet. It usually takes a few minutes, sometimes a day.')}</p>}
             <ErrorNote>{error && t(error)}</ErrorNote>

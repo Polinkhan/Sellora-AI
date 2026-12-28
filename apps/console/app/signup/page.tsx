@@ -1,14 +1,14 @@
 'use client';
 
 import { SHOP_CATEGORIES, suggestSubdomain, toAsciiDigits, type SellerType, type ShopCategory } from '@sellora/shared';
-import { HumanCheck } from '@sellora/ui';
-import { Check, MessageCircle, Truck } from 'lucide-react';
+import { HumanCheck, Wordmark, buttonClass, chipClass, inputClass } from '@sellora/ui';
+import { Check } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Invites } from '@/components/invites';
-import { formatTaka, useLanguage, useT } from '@/lib/i18n';
+import { useLanguage, useT } from '@/lib/i18n';
 import { CHOSEN } from '@/lib/shop';
-import sample from './sample.webp';
+import photo from './seller.webp';
 import { ApiError, api, siteUrl, storefrontUrl } from '@/lib/api';
 
 type Step = 'phone' | 'code' | 'type' | 'shop';
@@ -22,7 +22,11 @@ const CATEGORY_LABELS: Record<ShopCategory, string> = {
   other: 'Other',
 };
 
-const bigButton = 'h-14 rounded-xl bg-brand text-[17px] font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.16),0_8px_20px_-8px_rgb(6_37_29/0.5)] transition-colors hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50';
+const bigButton = `${buttonClass('primary')} !h-14 !text-[17px]`;
+const title = 'display text-[2.6rem] leading-[1.05] sm:text-[3.1rem] lang-bn:leading-[1.3]';
+const hint = 'text-[17px] leading-[1.5] text-muted lang-bn:leading-[1.7]';
+const label = 'flex flex-col gap-2 text-[15px] font-medium';
+const big = `${inputClass} !h-14 !text-[19px]`;
 
 const STEPS: Step[] = ['phone', 'code', 'type', 'shop'];
 
@@ -118,41 +122,36 @@ export default function SignupPage() {
   const stepIndex = STEPS.indexOf(step);
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1fr_1.05fr]">
-    <main className="mx-auto flex w-full max-w-[460px] flex-col px-5 pb-10 pt-6 lg:pt-10">
-      <header className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span aria-hidden className="flex size-8 items-center justify-center rounded-[9px] bg-brand">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.2 5.8L20 10l-5.8 2.2L12 18l-2.2-5.8L4 10l5.8-2.2z" /></svg>
-          </span>
-          <span className="text-xl font-semibold tracking-tight">Sellora AI</span>
-        </div>
-        <button type="button" onClick={() => setLanguage(language === 'bn' ? 'en' : 'bn')} className="ml-auto mr-4 h-11 px-2 text-sm font-semibold text-brand hover:underline">
+    <div className="grid min-h-screen bg-surface lg:grid-cols-2">
+    <main className="mx-auto flex w-full max-w-[520px] flex-col px-6 pb-12 pt-6 sm:px-10">
+      <header className="flex h-11 items-center justify-between">
+        <a href={siteUrl('/', language)}><Wordmark size={27} /></a>
+        <button type="button" onClick={() => setLanguage(language === 'bn' ? 'en' : 'bn')} className="h-11 rounded-full px-3 text-[15px] text-muted transition-colors hover:text-ink">
           {language === 'bn' ? 'English' : 'বাংলা'}
         </button>
-        <span className="text-sm font-medium text-muted">{t('Step {n} of {total}', { n: stepIndex + 1, total: STEPS.length })}</span>
       </header>
 
-      <div className="mt-5 flex gap-1.5" aria-hidden>
+      <div className="flex flex-1 flex-col justify-center py-10">
+      <div className="mb-9 flex items-center gap-2" role="img" aria-label={t('Step {n} of {total}', { n: stepIndex + 1, total: STEPS.length })}>
         {STEPS.map((s, i) => (
-          <div key={s} className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= stepIndex ? 'bg-brand' : 'bg-line'}`} />
+          <span key={s} className={`h-1.5 rounded-full transition-[width,background-color] duration-500 ease-out ${i === stepIndex ? 'w-8 bg-brand' : i < stepIndex ? 'w-1.5 bg-brand' : 'w-1.5 bg-field-strong'}`} />
         ))}
       </div>
 
       {error && (
-        <p role="alert" className="mt-6 rounded-xl bg-danger-tint px-4 py-3 text-sm font-medium text-danger">
+        <p role="alert" className="mb-7 rounded-2xl bg-danger-tint px-5 py-4 text-[15px] font-medium text-danger">
           {t(error)}
         </p>
       )}
 
       {step === 'phone' && (
-        <form onSubmit={sendCode} className="mt-10 flex animate-in flex-col gap-6">
-          <h1 className="text-[36px] font-semibold leading-[1.1] tracking-[-0.03em]">{t('Start your online shop')}</h1>
-          <p className="text-slate">{t('Add one photo. Sellora AI builds the shop, the posts and the order form.')}</p>
-          <label className="flex flex-col gap-2 text-sm font-semibold">
+        <form onSubmit={sendCode} className="flex animate-in flex-col gap-6">
+          <h1 className={title}>{t('Start your online shop')}</h1>
+          <p className={hint}>{t('Add one photo. Sellora AI builds the shop, the posts and the order form.')}</p>
+          <label className={label}>
             {t('Mobile number')}
             <input
-              className="field h-14 px-4 text-lg font-normal"
+              className={big}
               type="tel"
               inputMode="numeric"
               autoComplete="tel"
@@ -164,18 +163,18 @@ export default function SignupPage() {
           </label>
           <HumanCheck key={String(busy)} onToken={setHuman} language={language} />
           <PrimaryButton busy={busy}>{t('Send code')}</PrimaryButton>
-          <p className="text-center text-xs text-muted">{t('By continuing you agree to our')} <a href={siteUrl('/terms', language)} target="_blank" rel="noreferrer" className="underline">{t('Terms')}</a> {t('and')} <a href={siteUrl('/privacy', language)} target="_blank" rel="noreferrer" className="underline">{t('Privacy Policy')}</a>{language === 'bn' ? '।' : '.'}</p>
+          <p className="text-center text-sm text-muted">{t('By continuing you agree to our')} <a href={siteUrl('/terms', language)} target="_blank" rel="noreferrer" className="underline">{t('Terms')}</a> {t('and')} <a href={siteUrl('/privacy', language)} target="_blank" rel="noreferrer" className="underline">{t('Privacy Policy')}</a>{language === 'bn' ? '।' : '.'}</p>
         </form>
       )}
 
       {step === 'code' && (
-        <form onSubmit={verify} className="mt-10 flex animate-in flex-col gap-6">
-          <h1 className="text-[32px] font-semibold leading-[1.15] tracking-[-0.025em]">{t('Enter the code')}</h1>
-          <p className="text-slate">{t('We sent a 6-digit code to {phone}.', { phone })}</p>
-          <label className="flex flex-col gap-2 text-sm font-semibold">
+        <form onSubmit={verify} className="flex animate-in flex-col gap-6">
+          <h1 className={title}>{t('Enter the code')}</h1>
+          <p className={hint}>{t('We sent a 6-digit code to {phone}.', { phone })}</p>
+          <label className={label}>
             {t('Code')}
             <input
-              className="field h-16 px-4 text-center text-3xl font-semibold tracking-[0.4em]"
+              className={`${inputClass} !h-18 text-center !text-[2rem] font-semibold tabular-nums tracking-[0.35em]`}
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
@@ -184,7 +183,7 @@ export default function SignupPage() {
               required
             />
           </label>
-          <button type="button" className="self-start text-sm font-semibold text-brand" onClick={() => setStep('phone')}>
+          <button type="button" className="h-11 self-start text-[15px] font-medium text-brand" onClick={() => setStep('phone')}>
             {t('Use a different number')}
           </button>
           <PrimaryButton busy={busy}>{t('Verify')}</PrimaryButton>
@@ -192,9 +191,9 @@ export default function SignupPage() {
       )}
 
       {step === 'type' && (
-        <div className="mt-10 flex animate-in flex-col gap-4">
+        <div className="flex animate-in flex-col gap-4">
           <Invites onJoined={() => router.replace('/dashboard')} />
-          <h1 className="text-[32px] font-semibold leading-[1.15] tracking-[-0.025em]">{t('Where is your business today?')}</h1>
+          <h1 className={title}>{t('Where is your business today?')}</h1>
           {(
             [
               ['new', "I'm starting something new", "Start with one product. We'll guide you step by step."],
@@ -206,16 +205,16 @@ export default function SignupPage() {
               type="button"
               onClick={() => setSellerType(value)}
               aria-pressed={sellerType === value}
-              className={`flex items-start gap-4 rounded-2xl bg-white p-5 text-left transition-shadow ${sellerType === value ? 'shadow-[0_0_0_2px_var(--color-brand)]' : 'shadow-[0_0_0_1px_var(--color-line)] hover:shadow-[0_0_0_1px_var(--color-muted)]'}`}
+              className={`flex items-start gap-4 rounded-3xl p-6 text-left transition-[background-color,box-shadow] duration-200 ${sellerType === value ? 'bg-surface shadow-[0_0_0_2px_var(--color-brand)]' : 'bg-field hover:bg-field-strong'}`}
             >
-              <span aria-hidden className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full ${sellerType === value ? 'bg-brand text-white' : 'bg-paper'}`}>{sellerType === value && <Check size={14} strokeWidth={3} />}</span>
+              <span aria-hidden className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full ${sellerType === value ? 'bg-brand text-on-brand' : 'bg-field-strong'}`}>{sellerType === value && <Check size={14} strokeWidth={3} />}</span>
               <span>
-                <span className="block text-lg font-semibold tracking-tight">{t(title)}</span>
-                <span className="mt-1 block text-[15px] text-slate">{t(text)}</span>
+                <span className="block text-[19px] font-semibold tracking-[-0.02em]">{t(title)}</span>
+                <span className="mt-1 block text-[15px] leading-6 text-muted">{t(text)}</span>
               </span>
             </button>
           ))}
-          <p className="text-sm text-muted">{t('This only changes your starting setup. Every feature in your plan stays available.')}</p>
+          <p className="text-[15px] leading-6 text-muted">{t('This only changes your starting setup. Every feature in your plan stays available.')}</p>
           <button className={bigButton} onClick={() => setStep('shop')}>
             {t('Continue')}
           </button>
@@ -223,22 +222,22 @@ export default function SignupPage() {
       )}
 
       {step === 'shop' && (
-        <form onSubmit={createShop} className="mt-10 flex animate-in flex-col gap-6">
-          <h1 className="text-[32px] font-semibold leading-[1.15] tracking-[-0.025em]">{t('Name your shop')}</h1>
-          <label className="flex flex-col gap-2 text-sm font-semibold">
+        <form onSubmit={createShop} className="flex animate-in flex-col gap-6">
+          <h1 className={title}>{t('Name your shop')}</h1>
+          <label className={label}>
             {t('Shop name')}
             <input
-              className="field h-14 px-4 text-lg font-normal"
+              className={big}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
             />
           </label>
-          <label className="flex flex-col gap-2 text-sm font-semibold">
+          <label className={label}>
             {t('Shop link')}
-            <div className="field flex h-14 items-center px-4">
+            <div className={`${big} flex items-center has-focus-visible:bg-surface has-focus-visible:shadow-[0_0_0_2px_var(--color-brand)]`}>
               <input
-                className="min-w-0 flex-1 text-lg font-normal outline-none"
+                className="min-w-0 flex-1 bg-transparent text-[19px] font-normal outline-none"
                 value={subdomain}
                 onChange={(e) => {
                   setSubdomainEdited(true);
@@ -246,16 +245,16 @@ export default function SignupPage() {
                 }}
                 required
               />
-              <span className="text-base font-normal text-muted">.{storefrontUrl('x').split('://x.')[1]}</span>
+              <span className="text-[17px] font-normal text-muted">.{storefrontUrl('x').split('://x.')[1]}</span>
             </div>
             {availability && (
-              <span className={`text-sm font-medium ${availability.available ? 'text-brand' : 'text-danger'}`}>
+              <span className={`text-[15px] font-normal ${availability.available ? 'text-brand' : 'text-danger'}`}>
                 {availability.available ? t('This link is available') : availability.message && t(availability.message)}
               </span>
             )}
           </label>
           <fieldset className="flex flex-col gap-2">
-            <legend className="text-sm font-semibold">{t('What will you sell?')}</legend>
+            <legend className="text-[15px] font-medium">{t('What will you sell?')}</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {SHOP_CATEGORIES.map((c) => (
                 <button
@@ -263,7 +262,7 @@ export default function SignupPage() {
                   type="button"
                   aria-pressed={category === c}
                   onClick={() => setCategory(c)}
-                  className={`h-11 rounded-full px-4 text-sm font-semibold transition-colors ${category === c ? 'bg-brand text-white' : 'bg-white shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-brand-tint'}`}
+                  className={chipClass(category === c)}
                 >
                   {t(CATEGORY_LABELS[c])}
                 </button>
@@ -275,6 +274,7 @@ export default function SignupPage() {
           </PrimaryButton>
         </form>
       )}
+      </div>
     </main>
     <Picture />
     </div>
@@ -294,31 +294,16 @@ function PrimaryButton({ busy, disabled, children }: { busy: boolean; disabled?:
   );
 }
 
-/** What a photo turns into, beside the form on wide screens: the shop page, the order, the parcel. */
+/** Beside the form on wide screens. */
 function Picture() {
   const t = useT();
-  const slip = 'absolute flex w-[270px] items-center gap-3.5 rounded-2xl bg-white p-4 text-ink shadow-[0_24px_48px_-16px_rgb(0_0_0/0.55)]';
   return (
-    <aside aria-hidden className="sticky top-0 hidden h-screen flex-col overflow-hidden bg-deep p-12 text-white lg:flex xl:p-16">
-      <p className="max-w-md text-[34px] font-semibold leading-[1.12] tracking-[-0.03em] xl:text-[42px]">{t('One photo becomes a shop that takes orders.')}</p>
-      <div className="relative mx-auto mt-auto h-[min(560px,64vh)] w-full max-w-[480px]">
-        <div className="absolute inset-x-[12%] top-0 bottom-[-90px] overflow-hidden rounded-[28px] bg-white text-ink shadow-[0_40px_80px_-24px_rgb(0_0_0/0.6)]">
-          {/* eslint-disable-next-line @next/next/no-img-element -- one small picture */}
-          <img src={sample.src} alt="" className="aspect-square w-full object-cover" />
-          <div className="p-6">
-            <p className="text-xl font-semibold tracking-tight">{t('Red Jamdani saree')}</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums text-brand">{formatTaka(245000)}</p>
-            <p className="mt-5 rounded-xl bg-brand py-3.5 text-center font-semibold text-white">{t('Order now')}</p>
-          </div>
-        </div>
-        <div className={`${slip} -right-4 top-[7%]`}>
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-tint text-brand"><MessageCircle size={20} /></span>
-          <span className="text-sm leading-5"><span className="block font-semibold">{t('New order from Sylhet')}</span><span className="text-muted">{t('Pays when it arrives')}</span></span>
-        </div>
-        <div className={`${slip} -left-4 top-[43%]`}>
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-tint text-brand"><Truck size={20} /></span>
-          <span className="text-sm leading-5"><span className="block font-semibold">{t('Courier booked')}</span><span className="text-muted">{t('Collects {amount} for you', { amount: formatTaka(257000) })}</span></span>
-        </div>
+    <aside aria-hidden className="sticky top-0 hidden h-screen p-4 lg:block">
+      <div className="relative flex h-full items-end overflow-hidden rounded-[36px] bg-night text-white">
+        {/* eslint-disable-next-line @next/next/no-img-element -- already the right size */}
+        <img src={photo.src} alt="" className="absolute inset-0 size-full object-cover object-[42%_50%]" />
+        <div className="absolute inset-0 bg-linear-to-t from-black/75 via-black/10 to-transparent" />
+        <p className="display relative max-w-[14ch] p-12 text-[2.75rem] leading-[1.06] xl:p-14 xl:text-[3.5rem] lang-bn:leading-[1.3]">{t('One photo becomes a shop that takes orders.')}</p>
       </div>
     </aside>
   );

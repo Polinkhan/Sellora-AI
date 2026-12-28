@@ -1,17 +1,45 @@
 'use client';
 
-import { X } from 'lucide-react';
+import { Minus, Plus, X } from 'lucide-react';
 import { DISTRICTS, MAX_QUANTITY, deliveryCharge, takaToPaisa } from '@sellora/shared';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useRef, useState, type FormEvent } from 'react';
-import { BackArrow, Button, Card, Empty, ErrorNote, Field, PageHeader, Skeleton, TakaInput, backClass, inputClass } from '@/components/ui';
+import { BackArrow, Button, Card, Empty, ErrorNote, Field, PageHeader, Skeleton, SearchInput, TakaInput, Thumb, backClass, inputClass } from '@/components/ui';
 import { ApiError, api, errorMessage, type IncompleteOrder, type OrderDetail, type Product, type ShopSettings } from '@/lib/api';
 import { useShop, useShopData } from '@/lib/shop';
 import { useT, placeName, formatTaka } from '@/lib/i18n';
 
 type Line = { key: string; productId: string; variantId: string; quantity: number };
 const emptyLine = (): Line => ({ key: crypto.randomUUID(), productId: '', variantId: '', quantity: 1 });
+const step = 'grid size-9 place-items-center rounded-full transition-colors hover:bg-surface disabled:opacity-30';
+
+/** The catalogue as pictures, because sellers know their products by sight. */
+function Picker({ products, onPick }: { products: Product[]; onPick: (p: Product) => void }) {
+  const t = useT();
+  const [search, setSearch] = useState('');
+  const word = search.trim().toLowerCase();
+  const found = products.filter((p) => !word || p.name.toLowerCase().includes(word));
+  return (
+    <div className="flex flex-col gap-4">
+      <SearchInput label={t('Search products')} value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (word && found[0]) { onPick(found[0]); setSearch(''); } } }} />
+      <ul className="-mx-2 grid max-h-80 grid-cols-3 gap-1 overflow-y-auto sm:grid-cols-5">
+        {found.slice(0, 60).map((p) => (
+          <li key={p.id}>
+            <button type="button" onClick={() => onPick(p)} aria-label={t('Add {name}', { name: p.name })} className="flex w-full flex-col gap-2 rounded-2xl p-2 text-left transition-colors hover:bg-field">
+              <Thumb src={p.images[0]?.thumbUrl} className="aspect-square w-full rounded-xl" />
+              <span className="w-full">
+                <span className="block truncate text-sm font-medium">{p.name}</span>
+                <span className="block text-sm text-muted">{formatTaka(p.price)}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {!found.length && <p className="text-[15px] text-muted">{t('No product matches this.')}</p>}
+    </div>
+  );
+}
 
 export default function NewOrderPage() {
   return (
@@ -43,7 +71,7 @@ function OrderForm({ start }: { start?: IncompleteOrder }) {
   const [lines, setLines] = useState<Line[]>(() =>
     start?.items.length
       ? start.items.map((i) => ({ ...emptyLine(), productId: i.productId, variantId: i.variantId ?? '', quantity: i.quantity }))
-      : [emptyLine()],
+      : [],
   );
   const [form, setForm] = useState({ name: start?.name ?? '', phone: start?.phone ?? '', address: '', area: '', district: 'dhaka-city', note: '' });
   const [charge, setCharge] = useState('');
@@ -65,6 +93,12 @@ function OrderForm({ start }: { start?: IncompleteOrder }) {
   const usual = deliveryCharge(settings.data, form.district, subtotal);
   const agreed = charge.trim() ? takaToPaisa(charge) : usual;
   const setLine = (key: string, change: Partial<Line>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...change } : l)));
+  /** One more of a line that is there already, or a new line with the only option chosen. */
+  const pick = (p: Product) => {
+    const same = lines.find((l) => l.productId === p.id && !p.variants.length);
+    if (same) return setLine(same.key, { quantity: Math.min(MAX_QUANTITY, same.quantity + 1) });
+    setLines([...lines, { ...emptyLine(), productId: p.id, variantId: p.variants.length === 1 ? p.variants[0]!.id : '' }]);
+  };
   const text = (field: keyof typeof form) => ({
     value: form[field],
     onChange: (e: { target: { value: string } }) => setForm({ ...form, [field]: e.target.value }),
@@ -74,6 +108,7 @@ function OrderForm({ start }: { start?: IncompleteOrder }) {
     e.preventDefault();
     setErrors({});
     setError('');
+    if (!lines.length) return setError('Choose what the buyer ordered first.');
     if (lines.some((l) => !l.productId || (find(l)?.variants.length && !l.variantId))) return setError('Choose a product and option on every line.');
     if (agreed === null) return setErrors({ deliveryCharge: 'Enter an amount in taka.' });
     const content = {
@@ -99,28 +134,41 @@ function OrderForm({ start }: { start?: IncompleteOrder }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-6">
+    <form onSubmit={submit} className="flex flex-col gap-5">
       <Link href="/orders" className={backClass}><BackArrow />{t('Back to orders')}</Link>
       <PageHeader title={t('Add order')} note={t('For orders you take by phone, Messenger or WhatsApp.')} />
       <ErrorNote>{error}</ErrorNote>
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1.7fr_1fr] lg:items-start">
-      <div className="flex min-w-0 flex-col gap-6">
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[1.7fr_1fr] lg:items-start">
+      <div className="flex min-w-0 flex-col gap-5">
       <Card title={t('Items')}>
-        {lines.map((l) => (
-          <div key={l.key} className="grid grid-cols-[1fr_88px_auto] items-center gap-2 sm:grid-cols-[2fr_1.2fr_88px_auto]">
-            <select aria-label={t('Product')} className={`${inputClass} col-span-3 sm:col-span-1`} value={l.productId} onChange={(e) => setLine(l.key, { productId: e.target.value, variantId: '' })}>
-              <option value="">{t('Choose a product')}</option>
-              {catalog.map((p) => <option key={p.id} value={p.id}>{p.name}, {formatTaka(p.price)}</option>)}
-            </select>
-            <select aria-label={t('Option')} className={inputClass} disabled={!find(l)?.variants.length} value={l.variantId} onChange={(e) => setLine(l.key, { variantId: e.target.value })}>
-              <option value="">{find(l)?.variants.length ? t('Choose an option') : t('No options')}</option>
-              {find(l)?.variants.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-            </select>
-            <input aria-label={t('Quantity')} type="number" min={1} max={MAX_QUANTITY} className={inputClass} value={l.quantity || ''} onChange={(e) => setLine(l.key, { quantity: Number(e.target.value) })} required />
-            <button type="button" aria-label={t('Remove line')} disabled={lines.length === 1} onClick={() => setLines(lines.filter((x) => x.key !== l.key))} className="flex size-11 items-center justify-center rounded-xl text-xl text-muted hover:text-danger disabled:opacity-30"><X aria-hidden size={17} /></button>
-          </div>
-        ))}
-        <Button kind="secondary" className="self-start" onClick={() => setLines([...lines, emptyLine()])}>{t('Add another item')}</Button>
+        {lines.length > 0 && (
+          <ul className="flex flex-col gap-1">
+            {lines.map((l) => {
+              const p = find(l);
+              return (
+                <li key={l.key} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-1.5">
+                  <Thumb src={p?.images[0]?.thumbUrl} className="size-16 rounded-2xl" />
+                  <div className="min-w-0 flex-1 basis-40">
+                    <p className="truncate text-[17px] font-medium tracking-[-0.01em]">{p?.name ?? t('No longer on sale')}</p>
+                    {p?.variants.length ? (
+                      <select aria-label={t('Option')} className="-ml-3 h-9 cursor-pointer rounded-full bg-transparent pl-3 text-[15px] text-muted outline-none hover:bg-field focus-visible:outline-3" value={l.variantId} onChange={(e) => setLine(l.key, { variantId: e.target.value })}>
+                        <option value="">{t('Choose an option')}</option>
+                        {p.variants.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+                      </select>
+                    ) : <p className="text-[15px] text-muted">{formatTaka(unit(l))}</p>}
+                  </div>
+                  <div className="flex items-center rounded-full bg-field p-1">
+                    <button type="button" aria-label={l.quantity > 1 ? t('One less') : t('Remove line')} onClick={() => (l.quantity > 1 ? setLine(l.key, { quantity: l.quantity - 1 }) : setLines(lines.filter((x) => x.key !== l.key)))} className={step}>{l.quantity > 1 ? <Minus aria-hidden size={16} /> : <X aria-hidden size={16} />}</button>
+                    <span aria-live="polite" className="w-8 text-center text-[15px] font-medium tabular-nums">{l.quantity}</span>
+                    <button type="button" aria-label={t('One more')} disabled={l.quantity >= MAX_QUANTITY} onClick={() => setLine(l.key, { quantity: l.quantity + 1 })} className={step}><Plus aria-hidden size={16} /></button>
+                  </div>
+                  <span className="w-20 text-right text-[17px] tabular-nums">{formatTaka(unit(l) * l.quantity)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <Picker products={catalog} onPick={pick} />
       </Card>
       <Card title={t('Buyer')}>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -137,16 +185,16 @@ function OrderForm({ start }: { start?: IncompleteOrder }) {
         <Field label={t('Note')} error={errors.note}><input className={inputClass} {...text('note')} /></Field>
       </Card>
       </div>
-      <div className="flex flex-col gap-4 lg:sticky lg:top-6">
+      <div className="flex flex-col gap-5 lg:sticky lg:top-20">
       <Card title={t('Total')}>
         <div>
           <Field label={t('Delivery charge')} hint={t('Usual charge: {amount}', { amount: usual ? formatTaka(usual) : t('free') })} error={errors.deliveryCharge}>
             <TakaInput value={charge} placeholder={String(usual / 100)} onChange={(e) => setCharge(e.target.value)} />
           </Field>
         </div>
-        <div className="border-t border-line pt-4"><p className="text-sm text-muted">{t('Collect on delivery')}</p><p className="mt-0.5 text-2xl font-semibold tracking-tight tabular-nums">{formatTaka(subtotal + (agreed ?? 0))}</p></div>
+        <div className="border-t border-line pt-4"><p className="text-[15px] text-muted">{t('Collect on delivery')}</p><p className="mt-0.5 text-[40px] font-semibold leading-[1.15] tracking-[-0.045em] tabular-nums">{formatTaka(lines.length ? subtotal + (agreed ?? 0) : 0)}</p></div>
       </Card>
-      <Button type="submit" disabled={busy}>{busy ? t('Saving…') : t('Create order')}</Button>
+      <Button type="submit" disabled={busy} className="!h-12 text-[17px]">{busy ? t('Saving…') : t('Create order')}</Button>
       </div>
       </div>
     </form>

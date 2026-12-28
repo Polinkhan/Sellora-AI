@@ -54,7 +54,7 @@ function StaffList() {
   const used = data ? data.members.filter((m) => m.role !== 'owner').length + data.invites.length : 0;
   return (
     <>
-      <Link href="/settings" className={backClass}><BackArrow />{t('Back to settings')}</Link>
+      <Link href="/settings" className={`${backClass} lg:hidden`}><BackArrow />{t('Back to settings')}</Link>
       <PageHeader title={t('Staff')} note={t('{used} of {limit} places used on your {plan} plan.', { used, limit, plan: PLAN_NAMES[plan] })} />
       <ErrorNote>{loadError || error}</ErrorNote>
       <Card title={t('Invite someone')}>
@@ -70,11 +70,11 @@ function StaffList() {
         <p className="text-sm text-muted">{t(ROLES[role].can)} {t('They sign in with this number to join. The invitation works for 7 days.')}</p>
       </Card>
       {data && (
-        <ul className="divide-y divide-line overflow-hidden card">
+        <ul className="card overflow-hidden py-1.5">
           {data.members.map((m) => (
             <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <span>
-                <span className="block font-semibold">{m.name ?? m.phone}</span>
+                <span className="block font-medium">{m.name ?? m.phone}</span>
                 {m.name && <span className="block text-sm text-muted">{m.phone}</span>}
               </span>
               {m.role === 'owner' ? (
@@ -98,7 +98,7 @@ function StaffList() {
           {data.invites.map((i) => (
             <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <span>
-                <span className="block font-semibold">{i.phone}</span>
+                <span className="block font-medium">{i.phone}</span>
                 <span className="block text-sm text-muted">{t('{role}, invited. Open until {date}.', { role: t(ROLES[i.role].name), date: dateTime(i.expiresAt) })}</span>
               </span>
               <Button kind="secondary" disabled={busy} onClick={() => run(`/invites/${i.id}`, 'DELETE')}>{t('Cancel invitation')}</Button>

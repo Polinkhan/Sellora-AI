@@ -5,7 +5,7 @@ export default async function DataDeletionPage({ searchParams }: { searchParams:
     <main className="mx-auto flex max-w-lg flex-col gap-10 px-6 py-20">
       {TEXTS.map(({ lang, title, text }) => (
         <section key={lang} lang={lang} className="flex flex-col gap-4">
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          <h1 className="display text-[2rem] leading-[1.15] lang-bn:leading-[1.35]">{title}</h1>
           <p className="text-slate">{text}</p>
         </section>
       ))}

@@ -53,12 +53,12 @@ export default function CampaignsPage() {
       )}
       {ready && (
         <>
-          <div className="card p-5">
-            <p className="text-sm font-medium text-muted">{t('Buyers who want your offers')}</p>
-            <p className="mt-1 text-2xl font-semibold tracking-tight">{formatNumber(data.wanting)}</p>
-            <p className="mt-1 text-sm text-slate">{t('Your order form asks every buyer. Only those who tick the box count.')}</p>
+          <div className="card p-6 sm:p-7">
+            <p className="text-[15px] text-muted">{t('Buyers who want your offers')}</p>
+            <p className="mt-1 text-[44px] font-semibold leading-[1.1] tabular-nums tracking-[-0.045em]">{formatNumber(data.wanting)}</p>
+            <p className="mt-2 text-[15px] leading-6 text-muted">{t('Your order form asks every buyer. Only those who tick the box count.')}</p>
           </div>
-          {data.campaigns.length > 0 && <ul className="flex flex-col gap-3">{data.campaigns.map((c) => <Campaign key={c.id} c={c} onCancel={() => void cancel(c.id)} />)}</ul>}
+          {data.campaigns.length > 0 && <ul className="flex flex-col gap-5">{data.campaigns.map((c) => <Campaign key={c.id} c={c} onCancel={() => void cancel(c.id)} />)}</ul>}
         </>
       )}
     </>
@@ -77,22 +77,22 @@ function Campaign({ c, onCancel }: { c: CampaignView; onCancel: () => void }) {
     [t('Sales'), formatTaka(c.sales)],
   ];
   return (
-    <li className="flex flex-col gap-4 card p-5">
+    <li className="card flex flex-col gap-5 p-6 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex flex-wrap items-center gap-2 font-semibold">{t(CAMPAIGN_NAMES[c.kind])}<Badge tone={STATUS[c.status].tone}>{t(STATUS[c.status].label)}</Badge></p>
+        <p className="flex flex-wrap items-center gap-2.5 text-[21px] font-semibold tracking-[-0.02em]">{t(CAMPAIGN_NAMES[c.kind])}<Badge tone={STATUS[c.status].tone}>{t(STATUS[c.status].label)}</Badge></p>
         <p className="text-sm text-muted">{dateTime(c.sendAt)}</p>
       </div>
       {c.problem && <p className="text-sm text-danger">{t(c.problem)}</p>}
-      {c.status === 'scheduled' && Date.parse(c.sendAt) < Date.now() && !inCampaignHours(new Date()) && <p className="text-sm text-slate">{t('Goes out at 9 in the morning.')}</p>}
+      {c.status === 'scheduled' && Date.parse(c.sendAt) < Date.now() && !inCampaignHours(new Date()) && <p className="text-[15px] leading-6 text-muted">{t('Goes out at 9 in the morning.')}</p>}
       {started && (
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-5">
-          {facts.map(([label, value]) => <div key={label}><dt className="text-sm text-muted">{label}</dt><dd className="text-xl font-semibold tracking-tight">{value}</dd></div>)}
+          {facts.map(([label, value]) => <div key={label}><dt className="text-[15px] text-muted">{label}</dt><dd className="mt-0.5 text-[28px] font-semibold leading-9 tabular-nums tracking-[-0.035em]">{value}</dd></div>)}
         </dl>
       )}
-      {started && <p className="text-sm text-slate">{t('Sent to {n}. Not delivered: {failed}. Asked for no more offers: {stops}.', { n: number(c.recipients), failed: number(c.failed), stops: number(c.stops) })}</p>}
+      {started && <p className="text-[15px] leading-6 text-muted">{t('Sent to {n}. Not delivered: {failed}. Asked for no more offers: {stops}.', { n: number(c.recipients), failed: number(c.failed), stops: number(c.stops) })}</p>}
       <details className="text-sm">
-        <summary className="w-fit cursor-pointer font-semibold text-brand">{t('See the message')}</summary>
-        <p className="mt-2 max-w-md whitespace-pre-line break-words rounded-xl bg-paper p-3 leading-relaxed">{c.message}</p>
+        <summary className="w-fit cursor-pointer text-[15px] text-brand">{t('See the message')}</summary>
+        <p className="mt-2 max-w-md whitespace-pre-line break-words rounded-2xl bg-field p-3 leading-relaxed">{c.message}</p>
       </details>
       {(c.status === 'scheduled' || c.status === 'sending') && <Button kind="danger" className="self-start" onClick={onCancel}>{t('Cancel campaign')}</Button>}
     </li>

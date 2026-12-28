@@ -102,10 +102,10 @@ export function Finder() {
       ref={box}
       aria-label={t('Search')}
       onClick={(e) => e.target === box.current && box.current.close()}
-      className="m-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-white p-0 text-ink shadow-[0_32px_80px_-20px_rgb(6_37_29/0.6)] backdrop:bg-deep/55 backdrop:backdrop-blur-[2px] open:animate-in"
+      className="m-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] overflow-hidden glass float rounded-[26px] p-0 text-ink backdrop:bg-black/25 open:animate-in"
     >
       <div className="flex items-center gap-3 border-b border-line px-5">
-        <Search aria-hidden size={18} className="shrink-0 text-muted" />
+        <Search aria-hidden size={21} className="shrink-0 text-muted" />
         <input
           autoFocus
           role="combobox"
@@ -120,16 +120,16 @@ export function Finder() {
           }}
           onKeyDown={key}
           placeholder={t('An order, a buyer, a product or a page')}
-          className="h-14 w-full bg-transparent text-base outline-none placeholder:text-muted"
+          className="h-16 w-full bg-transparent text-[19px] tracking-[-0.01em] outline-none placeholder:text-muted"
         />
       </div>
       <ul ref={list} id="finder-list" role="listbox" aria-label={t('Search')} className="max-h-[50vh] overflow-y-auto p-2">
         {hits.map((hit, i) => (
-          <li key={hit.href} id={`finder-${i}`} role="option" aria-selected={i === chosen} onPointerMove={() => setAt(i)} onClick={() => go(hit)} className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 ${i === chosen ? 'bg-brand-tint' : ''}`}>
-            <hit.icon aria-hidden size={18} className={i === chosen ? 'text-brand' : 'text-muted'} />
+          <li key={hit.href} id={`finder-${i}`} role="option" aria-selected={i === chosen} onPointerMove={() => setAt(i)} onClick={() => go(hit)} className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 ${i === chosen ? 'bg-brand text-on-brand' : ''}`}>
+            <hit.icon aria-hidden size={18} className={i === chosen ? '' : 'text-muted'} />
             <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{hit.title}</span>
-            {hit.note && <span className="text-sm tabular-nums text-muted">{hit.note}</span>}
-            {i === chosen && <CornerDownLeft aria-hidden size={15} className="text-brand" />}
+            {hit.note && <span className={`text-sm tabular-nums ${i === chosen ? '' : 'text-muted'}`}>{hit.note}</span>}
+            {i === chosen && <CornerDownLeft aria-hidden size={15} />}
           </li>
         ))}
         {!hits.length && <li className="px-3 py-8 text-center text-[15px] text-muted">{t('Nothing matches this search.')}</li>}

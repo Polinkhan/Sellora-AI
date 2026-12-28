@@ -33,7 +33,7 @@ export default function CommentsPage() {
       {answered.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-base font-semibold">{t('Answered')}</h2>
-          <ul className="divide-y divide-line overflow-hidden card">
+          <ul className="card overflow-hidden py-1.5">
             {answered.map((c) => <li key={c.id} className="px-5 py-4"><Words c={c} /></li>)}
           </ul>
         </section>
@@ -48,7 +48,7 @@ function Words({ c }: { c: PostComment }) {
     <div className="flex flex-col gap-1">
       <p className="flex flex-wrap items-baseline justify-between gap-x-4"><span className="font-semibold">{c.name || t('Someone')}</span><span className="text-xs text-muted">{dateTime(c.createdAt)}</span></p>
       <p className="whitespace-pre-line break-words">{c.text}</p>
-      <p className="text-sm text-muted">{c.post} <a href={c.url} target="_blank" rel="noreferrer" className="font-semibold text-brand hover:underline">{t('See on Facebook')}</a></p>
+      <p className="text-sm text-muted">{c.post} <a href={c.url} target="_blank" rel="noreferrer" className="text-brand hover:underline">{t('See on Facebook')}</a></p>
     </div>
   );
 }

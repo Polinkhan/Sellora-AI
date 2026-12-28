@@ -4,22 +4,51 @@
 body {
   background: var(--color-paper);
   color: var(--color-ink);
+  font-feature-settings: 'cv11', 'ss03';
   -webkit-font-smoothing: antialiased;
-}
-
-/* The large inputs of sign-up. */
-@utility field {
-  border-radius: 12px;
-  background: #fff;
-  outline: none;
-  box-shadow: 0 0 0 1px var(--color-line), 0 1px 2px rgb(9 46 36 / 0.05);
-  transition: box-shadow 0.15s;
-  &:focus,
-  &:focus-within {
-    box-shadow: 0 0 0 2px var(--color-brand), 0 0 0 6px rgb(10 99 80 / 0.12);
-  }
+  letter-spacing: -0.011em;
 }
 
 textarea {
   field-sizing: content;
+}
+
+/* A menu that opens from the top bar. */
+[popover].menu {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+  transform-origin: top right;
+  transition:
+    opacity 0.2s,
+    transform 0.3s var(--ease-out),
+    overlay 0.2s allow-discrete,
+    display 0.2s allow-discrete;
+  &:popover-open {
+    opacity: 1;
+    transform: none;
+    @starting-style {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+    }
+  }
+}
+
+/* A panel over the page, sliding in from its edge. */
+dialog.sheet {
+  box-shadow: 0 0 80px rgb(0 0 0 / 0.3);
+  animation: sheet-in 0.5s var(--ease-out);
+  &::backdrop {
+    background: rgb(0 0 0 / 0.28);
+    animation: fade-in 0.3s;
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateX(105%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }

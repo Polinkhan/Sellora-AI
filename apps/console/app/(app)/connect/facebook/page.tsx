@@ -55,14 +55,14 @@ export default function ConnectFacebookPage() {
       <PageHeader title={t('Choose your Pages')} note={shop.name} />
       <ErrorNote>{error && t(error)}</ErrorNote>
       {!choice && !error && <p className="text-slate">{t('Asking Facebook for your Pages…')}</p>}
-      {choice?.pages.length === 0 && <Card><p className="text-sm text-slate">{t("Facebook showed no Pages. You need full control of a Page, and it must be ticked in Facebook's window.")}</p></Card>}
+      {choice?.pages.length === 0 && <Card><p className="text-[15px] leading-6 text-muted">{t("Facebook showed no Pages. You need full control of a Page, and it must be ticked in Facebook's window.")}</p></Card>}
       {!!choice?.pages.length && (
         <Card>
           <ul className="flex flex-col gap-1">
             {choice.pages.map((p) => (
               <li key={p.id}>
-                <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl px-2 font-semibold hover:bg-paper">
-                  <input type="checkbox" className="size-5 accent-brand" checked={chosen.includes(p.id)} onChange={(e) => setChosen(e.target.checked ? [...chosen, p.id] : chosen.filter((x) => x !== p.id))} />
+                <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl px-3 text-[17px] font-medium transition-colors hover:bg-field">
+                  <input type="checkbox" checked={chosen.includes(p.id)} onChange={(e) => setChosen(e.target.checked ? [...chosen, p.id] : chosen.filter((x) => x !== p.id))} />
                   {/* eslint-disable-next-line @next/next/no-img-element -- Facebook's picture of the Page */}
                   {p.picture && <img src={p.picture} alt="" className="size-9 rounded-full" />}
                   {p.name}

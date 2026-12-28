@@ -130,10 +130,10 @@ export function AiProgress({ type, job }: { type: AiJobType; job: AiJob | null }
   const t = useT();
   const at = STEPS[type].indexOf(job?.step ?? 'waiting');
   return (
-    <div role="status" className="flex flex-col gap-3 rounded-xl border border-line p-4">
-      <ol className="flex flex-col gap-2.5 text-sm">
+    <div role="status" className="flex flex-col gap-4 p-5">
+      <ol className="flex flex-col gap-3 text-[15px]">
         {STEPS[type].map((step, i) => (
-          <li key={step} className={`flex items-center gap-3 ${i === Math.max(at, 0) ? 'font-semibold' : 'text-muted'}`}>
+          <li key={step} className={`flex items-center gap-3 ${i === Math.max(at, 0) ? 'font-medium' : 'text-muted'}`}>
             <span aria-hidden className={`size-2.5 rounded-full ${i < at ? 'bg-brand' : i === Math.max(at, 0) ? 'animate-pulse bg-brand motion-reduce:animate-none' : 'bg-line'}`} />
             {t(STEP_NAMES[step])}
           </li>
@@ -151,12 +151,12 @@ export function AiCost({ type, ai, cost = CREDIT_COSTS[type] }: { type: AiJobTyp
   const t = useT();
   const { shop } = useShop();
   if (!ai) return null;
-  if (!ai.inPlan) return <p className="text-sm text-slate">{t('AI is part of the Starter plan and larger ones.')} <Link href="/settings/plan" className="font-semibold text-brand hover:underline">{t('See plans')}</Link></p>;
-  if (!ai.on) return <p className="text-sm text-slate">{t("The AI isn't switched on yet.")}</p>;
+  if (!ai.inPlan) return <p className="text-[15px] leading-6 text-muted">{t('AI is part of the Starter plan and larger ones.')} <Link href="/settings/plan" className="text-brand hover:underline">{t('See plans')}</Link></p>;
+  if (!ai.on) return <p className="text-[15px] leading-6 text-muted">{t("The AI isn't switched on yet.")}</p>;
   return (
     <p className="text-sm text-muted">
       {t('Uses {cost} of your {n} AI credits.', { cost, n: shop.credits })}
-      {shop.credits < cost && <> <Link href="/settings#credits" className="font-semibold text-brand hover:underline">{t('Get more credits')}</Link></>}
+      {shop.credits < cost && <> <Link href="/settings/credits" className="text-brand hover:underline">{t('Get more credits')}</Link></>}
     </p>
   );
 }
@@ -166,7 +166,7 @@ export function Warnings({ items }: { items: PolicyProblem[] }) {
   const t = useT();
   if (!items.length) return null;
   return (
-    <div role="status" className="rounded-xl bg-warn-tint p-4 text-sm">
+    <div role="status" className="rounded-2xl bg-warn-tint p-5 text-[15px]">
       <p className="font-semibold">{t('Check these before you publish')}</p>
       <ul className="mt-2 flex flex-col gap-2">
         {items.map((w) => (
@@ -181,12 +181,12 @@ export function Warnings({ items }: { items: PolicyProblem[] }) {
 export function AiBox({ type, title, text, ai, state, cost, children }: { type: AiJobType; cost?: number; title: string; text: string; ai: AiOverview | null; state: Pick<ReturnType<typeof useAiJob>, 'busy' | 'job' | 'error'>; children: ReactNode }) {
   const t = useT();
   return (
-    <section className="flex flex-col gap-4 rounded-2xl bg-brand-tint p-5">
+    <section className="flex flex-col gap-5 rounded-[20px] bg-brand-tint p-5 sm:p-7">
       <div>
-        <h2 className="flex items-center gap-2 text-[17px] font-semibold tracking-tight"><Sparkles aria-hidden size={18} className="text-brand" />{t(title)}</h2>
-        <p className="mt-1 text-sm text-slate">{t(text)}</p>
+        <h2 className="flex items-center gap-2 text-[21px] font-semibold tracking-[-0.02em]"><Sparkles aria-hidden size={20} className="text-brand" />{t(title)}</h2>
+        <p className="mt-1 text-[15px] leading-6 text-slate">{t(text)}</p>
       </div>
-      {state.busy ? <div className="rounded-xl bg-white"><AiProgress type={type} job={state.job} /></div> : ai?.on !== false && children}
+      {state.busy ? <div className="rounded-2xl bg-surface"><AiProgress type={type} job={state.job} /></div> : ai?.on !== false && children}
       <ErrorNote>{state.error && t(state.error)}</ErrorNote>
       {!state.busy && <AiCost type={type} ai={ai} cost={cost} />}
     </section>

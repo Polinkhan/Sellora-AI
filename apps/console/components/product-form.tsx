@@ -10,6 +10,7 @@ import { useT } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
 import { useAi } from './ai';
 import { PhotoTools, WriteDescription } from './product-ai';
+import { toast } from './toast';
 import { BackArrow, Button, Card, ErrorNote, Field, PageHeader, TakaInput, backClass, buttonClass, inputClass } from './ui';
 
 type VariantRow = { key: string; id?: string; name: string; price: string; stock: string; savedStock?: string };
@@ -40,7 +41,6 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
   const [uploading, setUploading] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function upload(files: File[]) {
@@ -85,7 +85,6 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
       else if ((v.price.trim() && !takaToPaisa(v.price)) || !validStock(v.stock)) found.variants = t('Check the price and stock of {name}.', { name: v.name });
     }
     setErrors(found);
-    setNotice('');
     setError('');
     if (Object.keys(found).length) return;
 
@@ -115,7 +114,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
       if (!product) return router.replace(`/products/${saved.id}`);
       setStock(stockString(saved.stock));
       setVariants(toRows(saved));
-      setNotice(status === 'archived' ? 'Archived. Buyers can no longer see it.' : 'Saved.');
+      toast(t(status === 'archived' ? 'Archived. Buyers can no longer see it.' : 'Saved.'));
       onSaved?.(saved);
     } catch (e) {
       if (e instanceof ApiError && e.fields.length) {
@@ -135,7 +134,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
   const waiting = busy || uploading > 0;
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-6">
+    <form onSubmit={submit} className="flex flex-col gap-5">
       <Link href="/products" className={backClass}><BackArrow />{t('Back to products')}</Link>
       <PageHeader
         title={product ? product.name : t('Add product')}
@@ -149,31 +148,30 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
       </PageHeader>
       <ErrorNote>{error}</ErrorNote>
       {Object.keys(errors).length > 0 && !error && <ErrorNote>{t('Check the highlighted fields.')}</ErrorNote>}
-      {notice && <p role="status" className="rounded-xl bg-brand-tint px-4 py-3 text-sm font-medium text-brand">{t(notice)}</p>}
 
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1.7fr_1fr] lg:items-start">
-      <fieldset disabled={!canEdit} className="contents min-w-0 lg:flex lg:flex-col lg:gap-6">
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[1.7fr_1fr] lg:items-start">
+      <fieldset disabled={!canEdit} className="contents min-w-0 lg:flex lg:flex-col lg:gap-5">
         <Card title={t('Photos')}>
-          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 [&>:first-child]:col-span-2 [&>:first-child]:row-span-2">
             {images.map((image, i) => (
-              <div key={image.id} className="relative aspect-square overflow-hidden rounded-xl bg-paper">
+              <div key={image.id} className="relative aspect-square overflow-hidden rounded-2xl bg-field">
                 {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
-                <img src={image.thumbUrl} alt={t('Photo {n}', { n: i + 1 })} className="size-full object-cover" />
+                <img src={i ? image.thumbUrl : image.url} alt={t('Photo {n}', { n: i + 1 })} className="size-full object-cover" />
                 <button
                   type="button"
                   aria-label={t('Remove photo {n}', { n: i + 1 })}
                   onClick={() => setImages(images.filter((x) => x.id !== image.id))}
-                  className="absolute right-1.5 top-1.5 flex size-8 items-center justify-center rounded-full bg-white text-lg leading-none text-ink hover:text-danger"
+                  className="glass absolute right-2 top-2 flex size-8 items-center justify-center rounded-full text-ink hover:text-danger"
                 >
                   <X aria-hidden size={17} />
                 </button>
                 {i === 0 ? (
-                  <span className="absolute bottom-1.5 left-1.5 rounded-full bg-white px-2 py-0.5 text-xs font-semibold">{t('Main')}</span>
+                  <span className="glass absolute bottom-2 left-2 rounded-full px-3 py-1 text-xs font-medium">{t('Main')}</span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setImages([image, ...images.filter((x) => x.id !== image.id)])}
-                    className="absolute bottom-1.5 left-1.5 rounded-full bg-white px-2 py-0.5 text-xs font-semibold hover:text-brand"
+                    className="glass absolute bottom-2 left-2 rounded-full px-3 py-1 text-xs font-medium hover:text-brand"
                   >
                     {t('Make main')}
                   </button>
@@ -181,8 +179,8 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
               </div>
             ))}
             {images.length < MAX_IMAGES && (
-              <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-muted/60 bg-paper text-center text-sm font-semibold text-slate focus-within:border-brand hover:border-brand hover:text-brand">
-                <ImagePlus aria-hidden size={22} strokeWidth={1.7} />
+              <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl bg-field text-center text-[15px] font-medium text-slate transition-colors focus-within:outline-3 focus-within:outline-brand/50 hover:bg-field-strong">
+                <ImagePlus aria-hidden size={26} strokeWidth={1.7} />
                 {uploading ? t('Uploading…') : t('Add photos')}
                 <input
                   type="file"
@@ -200,7 +198,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
             )}
           </div>
           <p className="text-sm text-muted">{t('Up to {n} photos. The main photo shows in your shop and in shared links.', { n: MAX_IMAGES })}</p>
-          {photoNote && <p role="status" className="rounded-xl bg-paper px-4 py-3 text-sm">{t(photoNote)}</p>}
+          {photoNote && <p role="status" className="rounded-2xl bg-field px-4 py-3 text-sm">{t(photoNote)}</p>}
           {canEdit && ai?.on && images.length > 0 && images.length < MAX_IMAGES &&
             (tools ? (
               <PhotoTools ai={ai} images={images} onClose={() => setTools(false)} onImage={(image, from) => setImages((list) => list.flatMap((x) => (x.id === from ? [x, image] : [x])))} />
@@ -229,7 +227,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
 
         <div className="order-2 lg:order-none">
         <Card title={t('Options')}>
-          <p className="text-sm text-slate">{t('For sizes or colours. Buyers pick one when they order. Leave the price empty to use the main price.')}</p>
+          <p className="text-[15px] leading-6 text-muted">{t('For sizes or colours. Buyers pick one when they order. Leave the price empty to use the main price.')}</p>
           {errors.variants && <p className="text-sm font-medium text-danger">{t(errors.variants)}</p>}
           {variants.map((v) => (
             <div key={v.key} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]">
@@ -245,7 +243,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
         </Card>
         </div>
       </fieldset>
-      <div className="contents lg:sticky lg:top-6 lg:flex lg:flex-col lg:gap-6">
+      <div className="contents lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-5">
         <fieldset disabled={!canEdit} className="order-1 min-w-0 lg:order-none">
         <Card title={t('Price and stock')}>
           <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">

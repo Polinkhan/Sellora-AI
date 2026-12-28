@@ -4,8 +4,8 @@ import { DISTRICTS, REPORT_DAYS, SOURCE_NAMES, bestHour, type Report } from '@se
 import { BarChart3 } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
-import { Columns, Share } from '@/components/chart';
-import { Card, Empty, ErrorNote, PageHeader, Skeleton, buttonClass } from '@/components/ui';
+import { Columns, Share, Trend } from '@/components/chart';
+import { Card, CardTop, Empty, ErrorNote, PageHeader, Segments, Skeleton, buttonClass } from '@/components/ui';
 import { useLanguage, useT, formatNumber, formatTaka, hourOfDay } from '@/lib/i18n';
 import { useShopData } from '@/lib/shop';
 
@@ -18,7 +18,9 @@ export default function ReportsPage() {
   const loading = !!data && data.inPlan && data.days.length !== days;
   return (
     <>
-      <PageHeader title={t('Reports')} note={t('Which visits, posts and products turn into orders.')} />
+      <PageHeader title={t('Reports')} note={t('Which visits, posts and products turn into orders.')}>
+        {data?.inPlan && <Segments label={t('Period')} value={days} onChange={setDays} options={REPORT_DAYS.map((d) => [d, t('{n} days', { n: d })] as const)} />}
+      </PageHeader>
       <ErrorNote>{error && t(error)}</ErrorNote>
       {!data && !error && <Skeleton label={t('Loading your report…')} />}
       {data && !data.inPlan && (
@@ -28,12 +30,7 @@ export default function ReportsPage() {
       )}
       {data?.inPlan && (
         <>
-          <div role="group" aria-label={t('Period')} className="flex w-fit gap-0.5 rounded-xl bg-ink/[0.06] p-1">
-            {REPORT_DAYS.map((d) => (
-              <button key={d} type="button" aria-pressed={d === days} onClick={() => setDays(d)} className={`h-9 rounded-lg px-4 text-sm font-semibold transition-colors ${d === days ? 'bg-white text-ink shadow-[0_1px_3px_rgb(9_46_36/0.16)]' : 'text-slate hover:text-ink'}`}>{t('{n} days', { n: d })}</button>
-            ))}
-          </div>
-          <div aria-busy={loading} className={`flex flex-col gap-6 ${loading ? 'opacity-50' : ''}`}><Numbers r={data} /></div>
+          <div aria-busy={loading} className={`flex flex-col gap-5 ${loading ? 'opacity-50' : ''}`}><Numbers r={data} /></div>
         </>
       )}
     </>
@@ -48,32 +45,22 @@ function Numbers({ r }: { r: Full }) {
   const { now, before } = r;
   const number = formatNumber;
   const day = (iso: string) => new Date(iso).toLocaleDateString(language === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-  const rate = (x: Full['now']) => (x.visitors ? Math.round((x.shopOrders / x.visitors) * 1000) / 10 : null);
   const visitors = r.sources.reduce((n, s) => n + s.visitors, 0);
   const best = bestHour(r.hours);
   const hour = hourOfDay;
   const since = Math.round((Date.parse(r.to) - Date.parse(r.from)) / DAY) + 1;
   return (
     <>
-      <dl className="card grid grid-cols-2 gap-px overflow-hidden bg-line lg:grid-cols-4">
-        <Stat label={t('Sales')} value={formatTaka(now.sales)} now={now.sales} before={before.sales} />
-        <Stat label={t('Orders')} value={number(now.orders)} now={now.orders} before={before.orders} />
-        <Stat label={t('Visitors')} value={number(now.visitors)} now={now.visitors} before={before.visitors} />
-        <Stat label={t('Orders per 100 visitors')} value={rate(now) === null ? '–' : String(rate(now))} now={rate(now) ?? 0} before={rate(before) ?? 0} />
-      </dl>
-      <p className="-mt-3 text-sm text-muted">{t('Compared with the {n} days before. Cancelled orders are left out.', { n: since })}</p>
+      <Explorer r={r} label={day} days={since} />
 
-      <section className="card p-5 sm:p-6"><Columns title={t('Sales per day')} unit={t('Sales')} points={r.days.map((d) => ({ label: day(d.day), value: d.sales }))} format={(n) => formatTaka(n)} short={(n) => (n >= 10_000_000 ? `৳${number(Math.round(n / 1_000_000) / 100)}L` : n >= 1_000_000 ? `৳${number(Math.round(n / 10_000) / 10)}K` : formatTaka(n))} /></section>
-      <section className="card p-5 sm:p-6"><Columns title={t('Visitors per day')} unit={t('Visitors')} points={r.days.map((d) => ({ label: day(d.day), value: d.visitors }))} format={number} /></section>
-
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-2">
         <Card title={t('From visit to order')}>
           <ul className="flex flex-col gap-4">
             {([['Visited your shop', now.visitors], ['Began the order form', now.starts], ['Ordered', now.shopOrders]] as const).map(([label, n]) => (
               <li key={label} className="flex flex-col gap-1.5"><Row name={t(label)} value={number(n)} /><Share value={n} max={Math.max(now.visitors, now.starts, now.shopOrders)} /></li>
             ))}
           </ul>
-          <p className="text-sm text-slate">{t('Orders you add by hand are not in this list.')}</p>
+          <p className="text-[15px] leading-6 text-muted">{t('Orders you add by hand are not in this list.')}</p>
         </Card>
         <Card title={t('Where visitors come from')}>
           {r.sources.length ? (
@@ -93,15 +80,15 @@ function Numbers({ r }: { r: Full }) {
         rows={r.districts.map((d) => ({ key: d.district, cells: [DISTRICTS.find((x) => x.id === d.district)?.[language] ?? d.district, number(d.delivered), number(d.returned), `${Math.round((d.returned / (d.delivered + d.returned)) * 100)}%`] }))}
       />
 
-      <div className="grid gap-6 md:grid-cols-[2fr_1fr]">
-        <section className="card flex flex-col gap-3 p-5 sm:p-6">
+      <div className="grid gap-5 md:grid-cols-[2fr_1fr]">
+        <section className="card flex flex-col gap-3 p-5 sm:p-7">
           <Columns title={t('Orders by hour')} unit={t('Orders')} points={r.hours.map((value, h) => ({ label: hour(h), value }))} format={number} />
-          <p className="text-sm text-slate">{best.known ? t('Most buyers order from {hour}. Post about an hour earlier.', { hour: hour(best.hour) }) : t('There are too few orders to see a pattern. Until then, 7 to 9 in the evening is a good time to post.')}</p>
+          <p className="text-[15px] leading-6 text-muted">{best.known ? t('Most buyers order from {hour}. Post about an hour earlier.', { hour: hour(best.hour) }) : t('There are too few orders to see a pattern. Until then, 7 to 9 in the evening is a good time to post.')}</p>
         </section>
         <Card title={t('Buyers')}>
           <dl className="flex flex-col gap-4">
-            <div><dt className="text-sm text-muted">{t('Ordered for the first time')}</dt><dd className="text-2xl font-semibold tracking-tight tabular-nums">{number(r.buyers.first)}</dd></div>
-            <div><dt className="text-sm text-muted">{t('Came back to order again')}</dt><dd className="text-2xl font-semibold tracking-tight tabular-nums">{number(r.buyers.again)}</dd></div>
+            <div><dt className="text-[15px] text-muted">{t('Ordered for the first time')}</dt><dd className="text-[34px] font-semibold leading-10 tracking-[-0.04em] tabular-nums">{number(r.buyers.first)}</dd></div>
+            <div><dt className="text-[15px] text-muted">{t('Came back to order again')}</dt><dd className="text-[34px] font-semibold leading-10 tracking-[-0.04em] tabular-nums">{number(r.buyers.again)}</dd></div>
           </dl>
         </Card>
       </div>
@@ -109,33 +96,56 @@ function Numbers({ r }: { r: Full }) {
   );
 }
 
-function Stat({ label, value, now, before }: { label: string; value: string; now: number; before: number }) {
+const rate = (x: Full['now']) => (x.visitors ? Math.round((x.shopOrders / x.visitors) * 1000) / 10 : null);
+
+/** The four main numbers. The chosen one is drawn day by day below them. */
+function Explorer({ r, label, days }: { r: Full; label: (iso: string) => string; days: number }) {
   const t = useT();
-  const change = before ? Math.round(((now - before) / before) * 100) : null;
+  const { now, before } = r;
+  const [at, setAt] = useState(0);
+  const percent = (n: number | null) => (n === null ? '–' : formatNumber(n));
+  const measures = [
+    { name: 'Sales', value: formatTaka(now.sales), now: now.sales, before: before.sales, of: (d: Full['days'][number]) => d.sales, format: formatTaka },
+    { name: 'Orders', value: formatNumber(now.orders), now: now.orders, before: before.orders, of: (d: Full['days'][number]) => d.orders, format: formatNumber },
+    { name: 'Visitors', value: formatNumber(now.visitors), now: now.visitors, before: before.visitors, of: (d: Full['days'][number]) => d.visitors, format: formatNumber },
+    { name: 'Orders per 100 visitors', value: percent(rate(now)), now: rate(now) ?? 0, before: rate(before) ?? 0, of: (d: Full['days'][number]) => (d.visitors ? Math.round((d.orders / d.visitors) * 1000) / 10 : 0), format: formatNumber },
+  ];
+  const m = measures[at]!;
   return (
-    <div className="bg-white p-5 sm:p-6">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="mt-1.5 text-[26px] font-semibold leading-8 tracking-tight tabular-nums">{value}</dd>
-      <dd className={`mt-1 text-sm ${change === null || change === 0 ? 'text-muted' : change > 0 ? 'text-brand' : 'text-danger'}`}>{change === null ? t('Nothing to compare yet') : change === 0 ? t('Same as before') : change > 0 ? t('{n}% more', { n: change }) : t('{n}% less', { n: -change })}</dd>
-    </div>
+    <section className="card overflow-hidden">
+      <div role="group" aria-label={t('What the chart shows')} className="grid grid-cols-2 gap-1 p-2 lg:grid-cols-4">
+        {measures.map((x, i) => {
+          const change = x.before ? Math.round(((x.now - x.before) / x.before) * 100) : null;
+          return (
+            <button key={x.name} type="button" aria-pressed={i === at} onClick={() => setAt(i)} className={`rounded-[16px] px-4 py-4 text-left transition-colors duration-200 sm:px-5 ${i === at ? 'bg-field' : 'hover:bg-field/50'}`}>
+              <span className="block text-[15px] text-muted">{t(x.name)}</span>
+              <span className="mt-1 block text-[28px] font-semibold leading-9 tracking-[-0.04em] tabular-nums sm:text-[34px] sm:leading-10">{x.value}</span>
+              <span className={`mt-1 block text-sm ${change === null || change === 0 ? 'text-muted' : change > 0 ? 'text-brand' : 'text-danger'}`}>{change === null ? t('Nothing to compare yet') : change === 0 ? t('Same as before') : change > 0 ? t('{n}% more', { n: change }) : t('{n}% less', { n: -change })}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="pt-10"><Trend open title={t(m.name)} unit={t(m.name)} points={r.days.map((d) => ({ label: label(d.day), value: m.of(d) }))} format={m.format} className="h-64 sm:h-80" /></div>
+      <p className="px-5 pb-6 text-sm text-muted sm:px-7">{t('Compared with the {n} days before. Cancelled orders are left out.', { n: days })}</p>
+    </section>
   );
 }
 
-const Row = ({ name, value }: { name: string; value: string }) => <span className="flex justify-between gap-4 text-sm"><span className="font-semibold">{name}</span><span className="tabular-nums">{value}</span></span>;
-const Nothing = ({ children }: { children: ReactNode }) => <p className="text-sm text-slate">{children}</p>;
+const Row = ({ name, value }: { name: string; value: string }) => <span className="flex justify-between gap-4 text-[15px]"><span>{name}</span><span className="tabular-nums">{value}</span></span>;
+const Nothing = ({ children }: { children: ReactNode }) => <p className="text-[15px] leading-6 text-muted">{children}</p>;
 
 function Table({ title, heads, rows, none }: { title: string; heads: string[]; none: string; rows: { key: string; href?: string; cells: string[] }[] }) {
   return (
-    <section className="overflow-hidden card">
-      <h2 className="px-5 pt-5 text-[17px] font-semibold tracking-tight">{title}</h2>
-      {!rows.length ? <div className="px-5 pb-5 pt-3"><Nothing>{none}</Nothing></div> : (
+    <section className="card overflow-hidden">
+      <CardTop title={title} />
+      {!rows.length ? <div className="px-5 pb-6 sm:px-7"><Nothing>{none}</Nothing></div> : (
         <div className="overflow-x-auto">
-          <table className="mt-2 w-full text-sm">
-            <thead><tr className="border-b border-line text-muted">{heads.map((h, i) => <th key={h} scope="col" className={`px-2 py-2 font-medium sm:px-3 first:pl-5 last:pr-5 ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
+          <table className="mb-3 w-full text-[15px]">
+            <thead><tr className="border-b border-line text-muted">{heads.map((h, i) => <th key={h} scope="col" className={`px-2 py-2 text-sm font-normal sm:px-3 first:pl-5 last:pr-5 sm:first:pl-7 sm:last:pr-7 ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
             <tbody className="divide-y divide-line">
               {rows.map((r) => (
                 <tr key={r.key}>
-                  {r.cells.map((c, i) => i ? <td key={i} className="whitespace-nowrap px-2 py-3 text-right tabular-nums sm:px-3 last:pr-5">{c}</td> : <th key={i} scope="row" className="min-w-28 py-3 pl-5 pr-2 text-left font-semibold">{r.href ? <Link href={r.href} className="hover:text-brand hover:underline">{c}</Link> : c}</th>)}
+                  {r.cells.map((c, i) => i ? <td key={i} className="whitespace-nowrap px-2 py-3 text-right tabular-nums sm:px-3 last:pr-5 sm:last:pr-7">{c}</td> : <th key={i} scope="row" className="min-w-28 py-3 pl-5 pr-2 text-left font-medium sm:pl-7">{r.href ? <Link href={r.href} className="hover:text-brand">{c}</Link> : c}</th>)}
                 </tr>
               ))}
             </tbody>

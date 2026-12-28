@@ -52,16 +52,16 @@ export function CourierCard({ order, onChange }: { order: OrderDetail; onChange:
   return (
     <Card title={t('Courier')}>
       {current && (
-        <div className="flex flex-col gap-1.5 text-sm">
+        <div className="flex flex-col gap-1.5 text-[15px]">
           <p className="flex flex-wrap items-center gap-2">
-            <span className="text-base font-semibold">{t(current.courier)}</span>
+            <span className="text-[17px] font-medium">{t(current.courier)}</span>
             <ShipmentBadge status={current.status} />
           </p>
           {current.trackingCode && (
             <p className="text-slate">
               {t('Tracking')}{' '}
               {current.trackingUrl ? (
-                <a href={current.trackingUrl} target="_blank" rel="noreferrer" className="font-semibold text-brand hover:underline">{current.trackingCode}</a>
+                <a href={current.trackingUrl} target="_blank" rel="noreferrer" className="text-brand hover:underline">{current.trackingCode}</a>
               ) : (
                 <span className="font-semibold text-ink">{current.trackingCode}</span>
               )}
@@ -77,12 +77,12 @@ export function CourierCard({ order, onChange }: { order: OrderDetail; onChange:
       {live && current && ['booked', 'held'].includes(current.status) &&
         (asking ? (
           <div className="flex flex-wrap items-center gap-2">
-            <p className="w-full text-sm text-slate">{t('Cancel this booking? You can book the order again after.')}</p>
+            <p className="w-full text-[15px] leading-6 text-muted">{t('Cancel this booking? You can book the order again after.')}</p>
             <Button kind="danger" disabled={busy} onClick={() => run(`${path}/${current.id}`, 'DELETE')}>{t('Cancel booking')}</Button>
             <Button kind="secondary" onClick={() => setAsking(false)}>{t('Keep it')}</Button>
           </div>
         ) : (
-          <button type="button" className="h-11 self-start text-sm font-semibold text-slate hover:text-danger" onClick={() => setAsking(true)}>{t('Cancel booking')}</button>
+          <button type="button" className="h-11 self-start text-[15px] text-muted hover:text-danger" onClick={() => setAsking(true)}>{t('Cancel booking')}</button>
         ))}
       {bookable && <BookForm district={order.district} area={order.area} busy={busy} onBook={(b) => run(path, 'POST', b)} onManual={(b) => run(`${path}/manual`, 'POST', b)} />}
     </Card>
@@ -135,10 +135,10 @@ function BookForm({ district, area, busy, onBook, onManual }: {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3">
+    <form onSubmit={submit} className="flex flex-col gap-4">
       {!data.accounts.length && canEdit && (
-        <p className="text-sm text-slate">
-          {t('Connect your courier account to book from here.')} <Link href="/settings/couriers" className="font-semibold text-brand hover:underline">{t('Connect a courier')}</Link>
+        <p className="text-[15px] leading-6 text-muted">
+          {t('Connect your courier account to book from here.')} <Link href="/settings/couriers" className="text-brand hover:underline">{t('Connect a courier')}</Link>
         </p>
       )}
       {data.accounts.length > 0 && (
@@ -185,7 +185,7 @@ export function BulkBook({ count, busy, onBook, onClose }: { count: number; busy
   if (!data.accounts.length) {
     return (
       <Card>
-        <p className="text-sm text-slate">{t('Connect your courier account to book from here.')}</p>
+        <p className="text-[15px] leading-6 text-muted">{t('Connect your courier account to book from here.')}</p>
         <div className="flex gap-2">
           <Link href="/settings/couriers" className={buttonClass()}>{t('Connect a courier')}</Link>
           <Button kind="secondary" onClick={onClose}>{t('Close')}</Button>

@@ -1,6 +1,7 @@
 'use client';
 
 import { MAX_POST_IMAGES, POST_DESIGNS, TONES, type Caption, type PostDesign, type PostImageInput, type Tone } from '@sellora/shared';
+import { Forward, Globe, MessageCircle, ThumbsUp } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -11,12 +12,10 @@ import type { Post, PostImage } from '@/lib/posts';
 import { useShop } from '@/lib/shop';
 import { Warnings } from './ai';
 import { PublishCard } from './publish';
-import { BackArrow, Badge, Button, Card, ErrorNote, Field, PageHeader, backClass, inputClass } from './ui';
+import { BackArrow, Badge, Button, Card, ErrorNote, Field, PageHeader, backClass, Initial, chipClass, dateTime, inputClass } from './ui';
 import { POST_STATUS } from '@/lib/posts';
 
 const LANGUAGE_NAMES = { bn: 'Bangla', en: 'English' } as const;
-
-const chip = (on: boolean) => `h-9 rounded-lg border px-3 text-sm font-semibold ${on ? 'border-brand bg-brand text-white' : 'border-line bg-white text-slate hover:border-muted'}`;
 
 export function PostEditor({ post, onChange }: { post: Post; onChange: (post: Post) => void }) {
   const t = useT();
@@ -104,14 +103,16 @@ export function PostEditor({ post, onChange }: { post: Post; onChange: (post: Po
       </PageHeader>
       <ErrorNote>{error && t(error)}</ErrorNote>
 
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="flex min-w-0 flex-col gap-5">
       <Card title={t('Pictures')}>
         <ul className="flex snap-x gap-3 overflow-x-auto pb-1">
           {post.images.map((image, i) => (
             <li key={image.id} className="w-52 shrink-0 snap-start sm:w-60">
               {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
-              <img src={image.url} alt={image.design?.headline ?? t('Photo {n}', { n: i + 1 })} className="aspect-[4/5] w-full rounded-xl bg-paper object-cover" />
+              <img src={image.url} alt={image.design?.headline ?? t('Photo {n}', { n: i + 1 })} className="aspect-[4/5] w-full rounded-2xl bg-field object-cover" />
               {!locked && (
-                <div className="mt-2 flex justify-between text-sm font-semibold">
+                <div className="mt-2.5 flex justify-between px-1 text-[15px]">
                   {image.design ? <button type="button" aria-expanded={editing === image.id} onClick={() => setEditing(editing === image.id ? null : image.id)} className="text-brand hover:underline">{t('Change')}</button> : <span />}
                   {i > 0 && <button type="button" disabled={busy} onClick={() => run(() => save({ imageIds: [image.id, ...post.images.filter((x) => x.id !== image.id).map((x) => x.id)] }))} className="text-slate hover:text-ink">{t('Put first')}</button>}
                   {post.images.length > 1 && <button type="button" disabled={busy} onClick={() => run(() => save({ imageIds: post.images.filter((x) => x.id !== image.id).map((x) => x.id) }))} className="text-slate hover:text-danger">{t('Remove')}</button>}
@@ -143,11 +144,11 @@ export function PostEditor({ post, onChange }: { post: Post; onChange: (post: Po
         {post.captions.length > 0 && !locked && (
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             <div role="group" aria-label={t('Style')} className="flex gap-1.5">
-              {(Object.keys(TONES) as Tone[]).map((tone) => <button key={tone} type="button" aria-pressed={picked?.tone === tone} onClick={() => take(tone)} className={chip(picked?.tone === tone)}>{t(TONES[tone])}</button>)}
+              {(Object.keys(TONES) as Tone[]).map((tone) => <button key={tone} type="button" aria-pressed={picked?.tone === tone} onClick={() => take(tone)} className={chipClass(picked?.tone === tone)}>{t(TONES[tone])}</button>)}
             </div>
             {languages.length > 1 && (
               <div role="group" aria-label={t('Language')} className="flex gap-1.5">
-                {languages.map((l) => <button key={l} type="button" aria-pressed={language === l} onClick={() => { setLanguage(l); take(picked?.tone ?? 'simple', l); }} className={chip(language === l)}>{t(LANGUAGE_NAMES[l])}</button>)}
+                {languages.map((l) => <button key={l} type="button" aria-pressed={language === l} onClick={() => { setLanguage(l); take(picked?.tone ?? 'simple', l); }} className={chipClass(language === l)}>{t(LANGUAGE_NAMES[l])}</button>)}
               </div>
             )}
           </div>
@@ -159,7 +160,45 @@ export function PostEditor({ post, onChange }: { post: Post; onChange: (post: Po
 
       <PublishCard post={post} saveCaption={saveCaption} onChange={onChange} />
       <ShareKit post={post} caption={caption} onError={setError} />
+      </div>
+      <FacebookPreview post={post} caption={caption} name={shop.name} />
+      </div>
     </>
+  );
+}
+
+/** The post as buyers will see it in their feed, growing with every word typed. */
+function FacebookPreview({ post, caption, name }: { post: Post; caption: string; name: string }) {
+  const t = useT();
+  const shown = post.images.slice(0, 4);
+  const more = post.images.length - shown.length;
+  return (
+    <section aria-label={t('Preview')} className="card overflow-hidden lg:sticky lg:top-20">
+      <div className="flex items-center gap-3 p-5 pb-3">
+        <Initial name={name} className="size-11 rounded-full bg-ink text-surface" />
+        <div>
+          <p className="font-semibold leading-5">{name}</p>
+          <p className="flex items-center gap-1 text-sm text-muted">{post.publishedAt || post.scheduledAt ? dateTime((post.publishedAt ?? post.scheduledAt)!) : t('Just now')} <Globe aria-hidden size={13} /></p>
+        </div>
+      </div>
+      <p className="max-h-60 overflow-y-auto whitespace-pre-line break-words px-5 pb-4 text-[15px] leading-6">{caption || <span className="text-muted">{t('Your caption appears here.')}</span>}</p>
+      {shown.length > 0 && (
+        <div className={`grid gap-0.5 ${shown.length > 1 ? 'grid-cols-2' : ''}`}>
+          {shown.map((image, i) => (
+            <span key={image.id} className={`relative block overflow-hidden bg-field ${shown.length === 1 ? 'aspect-[4/5]' : shown.length === 3 && i === 0 ? 'col-span-2 aspect-[8/5]' : 'aspect-square'}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
+              <img src={image.url} alt="" className="size-full object-cover" />
+              {i === 3 && more > 0 && <span className="absolute inset-0 grid place-items-center bg-black/50 text-3xl font-semibold text-white">+{more}</span>}
+            </span>
+          ))}
+        </div>
+      )}
+      <div aria-hidden className="flex justify-around px-3 py-3.5 text-[15px] text-muted">
+        <span className="flex items-center gap-2"><ThumbsUp size={18} strokeWidth={1.7} />{t('Like')}</span>
+        <span className="flex items-center gap-2"><MessageCircle size={18} strokeWidth={1.7} />{t('Comment')}</span>
+        <span className="flex items-center gap-2"><Forward size={18} strokeWidth={1.7} />{t('Share')}</span>
+      </div>
+    </section>
   );
 }
 
@@ -168,9 +207,9 @@ function DesignForm({ image, name, photos, busy, onSave, onCancel }: { image: Po
   const [d, setD] = useState<PostImageInput>(image?.design ?? { design: 'photo', headline: name.slice(0, 80), points: [], photoId: photos[0]?.id ?? null });
   const points = [0, 1, 2].map((i) => d.points[i] ?? '');
   return (
-    <form className="flex flex-col gap-4 rounded-xl border border-line p-4" onSubmit={(e) => { e.preventDefault(); onSave({ ...d, points: d.design === 'points' ? points.filter((p) => p.trim()) : d.points }); }}>
+    <form className="flex flex-col gap-5 rounded-2xl bg-field p-5" onSubmit={(e) => { e.preventDefault(); onSave({ ...d, points: d.design === 'points' ? points.filter((p) => p.trim()) : d.points }); }}>
       <div role="group" aria-label={t('Design')} className="flex flex-wrap gap-1.5">
-        {(Object.keys(POST_DESIGNS) as PostDesign[]).map((id) => <button key={id} type="button" aria-pressed={d.design === id} onClick={() => setD({ ...d, design: id })} className={chip(d.design === id)}>{t(POST_DESIGNS[id])}</button>)}
+        {(Object.keys(POST_DESIGNS) as PostDesign[]).map((id) => <button key={id} type="button" aria-pressed={d.design === id} onClick={() => setD({ ...d, design: id })} className={chipClass(d.design === id)}>{t(POST_DESIGNS[id])}</button>)}
       </div>
       <Field label={t('Headline')}><input required className={inputClass} maxLength={80} value={d.headline} onChange={(e) => setD({ ...d, headline: e.target.value })} /></Field>
       {d.design === 'points' && points.map((p, i) => (
@@ -179,7 +218,7 @@ function DesignForm({ image, name, photos, busy, onSave, onCancel }: { image: Po
       {photos.length > 1 && (
         <div className="flex flex-wrap gap-2">
           {photos.map((p, i) => (
-            <button key={p.id} type="button" aria-pressed={d.photoId === p.id} aria-label={t('Photo {n}', { n: i + 1 })} onClick={() => setD({ ...d, photoId: p.id })} className={`size-16 overflow-hidden rounded-xl border-2 ${d.photoId === p.id ? 'border-brand' : 'border-transparent'}`}>
+            <button key={p.id} type="button" aria-pressed={d.photoId === p.id} aria-label={t('Photo {n}', { n: i + 1 })} onClick={() => setD({ ...d, photoId: p.id })} className={`size-16 overflow-hidden rounded-xl ${d.photoId === p.id ? 'shadow-[0_0_0_2px_var(--color-surface),0_0_0_4px_var(--color-brand)]' : ''}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
               <img src={p.thumbUrl} alt="" className="size-full object-cover" />
             </button>
@@ -232,7 +271,7 @@ function ShareKit({ post, caption, onError }: { post: Post; caption: string; onE
 
   return (
     <Card title={t('Share it yourself')}>
-      <p className="text-sm text-slate">{t('For your own profile, groups and Stories. Facebook lets only you post there, so save the pictures, copy the caption and paste it.')}</p>
+      <p className="text-[15px] leading-6 text-muted">{t('For your own profile, groups and Stories. Facebook lets only you post there, so save the pictures, copy the caption and paste it.')}</p>
       <div className="flex flex-wrap gap-2">
         {canShare && <Button disabled={busy} onClick={() => copy('caption', caption).then(() => withFiles((f) => navigator.share({ files: f, text: caption })))}>{t('Share')}</Button>}
         <Button kind={canShare ? 'secondary' : 'primary'} disabled={busy} onClick={() => withFiles((all) => all.forEach((f) => downloadBlob(f.name, f)))}>{busy ? t('Getting pictures…') : t('Save pictures')}</Button>

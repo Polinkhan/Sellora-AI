@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
 import { useT, formatNumber } from '@/lib/i18n';
 import { useAi } from './ai';
-import { Card, dateTime, longDay } from './ui';
+import { Share } from './chart';
+import { CardTop, Skeleton, dateTime, longDay } from './ui';
 
 const REASONS: Record<string, string> = {
   trial_grant: 'Free trial credits',
@@ -21,37 +21,37 @@ const KINDS: Record<string, string> = { trial: 'Free trial', monthly: 'This mont
 export function CreditsCard() {
   const t = useT();
   const ai = useAi();
-  const [open, setOpen] = useState(false);
-  if (!ai) return null;
+  if (!ai) return <Skeleton label={t('Loading…')} />;
   return (
-    <div id="credits" className="scroll-mt-6">
-      <Card title={t('AI credits')}>
-        <p className="text-3xl font-semibold tabular-nums tracking-tight">{formatNumber(ai.balance)}</p>
-        {!!ai.grants.length && (
-          <ul className="flex flex-col gap-1.5 text-sm">
-            {ai.grants.map((g, i) => (
-              <li key={i} className="flex justify-between gap-4">
-                <span>{t(KINDS[g.kind] ?? g.kind)}: <span className="font-semibold tabular-nums">{t('{n} of {total} left', { n: g.remaining, total: g.amount })}</span></span>
-                {g.expiresAt && <span className="text-muted">{t('until {day}', { day: longDay(g.expiresAt) })}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="text-sm text-slate">{t('Orders, stock, courier booking and editing by hand never use credits.')}</p>
-        {!!ai.history.length && (
-          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="self-start text-sm font-semibold text-brand hover:underline">{open ? t('Hide history') : t('Show history')}</button>
-        )}
-        {open && (
-          <ul className="divide-y divide-line text-sm">
+    <>
+      <section className="card flex flex-col gap-7 p-5 sm:p-7">
+        <div>
+          <p className="text-[64px] font-semibold leading-none tracking-[-0.05em] tabular-nums">{formatNumber(ai.balance)}</p>
+          <p className="mt-2 text-[17px] text-muted">{t('credits left')}</p>
+        </div>
+        {ai.grants.map((g, i) => (
+          <div key={i} className="flex flex-col gap-2.5">
+            <p className="flex justify-between gap-4 text-[15px]">
+              <span className="font-medium">{t(KINDS[g.kind] ?? g.kind)}</span>
+              <span className="tabular-nums text-muted">{t('{n} of {total} left', { n: g.remaining, total: g.amount })}{g.expiresAt && `, ${t('until {day}', { day: longDay(g.expiresAt) })}`}</span>
+            </p>
+            <Share value={g.remaining} max={g.amount} />
+          </div>
+        ))}
+      </section>
+      {!!ai.history.length && (
+        <section className="card overflow-hidden pb-3">
+          <CardTop title={t('History')} />
+          <ul>
             {ai.history.map((h, i) => (
-              <li key={i} className="flex justify-between gap-4 py-2">
-                <span>{t(REASONS[h.reason] ?? h.reason)}<span className="block text-xs text-muted">{dateTime(h.createdAt)}</span></span>
-                <span className="font-semibold tabular-nums">{h.delta > 0 ? `+${h.delta}` : h.delta}</span>
+              <li key={i} className="flex items-center justify-between gap-4 px-5 py-2.5 text-[15px] sm:px-7">
+                <span>{t(REASONS[h.reason] ?? h.reason)}<span className="block text-sm text-muted">{dateTime(h.createdAt)}</span></span>
+                <span className={`text-[17px] tabular-nums ${h.delta > 0 ? 'text-brand' : ''}`}>{h.delta > 0 ? `+${formatNumber(h.delta)}` : formatNumber(h.delta).replace('-', '−')}</span>
               </li>
             ))}
           </ul>
-        )}
-      </Card>
-    </div>
+        </section>
+      )}
+    </>
   );
 }

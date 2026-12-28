@@ -1,7 +1,6 @@
 'use client';
 
 import { COURIER_FIELDS, COURIER_NAMES, type ConnectableCourier } from '@sellora/shared';
-import { Truck } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { BackArrow, Badge, Button, Card, ErrorNote, Field, PageHeader, backClass, inputClass } from '@/components/ui';
@@ -27,7 +26,7 @@ export default function CouriersPage() {
 
   return (
     <>
-      <Link href="/settings" className={backClass}><BackArrow />{t('Back to settings')}</Link>
+      <Link href="/settings" className={`${backClass} lg:hidden`}><BackArrow />{t('Back to settings')}</Link>
       <PageHeader title={t('Couriers')} note={t('Connect your own merchant account. The courier pays you directly.')} />
       <ErrorNote>{loadError || error}</ErrorNote>
       {data?.available.map((provider) => {
@@ -35,9 +34,8 @@ export default function CouriersPage() {
         return (
           <Card key={provider}>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-tint text-brand"><Truck size={20} strokeWidth={1.8} /></span>
               <div className="min-w-0 flex-1">
-                <h2 className="flex flex-wrap items-center gap-2 text-[17px] font-semibold">
+                <h2 className="flex flex-wrap items-center gap-2.5 text-[21px] font-semibold tracking-[-0.02em]">
                   {t(COURIER_NAMES[provider])}
                   {account && !account.problem && <Badge tone="brand">{t('Connected')}</Badge>}
                   {account?.isDefault && data.accounts.length > 1 && <Badge>{t('Used first')}</Badge>}
@@ -114,7 +112,7 @@ function ConnectForm({ provider, connected, onDone, onRemove }: {
   return (
     <div className="flex flex-col gap-5 border-t border-line pt-4">
       <form onSubmit={connect} className="flex flex-col gap-4" autoComplete="off">
-        <p className="text-sm text-slate">{t('Find these in: {place}', { place: t(where) })}</p>
+        <p className="text-[15px] leading-6 text-muted">{t('Find these in: {place}', { place: t(where) })}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           {fields.map((f) => (
             <Field key={f.key} label={t(f.label)} error={errors[`credentials.${f.key}`]}>
@@ -135,7 +133,7 @@ function ConnectForm({ provider, connected, onDone, onRemove }: {
           <Button type="submit" disabled={busy}>{busy ? t('Checking with the courier…') : t('Save and connect')}</Button>
           {connected && !asking && <Button kind="danger" onClick={() => setAsking(true)}>{t('Disconnect')}</Button>}
         </div>
-        <p className="text-sm text-muted">{t('We check the details with the courier and store them encrypted. Nobody can see them again, not even you.')}</p>
+        <p className="text-[15px] leading-6 text-muted">{t('We check the details with the courier and store them encrypted. Nobody can see them again, not even you.')}</p>
       </form>
       {asking && (
         <div className="flex flex-wrap items-center gap-2">
@@ -148,12 +146,12 @@ function ConnectForm({ provider, connected, onDone, onRemove }: {
         <div className="flex flex-col gap-2 text-sm">
           <p className="text-slate">{t('We ask the courier for updates every 30 minutes. For faster updates, add our webhook in the courier panel.')}</p>
           {webhook ? (
-            <dl className="grid gap-1 break-all rounded-xl bg-paper p-3">
+            <dl className="grid gap-1 break-all rounded-2xl bg-field p-3">
               <dt className="font-semibold">{t('Webhook address')}</dt><dd className="select-all">{webhook.url}</dd>
               <dt className="mt-2 font-semibold">{t('Secret or token')}</dt><dd className="select-all">{webhook.secret}</dd>
             </dl>
           ) : (
-            <button type="button" className="h-11 self-start font-semibold text-brand hover:underline" onClick={() => api<{ url: string; secret: string }>(`${path}/${provider}/webhook`).then(setWebhook).catch((e) => setError(errorMessage(e)))}>
+            <button type="button" className="h-11 self-start text-brand hover:underline" onClick={() => api<{ url: string; secret: string }>(`${path}/${provider}/webhook`).then(setWebhook).catch((e) => setError(errorMessage(e)))}>
               {t('Show webhook details')}
             </button>
           )}

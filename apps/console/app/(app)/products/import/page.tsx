@@ -4,7 +4,7 @@ import { IMPORT_COLUMNS, readProductSheet, toCsv } from '@sellora/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import { BackArrow, Button, Card, ErrorNote, PageHeader, backClass, inputClass } from '@/components/ui';
+import { BackArrow, Button, Card, ErrorNote, PageHeader, backClass, inputClass, buttonClass } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { downloadText } from '@/lib/download';
 import { useT, formatTaka } from '@/lib/i18n';
@@ -54,7 +54,7 @@ export default function ImportPage() {
       <Link href="/products" className={backClass}><BackArrow />{t('Back to products')}</Link>
       <PageHeader title={t('Import products')} note={t('Bring your product list from Excel or Google Sheets.')} />
       <Card title={t('Your list')}>
-        <p className="text-sm text-slate">
+        <p className="text-[15px] leading-6 text-muted">
           {t('Copy the cells from your sheet, headings included, and paste them here. Or choose a CSV file.')}
         </p>
         <textarea
@@ -66,7 +66,7 @@ export default function ImportPage() {
           onChange={(e) => setText(e.target.value)}
         />
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-line px-4 text-sm font-semibold focus-within:border-brand hover:border-muted">
+          <label className={`${buttonClass('secondary')} cursor-pointer focus-within:outline-3 focus-within:outline-brand/50`}>
             {t('Choose a CSV file')}
             <input
               type="file"
@@ -95,23 +95,23 @@ export default function ImportPage() {
 
       {products.length > 0 && (
         <Card title={t('Products ready: {n}', { n: products.length })}>
-          <ul className="max-h-96 divide-y divide-line overflow-y-auto border-y border-line text-sm">
+          <ul className="max-h-96 overflow-y-auto text-[15px]">
             {products.map((p) => (
               <li key={p.name} className="flex justify-between gap-4 py-2.5">
                 <span className="min-w-0">
-                  <span className="block truncate font-semibold">{p.name}</span>
+                  <span className="block truncate font-medium">{p.name}</span>
                   <span className="block truncate text-muted">
                     {[p.category, p.variants.map((v) => v.name).join(', ')].filter(Boolean).join(' · ') || t('No category')}
                   </span>
                 </span>
-                <span className="font-semibold tabular-nums">{formatTaka(p.price)}</span>
+                <span className="tabular-nums">{formatTaka(p.price)}</span>
               </li>
             ))}
           </ul>
-          <label className="flex items-start gap-3 text-sm">
-            <input type="checkbox" className="mt-0.5 size-5 accent-brand" checked={show} onChange={(e) => setShow(e.target.checked)} />
+          <label className="flex items-start gap-3 text-[15px]">
+            <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} />
             <span>
-              <span className="block font-semibold">{t('Show them in my shop right away')}</span>
+              <span className="block font-medium">{t('Show them in my shop right away')}</span>
               <span className="mt-0.5 block text-muted">{t('Otherwise they stay hidden, so you can add photos first.')}</span>
             </span>
           </label>

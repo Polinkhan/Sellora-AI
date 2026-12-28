@@ -50,7 +50,7 @@ export function Bubble({ m }: { m: Message }) {
   const file = `${API}/v1/shops/${shop.id}/inbox/files/${m.id}`;
   return (
     <li className={`flex max-w-[85%] flex-col gap-1 sm:max-w-md ${m.outbound ? 'items-end self-end' : 'items-start self-start'}`}>
-      <div className={`whitespace-pre-line break-words px-4 py-2.5 text-[15px] leading-relaxed ${m.outbound ? 'rounded-2xl rounded-br-md bg-brand text-white' : 'rounded-2xl rounded-bl-md bg-white shadow-[0_0_0_1px_rgb(9_46_36/0.08)]'}`}>
+      <div className={`whitespace-pre-line break-words px-4 py-2.5 text-[15px] leading-relaxed ${m.outbound ? 'rounded-[20px] rounded-br-md bg-brand text-on-brand' : 'rounded-[20px] rounded-bl-md bg-field-strong'}`}>
         {m.file &&
           (m.type === 'image' || m.type === 'sticker' ? (
             // eslint-disable-next-line @next/next/no-img-element -- fetched through the API from WhatsApp

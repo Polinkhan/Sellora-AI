@@ -60,6 +60,8 @@ export const placeName = (district: string) => districtName(district, shown);
 export const shortDay = (day: string) => date(`${day}T06:00:00Z`, { day: 'numeric', month: shown === 'bn' ? 'long' : 'short' });
 export const longDay = (iso: string) => date(iso, { day: 'numeric', month: 'long', year: 'numeric' });
 
+export const weekday = (iso: string) => date(iso, { weekday: 'long', day: 'numeric', month: 'long' });
+
 type Current = { language: Language; setLanguage: (l: Language) => void };
 const LanguageContext = createContext<Current>({ language: 'en', setLanguage: () => undefined });
 const KEY = 'sellora-language';

@@ -4,7 +4,7 @@ import { PLAN_WEEKS, POSTS_A_WEEK, addDays, calendarStart, creditCost, dhakaDay,
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AiBox, useAi, useAiJob } from '@/components/ai';
-import { BackArrow, Button, Card, Empty, ErrorNote, Field, PageHeader, backClass, buttonClass, inputClass } from '@/components/ui';
+import { BackArrow, Button, Card, Empty, ErrorNote, Field, PageHeader, backClass, buttonClass, inputClass, chipClass } from '@/components/ui';
 import { api, errorMessage, type Product, type ShopSettings } from '@/lib/api';
 import type { Channels } from '@/lib/channels';
 import { useLanguage, useT, clock, hourOfDay } from '@/lib/i18n';
@@ -73,31 +73,31 @@ export default function CalendarPage() {
       <ScheduleAll posts={posts} channels={channels} onDone={load} />
       <section aria-label={t('Calendar')} className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold" aria-live="polite">{say(first, { month: 'long', year: 'numeric' })}</h2>
+          <h2 className="text-2xl font-semibold tracking-[-0.025em]" aria-live="polite">{say(first, { month: 'long', year: 'numeric' })}</h2>
           <div className="flex gap-2">
             <Button kind="secondary" onClick={() => setMonth(move(month, -1))}>{t('Earlier')}</Button>
             <Button kind="secondary" onClick={() => setMonth(move(month, 1))}>{t('Later')}</Button>
           </div>
         </div>
         {/* A grid on a wide screen, a list of the days that matter on a phone. */}
-        <ol className="flex flex-col overflow-hidden card lg:grid lg:grid-cols-7 lg:gap-px lg:bg-line">
-          {Array.from({ length: 7 }, (_, i) => <li key={i} aria-hidden className="hidden bg-paper px-3 py-2 text-sm font-semibold text-slate lg:block">{say(addDays('2027-01-03', i), { weekday: 'short' })}</li>)}
-          {Array.from({ length: weekday(first) }, (_, i) => <li key={`before${i}`} aria-hidden className="hidden bg-paper lg:block" />)}
+        <ol className="flex flex-col card overflow-hidden lg:grid lg:grid-cols-7 lg:gap-px lg:bg-line">
+          {Array.from({ length: 7 }, (_, i) => <li key={i} aria-hidden className="hidden bg-surface px-3 pb-2 pt-4 text-sm text-muted lg:block">{say(addDays('2027-01-03', i), { weekday: 'short' })}</li>)}
+          {Array.from({ length: weekday(first) }, (_, i) => <li key={`before${i}`} aria-hidden className="hidden bg-surface lg:block" />)}
           {days.map((day) => {
             const here = on(day);
             const names = special.filter((o) => o.day === day);
             return (
-              <li key={day} aria-label={say(day, { day: 'numeric', month: 'long' })} className={`min-w-0 flex-col gap-2 border-b border-line bg-white p-3 last:border-b-0 lg:flex lg:min-h-28 lg:border-b-0 lg:p-2 ${here.length || names.length || day === today ? 'flex' : 'hidden'}`}>
+              <li key={day} aria-label={say(day, { day: 'numeric', month: 'long' })} className={`min-w-0 flex-col gap-2 border-b border-line bg-surface p-3 last:border-b-0 lg:flex lg:min-h-32 lg:border-b-0 lg:p-2 ${here.length || names.length || day === today ? 'flex' : 'hidden'}`}>
                 <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                  <span className={day === today ? 'rounded-md bg-brand px-1.5 font-semibold text-white' : 'font-semibold text-slate'}><span className="lg:hidden">{say(day, { weekday: 'long', day: 'numeric' })}</span><span className="hidden lg:inline">{say(day, { day: 'numeric' })}</span></span>
+                  <span className={day === today ? 'rounded-full bg-brand px-2 py-0.5 font-semibold text-on-brand' : 'px-1 py-0.5 text-slate'}><span className="lg:hidden">{say(day, { weekday: 'long', day: 'numeric' })}</span><span className="hidden lg:inline">{say(day, { day: 'numeric' })}</span></span>
                   {names.map((o) => <span key={o.en} className="text-xs font-medium text-brand">{occasionName(o, language)}{o.about && ` (${t('about')})`}</span>)}
                 </p>
                 {here.map((p) => (
-                  <Link key={p.id} href={`/posts/${p.id}`} title={p.idea || p.product?.name} className={`flex items-center gap-2 rounded-lg border p-1.5 hover:border-muted ${p.status === 'draft' ? 'border-dashed border-muted/60' : p.status === 'failed' ? 'border-danger' : 'border-line bg-brand-tint'}`}>
+                  <Link key={p.id} href={`/posts/${p.id}`} title={p.idea || p.product?.name} className={`flex items-center gap-2 rounded-xl border p-1.5 transition-colors ${p.status === 'draft' ? 'border-dashed border-muted/60 hover:border-muted' : p.status === 'failed' ? 'border-transparent bg-danger-tint' : 'border-transparent bg-field hover:bg-field-strong'}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
-                    {p.images[0] && <img src={p.images[0].thumbUrl} alt="" className="h-10 w-8 shrink-0 rounded object-cover" />}
+                    {p.images[0] && <img src={p.images[0].thumbUrl} alt="" className="h-10 w-8 shrink-0 rounded-md object-cover" />}
                     <span className="min-w-0 text-xs">
-                      <span className="line-clamp-2 font-semibold leading-tight lg:line-clamp-1">{p.product?.name ?? p.caption}</span>
+                      <span className="line-clamp-2 font-medium leading-tight lg:line-clamp-1">{p.product?.name ?? p.caption}</span>
                       <span className="block text-muted">{clock(timeOf(p))}<span className="lg:sr-only">, {t(POST_STATUS[p.status].label)}</span></span>
                     </span>
                   </Link>
@@ -105,7 +105,7 @@ export default function CalendarPage() {
               </li>
             );
           })}
-          {Array.from({ length: 6 - weekday(last) }, (_, i) => <li key={`after${i}`} aria-hidden className="hidden bg-paper lg:block" />)}
+          {Array.from({ length: 6 - weekday(last) }, (_, i) => <li key={`after${i}`} aria-hidden className="hidden bg-surface lg:block" />)}
         </ol>
         <p className="text-sm text-muted">{t('A dashed line means the post is a draft and nobody sees it yet. Eid, Ramadan and Puja dates can move by a day.')}</p>
       </section>
@@ -151,7 +151,7 @@ function ScheduleAll({ posts, channels, onDone }: { posts: Post[]; channels: Cha
   }
   return (
     <Card title={t('Drafts this month: {n}', { n: drafts.length })}>
-      <p className="text-sm text-slate">{t('Open each one and read it. Then schedule them together. Posts with a warning stay drafts.')}</p>
+      <p className="text-[15px] leading-6 text-muted">{t('Open each one and read it. Then schedule them together. Posts with a warning stay drafts.')}</p>
       {said && <p role="status" className="text-sm font-medium">{said}</p>}
       <ErrorNote>{error && t(error)}</ErrorNote>
       {page ? (
@@ -179,8 +179,8 @@ function Planner({ ai, onDone }: { ai: ReturnType<typeof useAi>; onDone: () => P
   const language = picked ?? settings?.language ?? 'bn';
   const choice = <T extends string | number>(label: string, options: [T, string][], value: T, set: (v: T) => void) => (
     <div role="group" aria-label={label} className="flex flex-col gap-1.5">
-      <span className="text-sm font-semibold">{label}</span>
-      <div className="flex flex-wrap gap-2">{options.map(([v, name]) => <button key={v} type="button" aria-pressed={v === value} onClick={() => set(v)} className={`h-10 rounded-lg border px-3.5 text-sm font-semibold ${v === value ? 'border-brand bg-brand text-white' : 'border-line bg-white text-slate hover:border-muted'}`}>{name}</button>)}</div>
+      <span className="text-[15px] font-medium">{label}</span>
+      <div className="flex flex-wrap gap-2">{options.map(([v, name]) => <button key={v} type="button" aria-pressed={v === value} onClick={() => set(v)} className={chipClass(v === value)}>{name}</button>)}</div>
     </div>
   );
   if (products && !onSale.length) return null;
@@ -191,12 +191,12 @@ function Planner({ ai, onDone }: { ai: ReturnType<typeof useAi>; onDone: () => P
         {choice(t('Posts a week'), POSTS_A_WEEK.map((n) => [n, String(n)]), perWeek, setPerWeek)}
         {choice(t('Language'), LANGUAGES.map(([l, name]) => [l, t(name)]), language, setPicked)}
       </div>
-      <details className="rounded-xl border border-line bg-white p-4 text-sm">
-        <summary className="cursor-pointer font-semibold">{productIds.length ? t('Products chosen: {n}', { n: productIds.length }) : t('Products: the AI chooses, best sellers first')}</summary>
+      <details className="rounded-2xl bg-surface p-4 text-[15px]">
+        <summary className="cursor-pointer font-medium">{productIds.length ? t('Products chosen: {n}', { n: productIds.length }) : t('Products: the AI chooses, best sellers first')}</summary>
         <div className="mt-3 grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
           {onSale.map((p) => (
             <label key={p.id} className="flex items-center gap-2.5">
-              <input type="checkbox" className="size-4 accent-brand" checked={productIds.includes(p.id)} disabled={productIds.length >= 20 && !productIds.includes(p.id)} onChange={(e) => setProductIds(e.target.checked ? [...productIds, p.id] : productIds.filter((x) => x !== p.id))} />
+              <input type="checkbox" checked={productIds.includes(p.id)} disabled={productIds.length >= 20 && !productIds.includes(p.id)} onChange={(e) => setProductIds(e.target.checked ? [...productIds, p.id] : productIds.filter((x) => x !== p.id))} />
               <span className="truncate">{p.name}</span>
             </label>
           ))}

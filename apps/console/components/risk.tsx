@@ -59,7 +59,7 @@ export function RiskPanel({ order }: { order: OrderDetail }) {
           <Button kind="secondary" onClick={() => navigator.clipboard.writeText(settings.advanceText).then(() => setCopied(true), () => undefined)}>{copied ? t('Copied') : t('Copy the advance message')}</Button>
         )}
         {canEdit && state !== 'blocked' && !order.riskFlags.includes('blocked') && (
-          <Button kind="danger" disabled={state === 'busy'} onClick={block}>{t('Block this number')}</Button>
+          <Button kind="secondary" className="!text-danger" disabled={state === 'busy'} onClick={block}>{t('Block this number')}</Button>
         )}
         <p role="status" className="text-sm font-medium text-slate empty:hidden">
           {state === 'blocked' && t('Blocked. You can undo this in Settings, Order checks.')}

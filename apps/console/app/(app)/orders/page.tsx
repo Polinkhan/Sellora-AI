@@ -1,13 +1,15 @@
 'use client';
 
 import { MAX_BULK, ORDER_STATUSES, type BulkResult, type OrderStatus } from '@sellora/shared';
-import { Download, Plus, ShoppingBag } from 'lucide-react';
+import { ChevronDown, ChevronUp, Download, Plus, Printer, ShoppingBag, Truck, X } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState, type MouseEvent } from 'react';
 import { BulkBook, ShipmentBadge } from '@/components/courier';
+import { OrderView } from '@/components/order-view';
 import { RiskBadge } from '@/components/risk';
-import { Button, Empty, ErrorNote, ORDER_LABELS, OrderBadge, PageHeader, SearchInput, Skeleton, buttonClass, dateTime, inputClass, tabClass, tabsClass } from '@/components/ui';
+import { Sheet } from '@/components/sheet';
+import { Button, Empty, ErrorNote, ORDER_LABELS, OrderBadge, PageHeader, SearchInput, Skeleton, Thumb, buttonClass, clock, tabClass, tabsClass, weekday } from '@/components/ui';
 import { api, downloadFrom, errorMessage, type OrderPage } from '@/lib/api';
 import { useT, placeName, formatTaka, formatNumber } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
@@ -71,6 +73,36 @@ function Orders() {
       setBusy(false);
     }
   }
+
+  const [open, setOpen] = useState<string | null>(null);
+  const place = rows.findIndex((o) => o.id === open);
+  const step = useCallback((by: number) => setOpen((id) => rows[rows.findIndex((o) => o.id === id) + by]?.id ?? id), [rows]);
+  const refresh = useCallback(() => void api<OrderPage>(`/shops/${shop.id}/orders?${query}`).then(setData, () => undefined), [shop.id, String(query), setData]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest('input, select, textarea')) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        step(e.key === 'ArrowDown' ? 1 : -1);
+      }
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [open, step]);
+  /** Beside the list where there is room; on its own page on a phone or in a new tab. */
+  const look = (e: MouseEvent, id: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || window.innerWidth < 1024) return;
+    e.preventDefault();
+    setOpen(id);
+  };
+  const days = rows.reduce<{ day: string; orders: typeof rows }[]>((list, o) => {
+    const day = weekday(o.createdAt);
+    if (list.at(-1)?.day === day) list.at(-1)!.orders.push(o);
+    else list.push({ day, orders: [o] });
+    return list;
+  }, []);
+  const today = weekday(new Date().toISOString());
   const all = Object.values(data?.counts ?? {}).reduce((a, b) => a + b, 0);
 
   return (
@@ -93,7 +125,7 @@ function Orders() {
             className={tabClass(status === s)}
           >
             {s === 'check' ? t('To check') : s === 'failed' ? t('Not booked') : s ? t(ORDER_LABELS[s]) : t('All')}{' '}
-            <span className={`rounded-full px-1.5 text-xs leading-5 tabular-nums ${status === s ? 'bg-brand-tint text-brand' : 'bg-ink/[0.06]'}`}>{formatNumber(s === 'check' ? (data?.toCheck ?? 0) : s === 'failed' ? (data?.notBooked ?? 0) : s ? (data?.counts[s] ?? 0) : all)}</span>
+            <span className={`text-sm tabular-nums ${status === s ? 'opacity-60' : 'text-muted'}`}>{formatNumber(s === 'check' ? (data?.toCheck ?? 0) : s === 'failed' ? (data?.notBooked ?? 0) : s ? (data?.counts[s] ?? 0) : all)}</span>
           </button>
         ))}
       </div>
@@ -109,25 +141,6 @@ function Orders() {
           )}
         </div>
       )}
-      {booking && picked.length > 0 && <BulkBook count={picked.length} busy={busy} onClose={() => setBooking(false)} onBook={(provider, weight) => bulk('book', { provider, weight })} />}
-      {rows.length > 0 && (
-        <div className={`sticky top-[57px] z-10 flex min-h-12 flex-wrap items-center gap-2 md:top-2 ${picked.length ? 'card -mx-1 px-1 py-1.5' : '-my-4'}`}>
-          <label className="flex h-11 items-center gap-3 px-[15px] text-sm font-medium text-slate">
-            <input type="checkbox" className="size-5 accent-brand" checked={rows.every((o) => picked.includes(o.id))} onChange={(e) => setPicked(e.target.checked ? [...new Set([...picked, ...rows.map((o) => o.id)])].slice(0, MAX_BULK) : [])} />
-            {picked.length ? t('{n} chosen', { n: picked.length }) : t('Choose all')}
-          </label>
-          {picked.length > 0 && (
-            <>
-              <select aria-label={t('Mark as')} disabled={busy} className={`${inputClass} !w-auto`} value="" onChange={(e) => bulk('status', { status: e.target.value })}>
-                <option value="" disabled>{t('Mark as…')}</option>
-                {(['confirmed', 'packed', 'shipped', 'delivered'] as const).map((s) => <option key={s} value={s}>{t(ORDER_LABELS[s])}</option>)}
-              </select>
-              <Button kind="secondary" disabled={busy} onClick={() => setBooking(true)}>{t('Book courier')}</Button>
-              <a href={`/print/orders?ids=${picked.join(',')}`} target="_blank" className={buttonClass('secondary')}>{t('Print')}</a>
-            </>
-          )}
-        </div>
-      )}
       {!data && !error && <Skeleton label={t('Loading orders…')} />}
       {data?.orders.length === 0 && (
         <Empty
@@ -136,39 +149,53 @@ function Orders() {
           text={search || status ? t('Try another search or status.') : t('Orders from your shop appear here. You can also add ones you take by phone or Messenger.')}
         />
       )}
-      {!!data?.orders.length && (
-        <ul className="divide-y divide-line overflow-hidden card">
-          {data.orders.map((o) => (
-            <li key={o.id} className="flex items-stretch transition-colors hover:bg-brand-tint/40">
-              <label className="flex w-12 shrink-0 cursor-pointer items-center justify-center pl-2">
-                <input
-                  type="checkbox"
-                  aria-label={t('Choose order {n}', { n: String(o.number) })}
-                  className="size-5 accent-brand"
-                  checked={picked.includes(o.id)}
-                  disabled={!picked.includes(o.id) && picked.length >= MAX_BULK}
-                  onChange={(e) => setPicked(e.target.checked ? [...picked, o.id] : picked.filter((x) => x !== o.id))}
-                />
-              </label>
-              <Link href={`/orders/${o.id}`} className="grid min-w-0 flex-1 grid-cols-[1fr_auto] items-center gap-x-5 gap-y-1.5 py-3.5 pl-1 pr-5 md:grid-cols-[1.2fr_1.5fr_210px_92px]">
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold">{o.name}</span>
-                  <span className="block text-sm text-muted">#{o.number}, {dateTime(o.createdAt)}</span>
-                </span>
-                <span className="order-3 col-span-2 min-w-0 text-sm text-slate md:order-none md:col-span-1">
-                  <span className="block truncate">{o.summary.map((i) => `${i.quantity} × ${i.name}${i.variantName ? ` (${i.variantName})` : ''}`).join(', ')}</span>
-                  <span className="block truncate text-muted">{placeName(o.district)}</span>
-                </span>
-                <span className="order-4 flex flex-wrap items-center gap-2 md:order-none">
-                  {o.status === 'new' && <RiskBadge level={o.riskLevel} />}
-                  {o.shipment && !['delivered', 'returned', 'cancelled'].includes(o.shipment.status) && <ShipmentBadge status={o.shipment.status} />}
-                  <OrderBadge status={o.status} />
-                </span>
-                <span className="text-right font-semibold tabular-nums">{formatTaka(o.total)}</span>
-              </Link>
-            </li>
+      {rows.length > 0 && (
+        <div className="flex flex-col gap-6">
+          {days.map(({ day, orders }, n) => (
+            <section key={day} aria-label={day} className="flex flex-col gap-2.5">
+              <div className="flex items-baseline justify-between px-1">
+                <h2 className="text-[17px] font-semibold tracking-[-0.015em]">{day === today ? t('Today') : day}</h2>
+                {n === 0 && (
+                  <button type="button" onClick={() => setPicked(rows.every((o) => picked.includes(o.id)) ? [] : [...new Set([...picked, ...rows.map((o) => o.id)])].slice(0, MAX_BULK))} className="text-[15px] text-brand hover:underline">
+                    {rows.every((o) => picked.includes(o.id)) ? t('Choose none') : t('Choose all')}
+                  </button>
+                )}
+              </div>
+              <ul className="card overflow-hidden py-1.5">
+                {orders.map((o) => (
+                  <li key={o.id} className={`flex items-stretch transition-colors ${picked.includes(o.id) ? 'bg-brand-tint' : open === o.id ? 'bg-field' : 'hover:bg-field'}`}>
+                    <label className="flex w-13 shrink-0 cursor-pointer items-center justify-center pl-3">
+                      <input
+                        type="checkbox"
+                        aria-label={t('Choose order {n}', { n: String(o.number) })}
+                        checked={picked.includes(o.id)}
+                        disabled={!picked.includes(o.id) && picked.length >= MAX_BULK}
+                        onChange={(e) => setPicked(e.target.checked ? [...picked, o.id] : picked.filter((x) => x !== o.id))}
+                      />
+                    </label>
+                    <Link href={`/orders/${o.id}`} onClick={(e) => look(e, o.id)} className="grid min-w-0 flex-1 grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 py-3 pl-2 pr-5 sm:pr-7 md:grid-cols-[auto_1.1fr_1.5fr_190px_96px]">
+                      <Thumb src={o.photo} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-[17px] font-medium leading-6 tracking-[-0.01em]">{o.name}</span>
+                        <span className="block truncate text-sm tabular-nums text-muted">#{o.number}, {clock(o.createdAt)}</span>
+                      </span>
+                      <span className="hidden min-w-0 text-[15px] md:block">
+                        <span className="block truncate">{o.summary.map((i) => `${i.quantity} × ${i.name}${i.variantName ? ` (${i.variantName})` : ''}`).join(', ')}</span>
+                        <span className="block truncate text-sm text-muted">{placeName(o.district)}</span>
+                      </span>
+                      <span className="order-4 col-span-2 col-start-2 flex flex-wrap items-center gap-2 md:order-none md:col-span-1 md:col-start-auto">
+                        {o.status === 'new' && <RiskBadge level={o.riskLevel} />}
+                        {o.shipment && !['delivered', 'returned', 'cancelled'].includes(o.shipment.status) && <ShipmentBadge status={o.shipment.status} />}
+                        {!(o.status === 'new' && o.riskLevel !== 'low') && <OrderBadge status={o.status} />}
+                      </span>
+                      <span className="text-right text-[17px] font-medium tabular-nums tracking-[-0.01em]">{formatTaka(o.total)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
       {data && data.pages > 1 && (
         <div className="flex items-center justify-between">
@@ -176,6 +203,38 @@ function Orders() {
           <span className="text-sm text-muted">{t('Page {n} of {total}', { n: data.page, total: data.pages })}</span>
           <Button kind="secondary" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>{t('Older')}</Button>
         </div>
+      )}
+      {picked.length > 0 && (
+        <div className="glass float fixed inset-x-3 bottom-24 z-20 mx-auto flex w-fit max-w-[calc(100vw-1.5rem)] animate-in flex-col gap-3 rounded-[28px] p-2 md:bottom-6 md:left-[256px] print:hidden">
+          {booking && <div className="max-w-xl"><BulkBook count={picked.length} busy={busy} onClose={() => setBooking(false)} onBook={(provider, weight) => bulk('book', { provider, weight })} /></div>}
+          <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none]">
+            <button type="button" onClick={() => { setPicked([]); setBooking(false); }} aria-label={t('Choose none')} className="grid size-10 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-field-strong hover:text-ink"><X aria-hidden size={18} /></button>
+            <span className="shrink-0 pr-2 text-[15px] font-medium tabular-nums">{t('{n} chosen', { n: picked.length })}</span>
+            <select aria-label={t('Mark as')} disabled={busy} className="h-10 shrink-0 cursor-pointer rounded-full bg-field-strong pl-4 text-[15px] font-medium outline-none focus-visible:outline-3" value="" onChange={(e) => bulk('status', { status: e.target.value })}>
+              <option value="" disabled>{t('Mark as…')}</option>
+              {(['confirmed', 'packed', 'shipped', 'delivered'] as const).map((s) => <option key={s} value={s}>{t(ORDER_LABELS[s])}</option>)}
+            </select>
+            <a href={`/print/orders?ids=${picked.join(',')}`} target="_blank" className={`${buttonClass('secondary')} shrink-0`}><Printer aria-hidden />{t('Print')}</a>
+            {!booking && <Button className="shrink-0" disabled={busy} onClick={() => setBooking(true)}><Truck aria-hidden />{t('Book courier')}</Button>}
+          </div>
+        </div>
+      )}
+      {open && (
+        <Sheet
+          label={t('Order')}
+          onClose={() => setOpen(null)}
+          tools={
+            <>
+              {([[-1, ChevronUp, 'Newer order'], [1, ChevronDown, 'Older order']] as const).map(([by, Icon, label]) => (
+                <button key={by} type="button" aria-label={t(label)} disabled={!rows[place + by]} onClick={() => step(by)} className="grid size-9 place-items-center rounded-full bg-field text-slate transition-colors hover:bg-field-strong disabled:opacity-35"><Icon aria-hidden size={19} /></button>
+              ))}
+              <Link href={`/orders/${open}`} className="ml-2 text-[15px] text-brand hover:underline">{t('Open as a page')}</Link>
+              <a href={`/print/orders?ids=${open}`} target="_blank" className="ml-3 text-[15px] text-brand hover:underline">{t('Print')}</a>
+            </>
+          }
+        >
+          <OrderView key={open} id={open} beside onChanged={refresh} />
+        </Sheet>
       )}
     </>
   );

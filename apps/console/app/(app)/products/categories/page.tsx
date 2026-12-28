@@ -60,7 +60,7 @@ function CategoryList({ initial }: { initial: Category[] }) {
   return (
     <form onSubmit={save} className="flex flex-col gap-4">
       <Card>
-        {!rows.length && <p className="text-sm text-slate">{t('No categories yet. Add one, like Sarees or Gadgets.')}</p>}
+        {!rows.length && <p className="text-[15px] leading-6 text-muted">{t('No categories yet. Add one, like Sarees or Gadgets.')}</p>}
         <ul className="flex flex-col gap-2">
           {rows.map((r, i) => (
             <li key={r.key} className="flex flex-wrap items-center gap-x-2 max-sm:border-b max-sm:border-line max-sm:pb-1 sm:flex-nowrap">
@@ -96,5 +96,5 @@ function CategoryList({ initial }: { initial: Category[] }) {
 }
 
 function IconButton({ label, ...props }: { label: string; disabled?: boolean; onClick: () => void; children: ReactNode }) {
-  return <button type="button" aria-label={label} {...props} className="flex size-11 shrink-0 items-center justify-center rounded-xl text-lg text-slate hover:bg-paper hover:text-ink disabled:opacity-30" />;
+  return <button type="button" aria-label={label} {...props} className="flex size-11 shrink-0 items-center justify-center rounded-full text-slate transition-colors hover:bg-field hover:text-ink disabled:opacity-30" />;
 }

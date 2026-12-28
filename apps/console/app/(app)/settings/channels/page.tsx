@@ -3,7 +3,7 @@
 import { BOT_CREDITS, FREE_REPLIES, ORDER_MESSAGES, ORDER_MESSAGE_TEXT, WHATSAPP_RATES, fillTemplate, messagesPerOrder, templateName, type FacebookSettings, type OrderMessage, type WhatsappSettings } from '@sellora/shared';
 import Link from 'next/link';
 import { useState } from 'react';
-import { BackArrow, Badge, Button, Card, ErrorNote, PageHeader, backClass } from '@/components/ui';
+import { BackArrow, Badge, Button, Card, ErrorNote, PageHeader, backClass, Switch } from '@/components/ui';
 import { api, errorMessage } from '@/lib/api';
 import { whatsappSignup, type Channels } from '@/lib/channels';
 import { useT } from '@/lib/i18n';
@@ -44,19 +44,19 @@ export default function ChannelsPage() {
 
   return (
     <>
-      <Link href="/settings" className={backClass}><BackArrow />{t('Back to settings')}</Link>
+      <Link href="/settings" className={`${backClass} lg:hidden`}><BackArrow />{t('Back to settings')}</Link>
       <PageHeader title={t('Facebook and WhatsApp')} note={t('Your own Page and number. Meta bills you directly for paid messages and ads.')} />
       <ErrorNote>{(loadError || error) && t(loadError || error)}</ErrorNote>
-      {data?.mock && <p className="rounded-xl border border-line bg-white px-4 py-3 text-sm text-slate">{t('Test mode: nothing leaves this computer.')}</p>}
-      {data && !data.ready && <p className="rounded-xl border border-line bg-white px-4 py-3 text-sm text-slate">{t('Connecting Facebook and WhatsApp opens soon. You can already make posts and share them yourself.')}</p>}
+      {data?.mock && <p className="rounded-2xl bg-field px-4 py-3 text-[15px] text-slate">{t('Test mode: nothing leaves this computer.')}</p>}
+      {data && !data.ready && <p className="rounded-2xl bg-field px-4 py-3 text-[15px] text-slate">{t('Connecting Facebook and WhatsApp opens soon. You can already make posts and share them yourself.')}</p>}
       {data && (
         <>
           <Card title={t('Facebook Pages')}>
-            <p className="text-sm text-slate">{t('Publish posts from here, now or at a time you choose.')}</p>
+            <p className="text-[15px] leading-6 text-muted">{t('Publish posts from here, now or at a time you choose.')}</p>
             {data.pages.map((p) => (
               <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                 <div>
-                  <p className="flex items-center gap-2 font-semibold">{p.name}{!p.problem && <Badge tone="brand">{t('Connected')}</Badge>}</p>
+                  <p className="flex items-center gap-2 text-[17px] font-medium">{p.name}{!p.problem && <Badge tone="brand">{t('Connected')}</Badge>}</p>
                   {p.problem && <p className="mt-1 text-sm text-danger">{t(p.problem)}</p>}
                 </div>
                 <Button kind="danger" disabled={busy} onClick={() => disconnect(p.id, p.name)}>{t('Disconnect')}</Button>
@@ -70,11 +70,11 @@ export default function ChannelsPage() {
           </Card>
           {data.pages.length > 0 && <Replies data={data} busy={busy} onSave={(id, settings) => run(() => api<Channels>(`${base}/${id}/replies`, { method: 'PUT', body: JSON.stringify(settings) }))} />}
           <Card title="WhatsApp">
-            <p className="text-sm text-slate">{t('Buyers confirm orders with one tap and hear when their parcel is on its way.')}</p>
+            <p className="text-[15px] leading-6 text-muted">{t('Buyers confirm orders with one tap and hear when their parcel is on its way.')}</p>
             {data.whatsapp && (
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                 <div>
-                  <p className="flex items-center gap-2 font-semibold">{data.whatsapp.phone ?? data.whatsapp.name}{!data.whatsapp.problem && <Badge tone="brand">{t('Connected')}</Badge>}</p>
+                  <p className="flex items-center gap-2 text-[17px] font-medium">{data.whatsapp.phone ?? data.whatsapp.name}{!data.whatsapp.problem && <Badge tone="brand">{t('Connected')}</Badge>}</p>
                   {data.whatsapp.problem && <p className="mt-1 text-sm text-danger">{t(data.whatsapp.problem)}</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -107,26 +107,26 @@ export default function ChannelsPage() {
 
 function InPlan({ plan }: { plan: string }) {
   const t = useT();
-  return <p className="text-sm text-slate">{t('Part of the {plan} plan and larger ones.', { plan })} <Link href="/settings/plan" className="font-semibold text-brand hover:underline">{t('See plans')}</Link></p>;
+  return <p className="text-[15px] leading-6 text-muted">{t('Part of the {plan} plan and larger ones.', { plan })} <Link href="/settings/plan" className="text-brand hover:underline">{t('See plans')}</Link></p>;
 }
 
-const selectClass = 'h-11 rounded-xl border border-line bg-white px-3 text-sm font-semibold outline-none focus:border-brand';
+const selectClass = 'h-10 cursor-pointer rounded-full bg-field pl-4 text-[15px] font-medium outline-none transition-colors hover:bg-field-strong focus-visible:outline-3';
 
 function Replies({ data, busy, onSave }: { data: Channels; busy: boolean; onSave: (id: string, s: FacebookSettings) => void }) {
   const t = useT();
   return (
     <Card title={t('Automatic replies')}>
       {!data.plan.marketing ? (
-        <p className="text-sm text-slate">{t('Answer price questions under your posts and in Messenger at any hour. Part of the Pro plan.')} <Link href="/settings/plan" className="font-semibold text-brand hover:underline">{t('See plans')}</Link></p>
+        <p className="text-[15px] leading-6 text-muted">{t('Answer price questions under your posts and in Messenger at any hour. Part of the Pro plan.')} <Link href="/settings/plan" className="text-brand hover:underline">{t('See plans')}</Link></p>
       ) : (
         <>
           {data.pages.map((p) => (
             <div key={p.id} className="flex flex-col gap-4 border-t border-line pt-4 first-of-type:border-0 first-of-type:pt-0">
-              {data.pages.length > 1 && <p className="font-semibold">{p.name}</p>}
-              <div className="flex flex-wrap items-start justify-between gap-3">
+              {data.pages.length > 1 && <p className="text-[17px] font-medium">{p.name}</p>}
+              <div className="flex items-start justify-between gap-6">
                 <div className="max-w-md">
-                  <p className="font-semibold">{t('Questions under your posts')}</p>
-                  <p className="mt-1 text-sm text-slate">{t('Price, delivery, stock and how to order, with the link. Free. Complaints and other questions wait for you in the inbox.')}</p>
+                  <p className="text-[17px] font-medium">{t('Questions under your posts')}</p>
+                  <p className="mt-0.5 text-[15px] leading-6 text-muted">{t('Price, delivery, stock and how to order, with the link. Free. Complaints and other questions wait for you in the inbox.')}</p>
                 </div>
                 <select aria-label={t('Questions under your posts')} disabled={busy || !!p.problem} value={p.settings.comments} onChange={(e) => onSave(p.id, { ...p.settings, comments: e.target.value as FacebookSettings['comments'] })} className={selectClass}>
                   <option value="off">{t('Don’t answer')}</option>
@@ -135,19 +135,19 @@ function Replies({ data, busy, onSave }: { data: Channels; busy: boolean; onSave
                   <option value="both">{t('Both')}</option>
                 </select>
               </div>
-              <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start justify-between gap-6">
                 <div className="max-w-md">
-                  <p className="font-semibold">{t('Messenger answers')}</p>
-                  <p className="mt-1 text-sm text-slate">{t('AI answers from your products and shop details, and hands over to you when it isn’t sure. {n} credit for each answer.', { n: BOT_CREDITS })}</p>
+                  <p className="text-[17px] font-medium">{t('Messenger answers')}</p>
+                  <p className="mt-0.5 text-[15px] leading-6 text-muted">{t('AI answers from your products and shop details, and hands over to you when it isn’t sure. {n} credit for each answer.', { n: BOT_CREDITS })}</p>
                 </div>
-                <label className="flex h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
-                  <input type="checkbox" className="size-5 accent-brand" disabled={busy || !!p.problem} checked={p.settings.bot} onChange={(e) => onSave(p.id, { ...p.settings, bot: e.target.checked })} />
-                  {t('Answer')}
+                <label className="flex h-11 cursor-pointer items-center gap-2">
+                  <Switch disabled={busy || !!p.problem} checked={p.settings.bot} onChange={(e) => onSave(p.id, { ...p.settings, bot: e.target.checked })} />
+                  <span className="sr-only">{t('Answer')}</span>
                 </label>
               </div>
             </div>
           ))}
-          <p className="rounded-xl bg-paper p-4 text-sm text-slate">{t('Only posts you publish from here get answers. Turn off Facebook’s own instant replies for this Page, or buyers get two answers.')}</p>
+          <p className="rounded-2xl bg-field px-5 py-4 text-[15px] leading-6 text-slate">{t('Only posts you publish from here get answers. Turn off Facebook’s own instant replies for this Page, or buyers get two answers.')}</p>
         </>
       )}
     </Card>
@@ -181,34 +181,34 @@ function Messages({ data, busy, onSave }: { data: Channels; busy: boolean; onSav
           const reason = mine.find((x) => x.reason)?.reason;
           return (
             <li key={m} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
-              <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start justify-between gap-6">
                 <div>
-                  <p className="flex flex-wrap items-center gap-2 font-semibold">{t(NAMES[m].title)}<Badge tone={STATUS[state]!.tone}>{t(STATUS[state]!.label)}</Badge></p>
-                  <p className="mt-1 text-sm text-slate">{t(NAMES[m].text)}</p>
+                  <p className="flex flex-wrap items-center gap-2 text-[17px] font-medium">{t(NAMES[m].title)}<Badge tone={STATUS[state]!.tone}>{t(STATUS[state]!.label)}</Badge></p>
+                  <p className="mt-0.5 text-[15px] leading-6 text-muted">{t(NAMES[m].text)}</p>
                   {reason && state !== 'approved' && <p className="mt-1 text-sm text-danger">{reason}</p>}
                 </div>
                 {m === 'ask' ? (
-                  <select aria-label={t(NAMES.ask.title)} disabled={busy} value={settings.ask} onChange={(e) => onSave({ ...settings, ask: e.target.value as WhatsappSettings['ask'] })} className="h-11 rounded-xl border border-line bg-white px-3 text-sm font-semibold outline-none focus:border-brand">
+                  <select aria-label={t(NAMES.ask.title)} disabled={busy} value={settings.ask} onChange={(e) => onSave({ ...settings, ask: e.target.value as WhatsappSettings['ask'] })} className={selectClass}>
                     <option value="off">{t('Never')}</option>
                     <option value="risky">{t('Risky orders')}</option>
                     <option value="all">{t('Every order')}</option>
                   </select>
                 ) : (
-                  <label className="flex h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
-                    <input type="checkbox" className="size-5 accent-brand" disabled={busy} checked={settings[m]} onChange={(e) => onSave({ ...settings, [m]: e.target.checked })} />
-                    {t('Send')}
+                  <label className="flex h-11 cursor-pointer items-center gap-2">
+                    <Switch disabled={busy} checked={settings[m]} onChange={(e) => onSave({ ...settings, [m]: e.target.checked })} />
+                    <span className="sr-only">{t('Send')}</span>
                   </label>
                 )}
               </div>
               <details className="text-sm">
-                <summary className="cursor-pointer font-semibold text-brand">{t('See the message')}</summary>
-                <p lang="bn" className="mt-2 max-w-md rounded-xl bg-paper p-3 leading-relaxed">{fillTemplate(ORDER_MESSAGE_TEXT[m].bn.body, SAMPLE[m])}</p>
+                <summary className="cursor-pointer text-brand">{t('See the message')}</summary>
+                <p lang="bn" className="mt-2 max-w-md rounded-2xl bg-field p-3 leading-relaxed">{fillTemplate(ORDER_MESSAGE_TEXT[m].bn.body, SAMPLE[m])}</p>
               </details>
             </li>
           );
         })}
       </ul>
-      <p className="rounded-xl bg-paper p-4 text-sm text-slate">
+      <p className="rounded-2xl bg-field px-5 py-4 text-[15px] leading-6 text-slate">
         {data.ordersLastMonth > 0
           ? t('With your {n} orders in the last 30 days, Meta would charge you about ${cost} a month.', { n: data.ordersLastMonth, cost: cost(settings).toFixed(2) })
           : t('Meta charges about ${rate} for each of these messages.', { rate: WHATSAPP_RATES.utility })}{' '}

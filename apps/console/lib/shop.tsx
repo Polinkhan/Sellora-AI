@@ -1,6 +1,7 @@
 'use client';
 
 import type { Language } from '@sellora/shared';
+import { Mark } from '@sellora/ui';
 import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { ApiError, api, errorMessage, type ShopSummary } from './api';
@@ -43,7 +44,11 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   useEffect(() => void refresh(), [refresh]);
 
   if (!state) {
-    return <p className={`p-8 ${error ? 'text-danger' : 'text-slate'}`}>{error ? t(error) : t('Loading your shop…')}</p>;
+    return (
+      <div role="status" data-loading className="grid min-h-screen place-items-center p-8 text-center">
+        <span className="flex flex-col items-center gap-5"><Mark size={56} className={error ? '' : 'animate-pulse'} /><span className={error ? 'text-danger' : 'sr-only'}>{error ? t(error) : t('Loading your shop…')}</span></span>
+      </div>
+    );
   }
   const { role } = state.shop;
   return (

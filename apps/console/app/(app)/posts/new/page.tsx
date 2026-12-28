@@ -1,12 +1,12 @@
 'use client';
 
 import { type Language } from '@sellora/shared';
-import { ImageIcon } from 'lucide-react';
+import { Check } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { AiBox, useAi, useAiJob } from '@/components/ai';
-import { BackArrow, Button, Card, Empty, ErrorNote, Field, PageHeader, backClass, buttonClass, inputClass } from '@/components/ui';
+import { BackArrow, Button, Card, Empty, ErrorNote, Field, PageHeader, Thumb, backClass, buttonClass, inputClass, chipClass } from '@/components/ui';
 import { api, errorMessage, type Product, type ShopSettings } from '@/lib/api';
 import { useT, formatTaka } from '@/lib/i18n';
 import type { Post } from '@/lib/posts';
@@ -55,17 +55,17 @@ function NewPost() {
       <PageHeader title={t('New post')} />
       <ErrorNote>{error || failed}</ErrorNote>
       <Card title={t('Which product?')}>
-        <ul className="grid max-h-96 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
+        <ul className="-m-2 grid max-h-[30rem] grid-cols-2 gap-x-4 gap-y-6 overflow-y-auto p-2 sm:grid-cols-4 lg:grid-cols-5">
           {live.map((p) => (
             <li key={p.id}>
-              <button type="button" aria-pressed={chosen === p.id} disabled={state.busy} onClick={() => setChosen(p.id)} className={`flex w-full items-center gap-3 rounded-xl border-2 p-2 text-left ${chosen === p.id ? 'border-brand' : 'border-line hover:border-muted'}`}>
-                <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-paper">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
-                  {p.images[0] ? <img src={p.images[0].thumbUrl} alt="" className="size-full object-cover" /> : <ImageIcon aria-hidden size={18} strokeWidth={1.6} className="text-muted" />}
+              <button type="button" aria-pressed={chosen === p.id} disabled={state.busy} onClick={() => setChosen(p.id)} className="group flex w-full flex-col gap-2.5 text-left">
+                <span className="relative block w-full">
+                  <Thumb src={p.images[0]?.thumbUrl} className={`aspect-square w-full rounded-[20px] transition-shadow duration-200 ${chosen === p.id ? 'shadow-[0_0_0_3px_var(--color-surface),0_0_0_6px_var(--color-brand)]' : 'group-hover:brightness-95'}`} />
+                  {chosen === p.id && <span aria-hidden className="absolute right-2.5 top-2.5 grid size-7 animate-in place-items-center rounded-full bg-brand text-on-brand"><Check size={17} strokeWidth={2.8} /></span>}
                 </span>
-                <span className="min-w-0">
-                  <span className="line-clamp-2 text-sm font-semibold leading-snug">{p.name}</span>
-                  <span className="text-sm text-muted">{formatTaka(p.price)}</span>
+                <span className="min-w-0 max-w-full px-0.5">
+                  <span className="block truncate text-[15px] font-medium">{p.name}</span>
+                  <span className="block text-sm text-muted">{formatTaka(p.price)}</span>
                 </span>
               </button>
             </li>
@@ -77,7 +77,7 @@ function NewPost() {
           <div role="group" aria-label={t('Language')} className="flex flex-wrap gap-2">
             {LANGUAGES.map(([label, value]) => {
               const on = value.join() === languages.join();
-              return <button key={label} type="button" aria-pressed={on} onClick={() => setPicked(value)} className={`h-10 rounded-lg border px-3.5 text-sm font-semibold ${on ? 'border-brand bg-brand text-white' : 'border-line bg-white text-slate hover:border-muted'}`}>{t(label)}</button>;
+              return <button key={label} type="button" aria-pressed={on} onClick={() => setPicked(value)} className={chipClass(on)}>{t(label)}</button>;
             })}
           </div>
           <Field label={t('Anything to mention?')} hint={t('Optional. For example: Eid offer, new colours.')}>
@@ -87,8 +87,8 @@ function NewPost() {
         </AiBox>
       )}
       {product && !state.busy && (
-        <p className="text-sm text-slate">
-          {t('Rather write it yourself?')} <button type="button" onClick={byHand} className="font-semibold text-brand hover:underline">{t('Start with the photos, price and link')}</button>
+        <p className="text-[15px] leading-6 text-muted">
+          {t('Rather write it yourself?')} <button type="button" onClick={byHand} className="text-brand hover:underline">{t('Start with the photos, price and link')}</button>
         </p>
       )}
     </>
