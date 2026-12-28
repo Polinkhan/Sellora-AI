@@ -1,5 +1,5 @@
 import { downloadBlob } from './download';
-import type { BillingCycle, BlockKind, ConnectableCourier, Courier, Language, OrderRules, OrderStatus, PageKind, PageSpec, Plan, ProductStatus, RiskLevel, ShipmentStatus, StaffRole } from '@sellora/shared';
+import type { BillingCycle, BlockKind, ConnectableCourier, Courier, DiscountKind, Language, OrderRules, OrderStatus, PageKind, PageSpec, Plan, ProductStatus, ReviewStatus, RiskLevel, ShipmentStatus, StaffRole } from '@sellora/shared';
 
 export const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
@@ -45,6 +45,8 @@ export type Product = {
   description: string;
   price: number;
   comparePrice: number | null;
+  /** What one costs the shop. Always null for people who only handle orders. */
+  cost: number | null;
   stock: number | null;
   status: ProductStatus;
   categoryId: string | null;
@@ -96,6 +98,7 @@ export type PrintData = {
     note: string;
     subtotal: number;
     deliveryCharge: number;
+    discount: number;
     total: number;
     advancePaid: number;
     items: { name: string; variantName: string | null; unitPrice: number; quantity: number }[];
@@ -155,6 +158,9 @@ export type OrderDetail = Omit<OrderRow, 'summary' | 'shipment'> & {
   note: string;
   subtotal: number;
   deliveryCharge: number;
+  discount: number;
+  /** Null when the seller took it off by hand. */
+  discountCode: string | null;
   items: { id: string; name: string; variantName: string | null; unitPrice: number; quantity: number; photo: string | null }[];
   /** The post whose link brought the buyer. */
   post: { id: string; name: string | null } | null;
@@ -173,6 +179,8 @@ export type Overview = {
   toCheck: number;
   incomplete: number;
   notBooked: number;
+  /** Written by buyers and not read yet. */
+  reviews: number;
   days: { day: string; orders: number; sales: number }[];
   recent: { id: string; number: number; status: OrderStatus; name: string; total: number; riskLevel: 'low' | 'medium' | 'high'; createdAt: string; items: { name: string; quantity: number }[]; photo: string | null }[];
   salesBefore: number;
@@ -181,6 +189,26 @@ export type Overview = {
   ended: { delivered: number; returned: number };
   done: { product: boolean; design: boolean; facebook: boolean; courier: boolean; order: boolean };
 };
+
+export type Discount = {
+  id: string;
+  code: string;
+  kind: DiscountKind;
+  value: number;
+  minSubtotal: number;
+  maxUses: number | null;
+  oncePerBuyer: boolean;
+  active: boolean;
+  /** The last day it works, as 2026-12-29. */
+  endsOn: string | null;
+  over: boolean;
+  orders: number;
+  sales: number;
+  given: number;
+};
+
+export type Review = { id: string; productId: string; orderId: string; orderNumber: number; product: string; photo: string | null; name: string; rating: number; text: string; reply: string; status: ReviewStatus; createdAt: string };
+export type ReviewPage = { reviews: Review[]; page: number; pages: number; counts: Partial<Record<ReviewStatus, number>>; average: number | null };
 
 export type CustomerPage = {
   customers: { id: string; name: string; phone: string; orders: number; delivered: number; returned: number; spent: number; lastOrderAt: string }[];

@@ -19,6 +19,7 @@ export function EditOrder({ order, onSaved, onClose }: { order: OrderDetail; onS
     district: order.district,
     note: order.note,
     deliveryCharge: String(paisaToTaka(order.deliveryCharge)),
+    discount: order.discount ? String(paisaToTaka(order.discount)) : '',
     advancePaid: order.advancePaid ? String(paisaToTaka(order.advancePaid)) : '',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -33,13 +34,14 @@ export function EditOrder({ order, onSaved, onClose }: { order: OrderDetail; onS
     e.preventDefault();
     const deliveryCharge = takaToPaisa(form.deliveryCharge || '0');
     const advancePaid = takaToPaisa(form.advancePaid || '0');
+    const discount = takaToPaisa(form.discount || '0');
     const amount = t('Enter an amount in taka.');
-    setErrors({ ...(deliveryCharge === null && { deliveryCharge: amount }), ...(advancePaid === null && { advancePaid: amount }) });
-    if (deliveryCharge === null || advancePaid === null) return;
+    setErrors({ ...(deliveryCharge === null && { deliveryCharge: amount }), ...(discount === null && { discount: amount }), ...(advancePaid === null && { advancePaid: amount }) });
+    if (deliveryCharge === null || discount === null || advancePaid === null) return;
     setBusy(true);
     setError('');
     try {
-      onSaved(await api<OrderDetail>(`/shops/${shop.id}/orders/${order.id}`, { method: 'PATCH', body: JSON.stringify({ ...form, deliveryCharge, advancePaid }) }));
+      onSaved(await api<OrderDetail>(`/shops/${shop.id}/orders/${order.id}`, { method: 'PATCH', body: JSON.stringify({ ...form, deliveryCharge, discount, advancePaid }) }));
     } catch (err) {
       const fields = fieldErrors(err);
       if (fields) setErrors(fields);
@@ -62,6 +64,7 @@ export function EditOrder({ order, onSaved, onClose }: { order: OrderDetail; onS
             <select className={inputClass} {...field('district')}>{DISTRICTS.map((d) => <option key={d.id} value={d.id}>{placeName(d.id)}</option>)}</select>
           </Field>
           <Field label={t('Delivery charge')} error={errors.deliveryCharge}><TakaInput {...field('deliveryCharge')} /></Field>
+          <Field label={t('Discount')} error={errors.discount}><TakaInput {...field('discount')} /></Field>
           <Field label={t('Paid in advance')} hint={t('The courier collects the rest.')} error={errors.advancePaid}><TakaInput {...field('advancePaid')} /></Field>
         </div>
         <Field label={t('Note')} error={errors.note}><input maxLength={500} className={inputClass} {...field('note')} /></Field>

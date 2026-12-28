@@ -1,6 +1,6 @@
 'use client';
 
-import { DISTRICTS, REPORT_DAYS, SOURCE_NAMES, bestHour, type Report } from '@sellora/shared';
+import { DISTRICTS, REPORT_DAYS, SOURCE_NAMES, bestHour, profitOf, type Report } from '@sellora/shared';
 import { BarChart3 } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
@@ -53,6 +53,8 @@ function Numbers({ r }: { r: Full }) {
     <>
       <Explorer r={r} label={day} days={since} />
 
+      <Profit money={r.money} />
+
       <div className="grid gap-5 md:grid-cols-2">
         <Card title={t('From visit to order')}>
           <ul className="flex flex-col gap-4">
@@ -93,6 +95,39 @@ function Numbers({ r }: { r: Full }) {
         </Card>
       </div>
     </>
+  );
+}
+
+/** What is left of the money that came in. Read from top to bottom, like a till receipt. */
+function Profit({ money: m }: { money: Full['money'] }) {
+  const t = useT();
+  const income = m.products + m.delivery - m.discounts;
+  const profit = profitOf(m);
+  const lines = [
+    [t('Products sold'), m.products],
+    [t('Delivery paid by buyers'), m.delivery],
+    [t('Discounts'), -m.discounts],
+    [t('What the products cost you'), -m.cost],
+    [m.returned ? t('Courier, with {n} returned parcels', { n: m.returned }) : t('Courier'), -m.courier],
+  ] as const;
+  return (
+    <section className="card grid gap-x-16 gap-y-8 p-5 sm:p-7 lg:grid-cols-[1fr_1.2fr]">
+      <div className="flex flex-col">
+        <h2 className="text-[21px] font-semibold leading-7 tracking-[-0.02em]">{t('What you keep')}</h2>
+        <p className={`mt-6 text-[52px] font-semibold leading-none tracking-[-0.05em] tabular-nums sm:text-[68px] ${profit < 0 ? 'text-danger' : ''}`}>{formatTaka(profit)}</p>
+        <p className="mt-4 text-[17px] leading-7 text-muted">{m.delivered ? t('From {n} delivered orders, {percent}% of what came in.', { n: m.delivered, percent: income > 0 ? Math.round((profit / income) * 100) : 0 }) : t('Counted once parcels are delivered.')}</p>
+        {m.unknown > 0 && <p className="mt-6 rounded-2xl bg-warn-tint px-5 py-4 text-[15px] leading-6 lg:mt-auto">{t('{n} sold pieces have no cost, so this looks higher than it is. Add “Your cost” to those products.', { n: m.unknown })} <Link href="/products" className="font-medium text-brand hover:underline">{t('Products')}</Link></p>}
+      </div>
+      <dl className="self-center text-[17px]">
+        {lines.map(([name, value]) => (
+          <div key={name} className="flex items-baseline justify-between gap-6 border-b border-line py-3.5 last:border-0">
+            <dt className="text-slate">{name}</dt>
+            <dd className="whitespace-nowrap tabular-nums">{value < 0 ? `−${formatTaka(-value)}` : formatTaka(value)}</dd>
+          </div>
+        ))}
+        <div className="mt-1 text-sm leading-6 text-muted">{t('Orders still on their way are not counted. Ads, packing and pay are not in it either.')}</div>
+      </dl>
+    </section>
   );
 }
 

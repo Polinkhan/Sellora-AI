@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { ApiError, api, errorMessage, type Category, type Image, type Product, type ShopSettings } from '@/lib/api';
-import { useT } from '@/lib/i18n';
+import { formatTaka, useT } from '@/lib/i18n';
 import { useShop, useShopData } from '@/lib/shop';
 import { useAi } from './ai';
 import { PhotoTools, WriteDescription } from './product-ai';
@@ -28,6 +28,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
   const [description, setDescription] = useState(product?.description ?? '');
   const [price, setPrice] = useState(paisaToTaka(product?.price));
   const [comparePrice, setComparePrice] = useState(paisaToTaka(product?.comparePrice));
+  const [cost, setCost] = useState(product?.cost != null ? paisaToTaka(product.cost) : '');
   const [stock, setStock] = useState(stockString(product?.stock ?? null));
   const [categoryId, setCategoryId] = useState(product?.categoryId ?? '');
   const { data: categories } = useShopData<Category[]>('/categories');
@@ -79,6 +80,8 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
     if (name.trim().length < 2) found.name = 'Enter a product name.';
     if (!paisa) found.price = 'Enter the price in taka, like 1250.';
     if (comparePrice.trim() && !compare) found.comparePrice = 'Enter an amount in taka, or leave it empty.';
+    const paid = cost.trim() ? takaToPaisa(cost) : null;
+    if (cost.trim() && paid === null) found.cost = 'Enter an amount in taka, or leave it empty.';
     if (!variants.length && !validStock(stock)) found.stock = 'Enter a whole number, or leave it empty.';
     for (const v of variants) {
       if (!v.name.trim()) found.variants = 'Name each option, like "Red, L".';
@@ -95,6 +98,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
         description,
         price: paisa,
         comparePrice: compare,
+        cost: paid,
         status,
         categoryId: categoryId || null,
         imageIds: images.map((i) => i.id),
@@ -132,6 +136,9 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
 
   const link = product && `${shop.url}/p/${product.slug}`;
   const waiting = busy || uploading > 0;
+  const price100 = takaToPaisa(price);
+  const cost100 = cost.trim() ? takaToPaisa(cost) : null;
+  const kept = price100 && cost100 !== null && cost100 <= price100 ? price100 - cost100 : null;
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
@@ -253,6 +260,11 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
             <Field label={t('Old price')} hint={t('Optional. Shown crossed out.')} error={errors.comparePrice}>
               <TakaInput value={comparePrice} onChange={(e) => setComparePrice(e.target.value)} />
             </Field>
+            {canEdit && (
+              <Field label={t('Your cost')} hint={kept === null ? t('What you pay for one. Only you see it, for your profit.') : t('You keep {amount} on each, {n}% of the price.', { amount: formatTaka(kept), n: Math.round((kept / price100!) * 100) })} error={errors.cost}>
+                <TakaInput value={cost} onChange={(e) => setCost(e.target.value)} />
+              </Field>
+            )}
             {!variants.length && (
               <Field label={t('Stock')} hint={t("Leave empty if you don't count it.")} error={errors.stock}>
                 <input inputMode="numeric" className={inputClass} value={stock} onChange={(e) => setStock(e.target.value)} />

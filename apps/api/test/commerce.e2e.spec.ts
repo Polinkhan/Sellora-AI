@@ -119,7 +119,7 @@ describe('Phase 1: products and orders', () => {
       const overview = await as(seller, 'get', '/overview').expect(200);
       const { days, recent, ...counts } = overview.body;
       expect(counts).toEqual({
-        newOrders: 0, toShip: 0, ordersToday: 1, salesToday: 306000, activeProducts: 1, toCheck: 0, incomplete: 0, notBooked: 0,
+        newOrders: 0, toShip: 0, ordersToday: 1, salesToday: 306000, activeProducts: 1, toCheck: 0, incomplete: 0, notBooked: 0, reviews: 0,
         done: { product: true, design: false, facebook: false, courier: false, order: true },
         salesBefore: 0, ended: { delivered: 1, returned: 0 },
         best: [{ id: product.id, name: 'Red Saree', sold: 2, sales: 300000, photo: image.body.thumbUrl }],

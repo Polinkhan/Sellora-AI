@@ -1,6 +1,6 @@
 'use client';
 
-import { ChartNoAxesColumn, ChevronsUpDown, CircleHelp, Ellipsis, ExternalLink, House, Inbox, LogOut, Megaphone, Package, Palette, Search, Settings, ShoppingBag, SquarePen, Store, Users, type LucideIcon } from 'lucide-react';
+import { ChartNoAxesColumn, ChevronsUpDown, CircleHelp, Ellipsis, ExternalLink, House, Inbox, LogOut, Megaphone, Package, Palette, Search, Settings, ShoppingBag, SquarePen, Star, Store, TicketPercent, Users, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -21,8 +21,10 @@ const NAV: Item[] = [
   { href: '/products', label: 'Products', icon: Package, tab: true },
   { href: '/inbox', label: 'Inbox', icon: Inbox, tab: true },
   { href: '/customers', label: 'Customers', icon: Users },
+  { href: '/reviews', label: 'Reviews', icon: Star, editorsOnly: true },
   { href: '/posts', label: 'Posts', icon: SquarePen, editorsOnly: true, part: 'Marketing' },
   { href: '/campaigns', label: 'Campaigns', icon: Megaphone, editorsOnly: true },
+  { href: '/discounts', label: 'Promo codes', icon: TicketPercent, editorsOnly: true },
   { href: '/reports', label: 'Reports', icon: ChartNoAxesColumn, editorsOnly: true },
   { href: '/design', label: 'Design', icon: Palette, editorsOnly: true, part: 'Shop' },
   { href: '/settings', label: 'Settings', icon: Settings },

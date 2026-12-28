@@ -71,6 +71,7 @@ function Print() {
             <dl className="ml-auto mt-4 grid w-64 grid-cols-[1fr_auto] gap-y-1 tabular-nums">
               <dt>{t('Subtotal')}</dt><dd className="text-right">{formatTaka(o.subtotal)}</dd>
               <dt>{t('Delivery')}</dt><dd className="text-right">{formatTaka(o.deliveryCharge)}</dd>
+              {o.discount > 0 && <><dt>{t('Discount')}</dt><dd className="text-right">−{formatTaka(o.discount)}</dd></>}
               {o.advancePaid > 0 && <><dt>{t('Paid in advance')}</dt><dd className="text-right">−{formatTaka(o.advancePaid)}</dd></>}
               <dt className="border-t border-ink pt-1 text-base font-bold">{t('To pay')}</dt><dd className="border-t border-ink pt-1 text-right text-base font-bold">{formatTaka(cashToCollect(o))}</dd>
             </dl>

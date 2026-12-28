@@ -7,7 +7,7 @@ import type { Shop } from '@/lib/api';
 import { fill, localDigits, textFor } from '@/lib/text';
 import { lastOrder, rememberOrder, type Tracked } from '@/lib/tracked';
 import { Label, input } from './checkout-form';
-import { Stars } from './stars';
+import { Stars } from '@sellora/ui';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 const PATH = ['new', 'confirmed', 'packed', 'shipped', 'delivered'] as const;

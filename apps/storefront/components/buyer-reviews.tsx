@@ -1,6 +1,6 @@
 import type { Product, Shop } from '@/lib/api';
 import { fill, localDigits, textFor } from '@/lib/text';
-import { Stars } from './stars';
+import { Stars } from '@sellora/ui';
 
 /** 5 is written 5.0, like the averages beside it. */
 const one = (n: number, lang: Shop['language']) => n.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en', { minimumFractionDigits: 1, maximumFractionDigits: 1 });

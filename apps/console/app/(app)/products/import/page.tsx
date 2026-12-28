@@ -12,9 +12,9 @@ import { useShop } from '@/lib/shop';
 
 const EXAMPLE = [
   [...IMPORT_COLUMNS],
-  ['Cotton Saree', 1850, 2200, 12, 'Sarees', '', 'Soft handloom cotton, 12 hands.'],
-  ['T-shirt', 450, '', 8, 'Men', 'M', 'Export quality cotton.'],
-  ['T-shirt', 450, '', 5, 'Men', 'L', ''],
+  ['Cotton Saree', 1850, 2200, 1100, 12, 'Sarees', '', 'Soft handloom cotton, 12 hands.'],
+  ['T-shirt', 450, '', 260, 8, 'Men', 'M', 'Export quality cotton.'],
+  ['T-shirt', 450, '', 260, 5, 'Men', 'L', ''],
 ];
 
 export default function ImportPage() {
@@ -61,7 +61,7 @@ export default function ImportPage() {
           aria-label={t('Product list')}
           rows={8}
           className={`${inputClass} h-auto py-3 font-mono text-sm`}
-          placeholder={t('Name	Price	Old price	Stock	Category	Option	Description')}
+          placeholder={t('Name	Price	Old price	Cost	Stock	Category	Option	Description')}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />

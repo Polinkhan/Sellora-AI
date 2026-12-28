@@ -93,7 +93,7 @@ function Figure({ label, value }: { label: string; value: string | null }) {
 /** Everything that waits for the seller, most urgent first. */
 function Todo({ data }: { data: Overview | null }) {
   const t = useT();
-  const { shop } = useShop();
+  const { shop, canEdit } = useShop();
   const [unread, setUnread] = useState(0);
   useEffect(() => {
     api<{ unread: number }>(`/shops/${shop.id}/inbox/unread`).then((r) => setUnread(r.unread), () => undefined);
@@ -105,6 +105,7 @@ function Todo({ data }: { data: Overview | null }) {
         [data.newOrders - data.toCheck, t('New orders to confirm'), '/orders?status=new', false],
         [data.toShip, t('Ready to ship'), '/orders?status=confirmed', false],
         [unread, t('Unread conversations'), '/inbox', false],
+        [canEdit ? data.reviews : 0, t('New reviews to read'), '/reviews', false],
         [data.incomplete, t('Left without ordering'), '/orders/incomplete', false],
       ]
     : [];

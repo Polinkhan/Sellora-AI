@@ -132,6 +132,7 @@ export function OrderView({ id, beside, onChanged }: { id: string; /** Opened ne
             <dl className="grid grid-cols-[1fr_auto] items-baseline gap-y-2 border-t border-line pt-5 text-[15px] tabular-nums">
               <dt className="text-muted">{t('Subtotal')}</dt><dd className="text-right">{formatTaka(order.subtotal)}</dd>
               <dt className="text-muted">{t('Delivery')}</dt><dd className="text-right">{order.deliveryCharge ? formatTaka(order.deliveryCharge) : t('Free')}</dd>
+              {order.discount > 0 && <><dt className="text-muted">{order.discountCode ? t('Discount, {code}', { code: order.discountCode }) : t('Discount')}</dt><dd className="text-right">−{formatTaka(order.discount)}</dd></>}
               {order.advancePaid > 0 && <><dt className="text-muted">{t('Paid in advance')}</dt><dd className="text-right">−{formatTaka(order.advancePaid)}</dd></>}
               <dt className="pt-2 text-[17px] font-medium">{t('Collect on delivery')}</dt><dd className="pt-2 text-right text-[26px] font-semibold tracking-[-0.035em]">{formatTaka(cashToCollect(order))}</dd>
             </dl>

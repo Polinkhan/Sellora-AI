@@ -578,7 +578,7 @@ export class OrdersService {
     const first = new Date(today.getTime() - (OVERVIEW_DAYS - 1) * DAY);
     const before = new Date(first.getTime() - OVERVIEW_DAYS * DAY);
     const month = new Date(today.getTime() - 30 * DAY);
-    const [newOrders, todayTotals, toShip, activeProducts, toCheck, incomplete, notBooked, perDay, recent, orders, couriers, pages, designs, earlier, best, ended, low] = await Promise.all([
+    const [newOrders, todayTotals, toShip, activeProducts, toCheck, incomplete, notBooked, perDay, recent, orders, couriers, pages, designs, earlier, best, ended, low, reviews] = await Promise.all([
       this.prisma.order.count({ where: { shopId, status: 'new' } }),
       this.prisma.order.aggregate({
         where: { shopId, createdAt: { gte: today }, status: { not: 'cancelled' } },
@@ -619,6 +619,7 @@ export class OrdersService {
             AND (CASE WHEN v.id IS NULL THEN p.stock ELSE v.stock END) <= ${LOW_STOCK}
           ORDER BY p.id, coalesce(v.stock, p.stock)
         ) x ORDER BY stock, name LIMIT 5`,
+      this.prisma.review.count({ where: { shopId, status: 'waiting' } }),
     ]);
     const photos = await this.photos(shopId, [...best.map((b) => b.id), ...low.map((l) => l.id), ...recent.flatMap((o) => o.items.map((i) => i.productId))]);
     const count = (status: string) => ended.find((g) => g.status === status)?._count ?? 0;
@@ -646,6 +647,7 @@ export class OrdersService {
       toCheck,
       incomplete,
       notBooked,
+      reviews,
     };
   }
 

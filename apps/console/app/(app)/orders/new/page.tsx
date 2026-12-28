@@ -75,6 +75,7 @@ function OrderForm({ start }: { start?: IncompleteOrder }) {
   );
   const [form, setForm] = useState({ name: start?.name ?? '', phone: start?.phone ?? '', address: '', area: '', district: 'dhaka-city', note: '' });
   const [charge, setCharge] = useState('');
+  const [off, setOff] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -92,6 +93,7 @@ function OrderForm({ start }: { start?: IncompleteOrder }) {
   const subtotal = lines.reduce((n, l) => n + unit(l) * l.quantity, 0);
   const usual = deliveryCharge(settings.data, form.district, subtotal);
   const agreed = charge.trim() ? takaToPaisa(charge) : usual;
+  const discount = off.trim() ? takaToPaisa(off) : 0;
   const setLine = (key: string, change: Partial<Line>) => setLines(lines.map((l) => (l.key === key ? { ...l, ...change } : l)));
   /** One more of a line that is there already, or a new line with the only option chosen. */
   const pick = (p: Product) => {
@@ -111,10 +113,12 @@ function OrderForm({ start }: { start?: IncompleteOrder }) {
     if (!lines.length) return setError('Choose what the buyer ordered first.');
     if (lines.some((l) => !l.productId || (find(l)?.variants.length && !l.variantId))) return setError('Choose a product and option on every line.');
     if (agreed === null) return setErrors({ deliveryCharge: 'Enter an amount in taka.' });
+    if (discount === null) return setErrors({ discount: 'Enter an amount in taka.' });
     const content = {
       ...form,
       items: lines.map((l) => ({ productId: l.productId, variantId: l.variantId || null, quantity: l.quantity })),
       ...(charge.trim() ? { deliveryCharge: agreed } : {}),
+      ...(discount ? { discount } : {}),
     };
     // The same order sent again keeps its key, so a retry can't create a second one.
     const json = JSON.stringify(content);
@@ -187,12 +191,13 @@ function OrderForm({ start }: { start?: IncompleteOrder }) {
       </div>
       <div className="flex flex-col gap-5 lg:sticky lg:top-20">
       <Card title={t('Total')}>
-        <div>
+        <div className="flex flex-col gap-4">
           <Field label={t('Delivery charge')} hint={t('Usual charge: {amount}', { amount: usual ? formatTaka(usual) : t('free') })} error={errors.deliveryCharge}>
             <TakaInput value={charge} placeholder={String(usual / 100)} onChange={(e) => setCharge(e.target.value)} />
           </Field>
+          <Field label={t('Discount')} hint={t('Optional. Taken off the total.')} error={errors.discount}><TakaInput value={off} onChange={(e) => setOff(e.target.value)} /></Field>
         </div>
-        <div className="border-t border-line pt-4"><p className="text-[15px] text-muted">{t('Collect on delivery')}</p><p className="mt-0.5 text-[40px] font-semibold leading-[1.15] tracking-[-0.045em] tabular-nums">{formatTaka(lines.length ? subtotal + (agreed ?? 0) : 0)}</p></div>
+        <div className="border-t border-line pt-4"><p className="text-[15px] text-muted">{t('Collect on delivery')}</p><p className="mt-0.5 text-[40px] font-semibold leading-[1.15] tracking-[-0.045em] tabular-nums">{formatTaka(lines.length ? Math.max(0, subtotal + (agreed ?? 0) - (discount ?? 0)) : 0)}</p></div>
       </Card>
       <Button type="submit" disabled={busy} className="!h-12 text-[17px]">{busy ? t('Saving…') : t('Create order')}</Button>
       </div>

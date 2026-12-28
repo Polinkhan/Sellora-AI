@@ -170,5 +170,6 @@ export function BackArrow() {
 }
 
 export { HumanCheck } from './human-check';
+export { Stars } from './stars';
 export { Mark, Wordmark } from './mark';
 export { THEME_SCRIPT, useTheme, type Theme } from './theme';
