@@ -11,7 +11,14 @@ GRANT sellora_shop TO CURRENT_USER;
 GRANT USAGE ON SCHEMA public TO sellora_shop;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO sellora_shop;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO sellora_shop;
-REVOKE ALL ON sessions, otp_codes, _prisma_migrations FROM sellora_shop;
+REVOKE ALL ON sessions, otp_codes FROM sellora_shop;
+-- "prisma migrate dev" replays migrations on an empty copy that has no _prisma_migrations table.
+DO $$
+BEGIN
+  IF to_regclass('public._prisma_migrations') IS NOT NULL THEN
+    REVOKE ALL ON _prisma_migrations FROM sellora_shop;
+  END IF;
+END $$;
 REVOKE INSERT, UPDATE, DELETE ON users FROM sellora_shop;
 
 ALTER TABLE shops ENABLE ROW LEVEL SECURITY;
