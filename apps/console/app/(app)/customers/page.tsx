@@ -53,7 +53,7 @@ export default function CustomersPage() {
                   {t('Orders: {n}', { n: c.orders })}
                   {c.returned > 0 && <Badge tone="danger">{t('Returned: {n}', { n: c.returned })}</Badge>}
                 </span>
-                <span className="col-start-2 row-start-1 text-right text-[17px] tabular-nums md:col-start-auto md:row-start-auto">{formatTaka(c.spent)}</span>
+                <span className="col-start-2 row-start-1 text-right text-[17px] tabular-nums md:col-start-auto md:row-start-auto">{c.spent ? formatTaka(c.spent) : <span className="text-muted">–</span>}</span>
               </Link>
             </li>
           ))}

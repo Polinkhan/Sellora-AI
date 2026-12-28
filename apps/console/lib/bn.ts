@@ -1437,7 +1437,7 @@ export const bn: Record<string, string> = {
   'Make a code like EID10, put it in your post, and see how many orders it brings.': 'EID10-এর মতো একটি কোড বানান, পোস্টে দিন, আর দেখুন কত অর্ডার আসে।',
   'Copy': 'কপি করুন',
   'Copied.': 'কপি হয়েছে।',
-  'from {amount}': '{amount} থেকে',
+  '{offer} from {amount}': '{amount} থেকে {offer}',
   '{code} works': '{code} চালু',
   'Taken off': 'ছাড় দেওয়া',
   'Delete this code? Orders keep their discount.': 'কোডটি মুছবেন? আগের অর্ডারে ছাড় থেকে যাবে।',

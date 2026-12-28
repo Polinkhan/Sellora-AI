@@ -67,11 +67,9 @@ export default function ProductsPage() {
                   {p.status !== 'active' && <span className="glass absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-medium">{t(LABELS[p.status])}</span>}
                 </span>
                 <span className="px-1">
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate text-[17px] font-medium tracking-[-0.015em]">{p.name}</span>
-                    <span className="shrink-0 text-[17px] tabular-nums tracking-[-0.015em]">{formatTaka(p.price)}</span>
-                  </span>
-                  <span className={`block truncate text-[15px] ${left(p) === 0 ? 'text-danger' : 'text-muted'}`}>{stockText(p, t)}</span>
+                  <span className="block truncate text-[17px] font-medium tracking-[-0.015em]">{p.name}</span>
+                  <span className="block text-[17px] tabular-nums tracking-[-0.015em]">{formatTaka(p.price)}</span>
+                  <span className={`mt-0.5 block truncate text-[15px] ${left(p) === 0 ? 'text-danger' : 'text-muted'}`}>{stockText(p, t)}</span>
                 </span>
               </Link>
             </li>

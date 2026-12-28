@@ -51,7 +51,7 @@ export default function DiscountsPage() {
                       <span className="truncate text-[28px] font-semibold leading-10 tracking-[-0.02em]">{d.code}</span>
                       <Copy aria-hidden size={17} className="shrink-0 text-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100" />
                     </button>
-                    <p className="mt-0.5 text-[17px] text-slate">{gives(t, d)}{d.minSubtotal > 0 && ` ${t('from {amount}', { amount: formatTaka(d.minSubtotal) })}`}</p>
+                    <p className="mt-0.5 text-[17px] text-slate">{d.minSubtotal > 0 ? t('{offer} from {amount}', { offer: gives(t, d), amount: formatTaka(d.minSubtotal) }) : gives(t, d)}</p>
                   </div>
                   <Switch aria-label={t('{code} works', { code: d.code })} checked={d.active} disabled={d.over} onChange={(e) => {
                     const active = e.target.checked;
@@ -63,11 +63,11 @@ export default function DiscountsPage() {
                     <div key={label}><dt className="text-sm text-muted">{t(label)}</dt><dd className="mt-0.5 text-[19px] font-semibold tracking-[-0.025em] tabular-nums">{value}</dd></div>
                   ))}
                 </dl>
-                <div className="mt-auto flex min-h-9 flex-wrap items-center justify-between gap-3 text-[15px] text-muted">
+                <div className="mt-auto flex min-h-9 items-center justify-between gap-3 text-[15px] text-muted">
                   {asking === d.id ? (
                     <>
-                      <span className="text-ink">{t('Delete this code? Orders keep their discount.')}</span>
-                      <span className="flex gap-2">
+                      <span className="min-w-0 text-ink">{t('Delete this code? Orders keep their discount.')}</span>
+                      <span className="flex shrink-0 gap-2">
                         <Button kind="danger" onClick={() => void change(() => api(`/shops/${shop.id}/discounts/${d.id}`, { method: 'DELETE' }), data.filter((x) => x.id !== d.id))}>{t('Delete')}</Button>
                         <Button kind="secondary" onClick={() => setAsking('')}>{t('Keep')}</Button>
                       </span>

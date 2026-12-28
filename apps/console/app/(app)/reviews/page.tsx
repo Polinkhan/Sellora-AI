@@ -30,7 +30,7 @@ export default function ReviewsPage() {
 
   return (
     <>
-      <PageHeader title={t('Reviews')} note={data?.average ? <span className="flex flex-wrap items-center gap-2.5"><Stars value={data.average} size={18} />{t('{stars} on average, from {n} buyers', { stars: data.average.toFixed(1), n: total })}</span> : t('From buyers who received their parcel.')}>
+      <PageHeader title={t('Reviews')} note={data?.average ? <span className="flex flex-wrap items-center gap-2.5"><Stars value={data.average} size={18} />{t('{stars} on average, from {n} buyers', { stars: data.average, n: total })}</span> : t('From buyers who received their parcel.')}>
         <Segments label={t('Reviews')} value={status} onChange={(s) => { setStatus(s); setPage(1); }} options={(Object.keys(TABS) as ReviewStatus[]).map((s) => [s, <span key={s} className="flex gap-1.5">{t(TABS[s])}{count(s) > 0 && <span className="tabular-nums opacity-55">{formatNumber(count(s))}</span>}</span>] as const)} />
       </PageHeader>
       <ErrorNote>{error}</ErrorNote>

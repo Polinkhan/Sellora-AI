@@ -72,7 +72,7 @@ export function PageHeader({ title, note, children }: { title: string; note?: Re
         <h1 className="text-[32px] font-semibold leading-[1.12] tracking-[-0.03em] [overflow-wrap:anywhere] md:text-[40px]">{title}</h1>
         {note && <div className="mt-2 text-[17px] leading-6 text-muted">{note}</div>}
       </div>
-      {children && <div className="flex flex-wrap gap-2">{children}</div>}
+      {children && <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>a]:flex-1 max-sm:[&>button]:flex-1">{children}</div>}
     </header>
   );
 }

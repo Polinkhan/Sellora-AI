@@ -47,9 +47,9 @@ export function SearchInput({ label, className = '', ...props }: ComponentProps<
 }
 
 /** A row of filters. The chosen one is filled. */
-export const tabsClass = '-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0';
+export const tabsClass = '-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0';
 export const tabClass = (on: boolean) =>
-  `flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[15px] transition-colors duration-200 ${on ? 'bg-ink font-medium text-paper' : 'text-slate hover:bg-field'}`;
+  `flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[15px] transition-colors duration-200 md:max-[1380px]:px-3 md:max-[1380px]:text-sm ${on ? 'bg-ink font-medium text-paper' : 'text-slate hover:bg-field'}`;
 
 /** What the API says is in English, so errors are translated here, in one place. */
 export function ErrorNote({ children }: { children: ReactNode }) {

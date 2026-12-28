@@ -108,7 +108,7 @@ function Orders() {
   return (
     <>
       <PageHeader title={t('Orders')}>
-        {canEdit && <Button kind="secondary" onClick={() => downloadFrom(`/shops/${shop.id}/export/orders`, `${shop.subdomain}-orders.csv`).catch((e) => setProblem(errorMessage(e)))}><Download aria-hidden /><span className="max-sm:sr-only">{t('Download')}</span></Button>}
+        {canEdit && <Button kind="secondary" onClick={() => downloadFrom(`/shops/${shop.id}/export/orders`, `${shop.subdomain}-orders.csv`).catch((e) => setProblem(errorMessage(e)))}><Download aria-hidden />{t('Download')}</Button>}
         <Link href="/orders/incomplete" className={buttonClass('secondary')}>{t('Incomplete orders')}</Link>
         <Link href="/orders/new" className={buttonClass()}><Plus aria-hidden />{t('Add order')}</Link>
       </PageHeader>

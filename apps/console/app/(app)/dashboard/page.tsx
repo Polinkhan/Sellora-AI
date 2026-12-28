@@ -144,7 +144,7 @@ function Best({ data }: { data: Overview | null }) {
         <h2 className="text-2xl font-semibold tracking-[-0.025em]">{t('Best sellers')} <span className="font-normal text-muted">{t('in 30 days')}</span></h2>
         <Link href="/products" className="text-[15px] text-brand hover:underline">{t('All products')}</Link>
       </div>
-      <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 [scrollbar-width:none] sm:grid sm:grid-cols-5 sm:gap-4 md:mx-0 md:px-0">
+      <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 [scrollbar-width:none] sm:grid sm:grid-cols-5 sm:gap-4 md:mx-0 md:px-0">
         {data.best.map((p) => (
           <li key={p.id} className="w-40 shrink-0 snap-start sm:w-auto">
             <Link href={`/products/${p.id}`} className="group flex flex-col gap-3">
