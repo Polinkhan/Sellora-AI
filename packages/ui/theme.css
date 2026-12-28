@@ -1,86 +1,111 @@
-/* Sellora AI design tokens (Tailwind v4). One hue: bottle green, from the near-black app frame
-   to the palest tint. Greys lean the same way. Red and ochre only say "problem" and "needs you". */
+/* Sellora AI design tokens (Tailwind v4). Quiet neutral surfaces, near-black text and one vivid
+   green. Depth comes from light and blur, not from borders. Every colour has a dark twin, so a
+   screen only ever names the job of a colour: page, surface, field, ink, brand. */
 /* Classes used by the shared components in this package. */
 @source './src';
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme {
-  --color-brand: #0a6350;
-  --color-brand-dark: #074a3c;
-  --color-brand-tint: #e8f3ee;
-  --color-deep: #06251d;
-  --color-deep-2: #0d372c;
-  --color-mint: #a9e2c8;
-  --color-ink: #11201b;
-  --color-slate: #44524d;
-  --color-muted: #63706b;
-  --color-paper: #f4f6f4;
-  --color-line: #e0e6e2;
-  --color-danger: #a8274a;
-  --color-danger-tint: #fbe7ec;
-  --color-warn: #7d5200;
-  --color-warn-tint: #fbf0d9;
+  --color-brand: #00804a;
+  --color-brand-dark: #006b3e;
+  --color-brand-tint: #e4f5ec;
+  /* Text and icons on the brand colour. */
+  --color-on-brand: #ffffff;
+  --color-ink: #1d1d1f;
+  --color-slate: #424245;
+  --color-muted: #6b6b70;
+  --color-paper: #f5f5f7;
+  --color-surface: #ffffff;
+  /* Menus, sheets and other things that float. */
+  --color-raised: #ffffff;
+  /* Inputs, quiet buttons and hovered rows: a veil that works on the page and on a surface. */
+  --color-field: rgb(118 118 128 / 0.1);
+  --color-field-strong: rgb(118 118 128 / 0.18);
+  --color-line: rgb(0 0 0 / 0.09);
+  --color-danger: #b81f37;
+  --color-danger-tint: #fdebee;
+  --color-warn: #8a5300;
+  --color-warn-tint: #fff3dc;
+  /* Always dark, in both themes: film, photo captions, the closing part of the website. */
+  --color-night: #000000;
   --font-sans: var(--font-latin), var(--font-bangla), system-ui, sans-serif;
-  --radius-card: 16px;
+  --radius-card: 20px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --animate-in: in 0.32s var(--ease-out) both;
+  --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  --animate-in: in 0.4s var(--ease-out) both;
+  --animate-sheet: sheet 0.45s var(--ease-out) both;
   @keyframes in {
     from {
       opacity: 0;
-      transform: translateY(6px) scale(0.99);
+      transform: translateY(8px) scale(0.985);
+    }
+  }
+  @keyframes sheet {
+    from {
+      transform: translateY(100%);
     }
   }
 }
 
-/* The surface most things sit on: an edge drawn by light, not by a grey box. */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-brand: #30d17e;
+  --color-brand-dark: #4bdf93;
+  --color-brand-tint: #10301f;
+  --color-on-brand: #00210f;
+  --color-ink: #f5f5f7;
+  --color-slate: #d1d1d6;
+  --color-muted: #98989d;
+  --color-paper: #000000;
+  --color-surface: #1c1c1e;
+  --color-raised: #2c2c2e;
+  --color-field: rgb(118 118 128 / 0.24);
+  --color-field-strong: rgb(118 118 128 / 0.38);
+  --color-line: rgb(255 255 255 / 0.12);
+  --color-danger: #ff6b7d;
+  --color-danger-tint: #3a1a20;
+  --color-warn: #ffc663;
+  --color-warn-tint: #33270f;
+}
+
+/* The surface most things sit on. */
 @utility card {
   border-radius: var(--radius-card);
-  background: #fff;
-  box-shadow:
-    0 0 0 1px rgb(9 46 36 / 0.07),
-    0 1px 2px rgb(9 46 36 / 0.05),
-    0 12px 28px -20px rgb(9 46 36 / 0.22);
+  background: var(--color-surface);
 }
 @utility card-link {
   transition:
-    box-shadow 0.18s,
-    translate 0.18s var(--ease-out);
+    box-shadow 0.35s var(--ease-out),
+    transform 0.35s var(--ease-out);
   &:hover {
-    translate: 0 -2px;
-    box-shadow:
-      0 0 0 1px rgb(9 46 36 / 0.14),
-      0 2px 4px rgb(9 46 36 / 0.06),
-      0 22px 36px -22px rgb(9 46 36 / 0.38);
+    transform: scale(1.012);
+    box-shadow: 0 18px 44px -18px rgb(0 0 0 / 0.22);
   }
+}
+/* Bars and menus you can see the page through. */
+@utility glass {
+  background: color-mix(in srgb, var(--color-raised) 72%, transparent);
+  backdrop-filter: saturate(1.8) blur(24px);
+}
+@utility float {
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.12),
+    0 24px 64px -12px rgb(0 0 0 / 0.28);
+}
+/* Bangla has no letter-spacing, see below, so big type is written with one class. */
+@utility display {
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 /* Waiting for data. */
 @utility shimmer {
-  background: linear-gradient(
-      100deg,
-      rgb(9 46 36 / 0.06) 40%,
-      rgb(9 46 36 / 0.025) 50%,
-      rgb(9 46 36 / 0.06) 60%
-    )
-    0 0 / 220% 100%;
-  animation: shimmer 1.4s linear infinite;
+  background: var(--color-field);
+  animation: breathe 1.6s ease-in-out infinite;
 }
-@keyframes shimmer {
-  from {
-    background-position: 120% 0;
-  }
-  to {
-    background-position: -100% 0;
-  }
-}
-
-/* The console and the admin app sit in a dark green frame. */
-@media (width >= 48rem) {
-  body:has([data-frame]) {
-    background: var(--color-deep);
-  }
-}
-@media print {
-  body:has([data-frame]) {
-    background: #fff;
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
   }
 }
 
@@ -88,13 +113,46 @@
 select:not([multiple]) {
   appearance: none;
   padding-right: 2.25rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2363706b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2386868b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 6.2 3-3 3 3M5 9.8l3 3 3-3'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 0.75rem center;
+  background-position: right 0.7rem center;
 }
-input[type='checkbox'],
+select option {
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+
+/* Checks and choices drawn like the rest, not by the browser. */
+input[type='checkbox']:not([role='switch']),
 input[type='radio'] {
-  accent-color: var(--color-brand);
+  appearance: none;
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.4rem;
+  background: var(--color-field) center / 0 no-repeat;
+  box-shadow: inset 0 0 0 1.5px rgb(118 118 128 / 0.45);
+  transition:
+    background-color 0.18s,
+    background-size 0.25s var(--ease-out),
+    box-shadow 0.18s;
+  cursor: pointer;
+  &:checked {
+    background-color: var(--color-brand);
+    background-size: 1rem;
+    box-shadow: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.6 8.4 3 3 5.8-6.6'/%3E%3C/svg%3E");
+  }
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+input[type='radio'] {
+  border-radius: 50%;
+  &:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='3.4' fill='white'/%3E%3C/svg%3E");
+  }
 }
 
 /* Tight headings and prices look good in Latin. Bangla letters would run into each other. */
@@ -102,9 +160,23 @@ input[type='radio'] {
   letter-spacing: 0 !important;
 }
 
+::selection {
+  background: color-mix(in srgb, var(--color-brand) 26%, transparent);
+}
 :focus-visible {
-  outline: 2px solid var(--color-brand);
+  outline: 3px solid color-mix(in srgb, var(--color-brand) 55%, transparent);
   outline-offset: 2px;
+}
+@media print {
+  :root,
+  [data-theme='dark'] {
+    color-scheme: light;
+    --color-paper: #fff;
+    --color-surface: #fff;
+    --color-ink: #000;
+    --color-slate: #222;
+    --color-muted: #444;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
