@@ -53,7 +53,11 @@ export function ShopFrame({ shop, theme, preview, children }: { shop: Shop; them
               {shop.facebookUrl && <a href={shop.facebookUrl} rel="noreferrer" className="mt-2 block hover:underline">Facebook</a>}
             </div>
           )}
-          {shop.returnPolicy && <a href="/policy" className="font-semibold text-ink hover:underline">{t.returns}</a>}
+          <div className="flex flex-col gap-2">
+            <p className="font-semibold text-ink">{t.orders}</p>
+            <a href="/track" className="hover:underline">{t.trackTitle}</a>
+            {shop.returnPolicy && <a href="/policy" className="hover:underline">{t.returns}</a>}
+          </div>
         </div>
         <p className="mx-auto mt-12 flex max-w-[1240px] flex-wrap gap-x-6 gap-y-1 px-4 text-sm sm:px-6"><span>{t.madeWith}</span><a href="/report" className="hover:underline">{t.report}</a></p>
       </footer>

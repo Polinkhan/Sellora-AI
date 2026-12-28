@@ -20,6 +20,8 @@ export type Shop = {
   messagesBuyers: boolean;
   /** The order form asks whether the buyer wants offers on WhatsApp. */
   asksOffers: boolean;
+  /** The shop has a promo code that works now. */
+  hasPromo: boolean;
   /** The order form checks that a person fills it in. */
   checksBuyers: boolean;
   about: string;
@@ -47,6 +49,10 @@ export type Product = {
   images: Image[];
   variants: { id: string; name: string; price: number; maxQuantity: number }[];
   maxQuantity: number;
+  /** Null before the first review. */
+  rating: { average: number; count: number } | null;
+  /** The newest ones. Only on the product's own page. */
+  reviews?: { id: string; name: string; rating: number; text: string; reply: string; createdAt: string }[];
 };
 
 const API = process.env.API_INTERNAL_URL ?? 'http://localhost:4000';

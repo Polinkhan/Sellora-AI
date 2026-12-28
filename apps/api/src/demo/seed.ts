@@ -196,7 +196,6 @@ async function build(prisma: PrismaService, s: Services) {
       { type: 'hero', variant: 'split', props: { heading, text, button: 'Order now', imageId: null } },
       { type: 'benefits', variant: 'columns', props: { heading: 'Why you will love it', items: why.map(([title, words]) => ({ title, text: words })) } },
       ...(p.imageIds.length > 1 ? [{ type: 'gallery', variant: 'grid', props: { heading: 'A closer look', imageIds: p.imageIds } }] : []),
-      { type: 'reviews', variant: 'cards', props: { heading: 'What buyers say', items: REVIEWS } },
       { type: 'faq', variant: 'list', props: { heading: 'Questions', items: faq.map(([question, answer]) => ({ question, answer })) } },
       { type: 'order', variant: 'card', props: { heading: 'Order now, pay when it arrives' } },
     ] as Omit<Section, 'id' | 'hidden'>[], null, text));

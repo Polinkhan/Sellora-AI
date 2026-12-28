@@ -3,6 +3,7 @@ import { Banknote, Truck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Image, Images, Product, Shop } from '@/lib/api';
 import { fill, localDigits, textFor } from '@/lib/text';
+import { BuyerReviews, Rating } from './buyer-reviews';
 import { Countdown } from './countdown';
 import { Gallery } from './gallery';
 import { OrderBar } from './order-bar';
@@ -26,6 +27,7 @@ export function Sections({ spec, data }: { spec: PageSpec; data: PageData }) {
       {shown.map((s) => (
         <div key={s.id} data-section={s.id}>{draw(s, data, s.id === main)}</div>
       ))}
+      {product && <BuyerReviews shop={shop} product={product} />}
       {product && product.maxQuantity > 0 && <OrderBar label={textFor(shop.language).orderNow} />}
     </>
   );
@@ -185,7 +187,7 @@ function Hero({ section: { variant, props }, data, main }: PartProps<'hero'>) {
     <div className={center ? 'mx-auto flex max-w-2xl flex-col items-center text-center' : 'flex flex-col items-start'}>
       <Heading className="text-balance text-[2.9rem] font-semibold leading-[1.04] tracking-[-0.045em] sm:text-[4.5rem] sm:leading-[1] lang-bn:leading-[1.22]">{heading}</Heading>
       {props.text && <p className="mt-5 whitespace-pre-line text-[19px] leading-[1.5] tracking-[-0.012em] text-muted">{props.text}</p>}
-      {product && <div className="mt-5"><Price shop={shop} product={product} large /></div>}
+      {product && <div className={`mt-5 flex flex-col gap-3 ${center ? 'items-center' : ''}`}><Price shop={shop} product={product} large /><Rating shop={shop} product={product} link /></div>}
       {props.button && <a href={href} className="mt-7 inline-flex h-13 items-center rounded-button bg-brand px-7 text-[17px] font-medium transition-colors text-white hover:bg-brand-dark">{props.button}</a>}
     </div>
   );
@@ -263,6 +265,7 @@ function Buy({ shop, product, main }: { shop: Shop; product: Product; main: bool
           <div className="mt-3 flex flex-wrap items-baseline gap-x-3">
             <Price shop={shop} product={product} large />
           </div>
+          <div className="mt-3 empty:hidden"><Rating shop={shop} product={product} link /></div>
           <Terms shop={shop} />
         </div>
         {product.description && <p className="whitespace-pre-line text-[17px] leading-[1.6] text-muted">{product.description}</p>}

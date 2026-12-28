@@ -1,6 +1,6 @@
 'use client';
 
-import { DISTRICTS, deliveryCharge, formatTaka, normalizeBdPhone, toAsciiDigits } from '@sellora/shared';
+import { DISTRICTS, cleanCode, deliveryCharge, discountAmount, formatTaka, normalizeBdPhone, toAsciiDigits, type Offer } from '@sellora/shared';
 import { HumanCheck } from '@sellora/ui';
 import { Check } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -8,16 +8,17 @@ import type { Shop } from '@/lib/api';
 import type { CartLine } from '@/lib/cart';
 import { useSaveIncomplete } from '@/lib/incomplete';
 import { track } from '@/lib/pixel';
+import { rememberOrder } from '@/lib/tracked';
 import { savedRef } from '@/lib/ref';
 import { countStart } from '@/lib/visits';
 import { fill, localDigits, textFor, type Text } from '@/lib/text';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
-const input = 'h-13 w-full rounded-xl bg-field px-4 text-[17px] font-normal outline-none transition-[background-color,box-shadow] hover:bg-field-strong focus:bg-white focus:shadow-[0_0_0_2px_var(--color-brand)] aria-invalid:bg-danger-tint aria-invalid:shadow-[0_0_0_2px_var(--color-danger)]';
+export const input = 'h-13 w-full rounded-xl bg-field px-4 text-[17px] font-normal outline-none transition-[background-color,box-shadow] hover:bg-field-strong focus:bg-white focus:shadow-[0_0_0_2px_var(--color-brand)] aria-invalid:bg-danger-tint aria-invalid:shadow-[0_0_0_2px_var(--color-danger)]';
 
 type Details = { name: string; phone: string; district: string; area: string; address: string; note: string };
 type ErrorKey = keyof Text['errors'];
-type Placed = { number: number; subtotal: number; deliveryCharge: number; total: number };
+type Placed = { number: number; subtotal: number; deliveryCharge: number; discount: number; total: number };
 
 type Props = {
   shop: Shop;
@@ -45,6 +46,8 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
   const [asksCode, setAsksCode] = useState(false);
   const [code, setCode] = useState('');
   const [resent, setResent] = useState(false);
+  /** The code that is taken off now. The shop works it out again when the order arrives. */
+  const [promo, setPromo] = useState<(Offer & { code: string }) | null>(null);
   const human = useRef('');
   /** Each answer of the robot check works once, so every try gets a new check. */
   const [tries, setTries] = useState(0);
@@ -68,6 +71,9 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
   useSaveIncomplete(shop, { phone: details.phone, name: details.name, items: lines }, formRef, busy || !!placed);
 
   const delivery = details.district ? deliveryCharge(shop.delivery, details.district, subtotal) : null;
+
+  const discount = promo ? discountAmount(promo, subtotal, delivery ?? 0) : 0;
+  const total = subtotal + (delivery ?? 0) - discount;
 
   /** Sends the order. With `again`, asks for a new code instead of checking the typed one. */
   async function send(again = false) {
@@ -96,7 +102,7 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
 
     // The same details sent again keep the same key, so a retry after a dropped
     // connection can't create a second order.
-    const order = { ...details, items: lines };
+    const order = { ...details, items: lines, promo: promo && subtotal >= promo.minSubtotal ? promo.code : '' };
     const content = JSON.stringify(order);
     if (attempt.current.content !== content) attempt.current = { content, key: crypto.randomUUID() };
 
@@ -119,6 +125,7 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
         track('Purchase', { ids: lines.map((l) => l.productId), value: body.total, items: lines.reduce((n, l) => n + l.quantity, 0) });
+        rememberOrder({ number: body.number, phone: normalizeBdPhone(details.phone)! });
         setPlaced(body);
         onPlaced?.();
         return;
@@ -131,6 +138,10 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
       }
       if (body.error === 'wrong_code' || body.error === 'too_many_codes' || body.error === 'refused') {
         return setFailure(t.errors[body.error as 'wrong_code' | 'too_many_codes' | 'refused']);
+      }
+      if (typeof body.error === 'string' && body.error.startsWith('promo_')) {
+        setPromo(null);
+        return setFailure(promoProblem(t, body, lang));
       }
       if (body.error === 'order_limit') return setFailure(fill(t.errors.order_limit, { limit: localDigits(Number(body.limit), lang) }));
       if (res.status === 429) return setFailure(t.errors.busy);
@@ -160,9 +171,13 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
         <dl className="mt-5 grid grid-cols-[1fr_auto] gap-y-2 tabular-nums">
           <dt>{t.orderNumber}</dt><dd className="text-right font-semibold">{localDigits(placed.number, lang)}</dd>
           <dt>{t.delivery}</dt><dd className="text-right">{placed.deliveryCharge ? formatTaka(placed.deliveryCharge, lang) : t.free}</dd>
+          {placed.discount > 0 && <><dt>{t.discount}</dt><dd className="text-right">−{formatTaka(placed.discount, lang)}</dd></>}
           <dt className="font-semibold">{t.total}</dt><dd className="text-right font-semibold">{formatTaka(placed.total, lang)}</dd>
         </dl>
-        <a href="/" className="mt-6 inline-block font-semibold text-brand hover:underline">{t.backToShop}</a>
+        <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <a href="/track" className="inline-flex h-12 items-center rounded-button bg-brand px-6 font-medium text-white transition-colors hover:bg-brand-dark">{t.trackTitle}</a>
+          <a href="/" className="font-medium text-brand hover:underline">{t.backToShop}</a>
+        </div>
       </section>
     );
   }
@@ -216,11 +231,14 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
         </label>
       )}
 
+      {shop.hasPromo && <Promo shop={shop} subtotal={subtotal} used={promo} onUse={setPromo} />}
+
       <dl className="grid grid-cols-[1fr_auto] gap-y-2.5 border-t border-line pt-5 text-[17px] tabular-nums">
         <dt className="text-slate">{t.subtotal}</dt><dd className="text-right">{formatTaka(subtotal, lang)}</dd>
         <dt className="text-slate">{t.delivery}</dt>
         <dd className="text-right">{delivery === null ? <span className="text-muted">{t.afterDistrict}</span> : delivery ? formatTaka(delivery, lang) : t.free}</dd>
-        <dt className="pt-2 text-[21px] font-semibold tracking-[-0.025em]">{t.total}</dt><dd className="pt-2 text-right text-[21px] font-semibold tracking-[-0.025em]">{formatTaka(subtotal + (delivery ?? 0), lang)}</dd>
+        {discount > 0 && <><dt className="text-slate">{t.discount}</dt><dd className="text-right">−{formatTaka(discount, lang)}</dd></>}
+        <dt className="pt-2 text-[21px] font-semibold tracking-[-0.025em]">{t.total}</dt><dd className="pt-2 text-right text-[21px] font-semibold tracking-[-0.025em]">{formatTaka(total, lang)}</dd>
       </dl>
 
       {asksCode && (
@@ -259,7 +277,7 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
   );
 }
 
-function Label({ text, error, children }: { text: string; error?: string; children: ReactNode }) {
+export function Label({ text, error, children }: { text: string; error?: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-2 text-[15px] font-medium">
       {text}
@@ -271,4 +289,81 @@ function Label({ text, error, children }: { text: string; error?: string; childr
 
 export function Problem({ children }: { children: ReactNode }) {
   return <span className="mt-1 block text-sm font-medium text-danger">{children}</span>;
+}
+
+function promoProblem(t: Text, body: { error?: string; min?: number }, lang: Shop['language']) {
+  if (body.error === 'promo_min') return fill(t.errors.promo_min, { min: formatTaka(Number(body.min), lang) });
+  return body.error === 'promo_used' ? t.errors.promo_used : t.errors.promo_unknown;
+}
+
+/** Folded away until asked for. Not a form of its own, because it sits inside one. */
+function Promo({ shop, subtotal, used, onUse }: { shop: Shop; subtotal: number; used: (Offer & { code: string }) | null; onUse: (offer: (Offer & { code: string }) | null) => void }) {
+  const lang = shop.language;
+  const t = textFor(lang);
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function apply() {
+    const code = cleanCode(typed);
+    if (!/^[A-Z0-9]{3,20}$/.test(code)) return setProblem(t.errors.promo_unknown);
+    setBusy(true);
+    setProblem('');
+    try {
+      const res = await fetch(`${API}/v1/public/shops/${encodeURIComponent(shop.subdomain)}/promo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, subtotal }) });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok) {
+        onUse(body);
+        setTyped('');
+        setOpen(false);
+      } else setProblem(res.status === 429 ? t.errors.busy : promoProblem(t, body, lang));
+    } catch {
+      setProblem(t.trackFailed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (used) {
+    const small = subtotal < used.minSubtotal;
+    return (
+      <div className={`flex items-center justify-between gap-4 rounded-xl px-4 py-3 ${small ? 'bg-field' : 'bg-brand-tint'}`}>
+        <p role="status" className="text-[15px]">
+          <span className="font-semibold tracking-wide">{used.code}</span>
+          <span className="block text-sm text-slate">{small ? fill(t.errors.promo_min, { min: formatTaka(used.minSubtotal, lang) }) : used.kind === 'delivery' ? t.promoDelivery : fill(t.promoOff, { amount: used.kind === 'percent' ? `${localDigits(used.value, lang)}%` : formatTaka(used.value, lang) })}</span>
+        </p>
+        <button type="button" onClick={() => onUse(null)} className="h-11 text-[15px] font-medium text-slate hover:text-ink">{t.remove}</button>
+      </div>
+    );
+  }
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="h-11 self-start text-[15px] font-medium text-brand hover:underline">{t.promoAsk}</button>;
+  return (
+    <div className="animate-in">
+      <Label text={t.promoCode} error={problem}>
+        <span className="flex gap-2">
+          <input
+            autoFocus
+            className={`${input} min-w-0 flex-1 uppercase`}
+            autoCapitalize="characters"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={30}
+            aria-invalid={!!problem || undefined}
+            value={typed}
+            onChange={(e) => {
+              setTyped(e.target.value);
+              setProblem('');
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter') return;
+              e.preventDefault();
+              void apply();
+            }}
+          />
+          <button type="button" disabled={busy || !typed.trim()} onClick={() => void apply()} className="h-13 shrink-0 rounded-button bg-ink px-6 font-medium text-white transition-opacity disabled:opacity-40">{t.promoApply}</button>
+        </span>
+      </Label>
+    </div>
+  );
 }

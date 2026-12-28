@@ -34,7 +34,7 @@ export function examplePage(look: Look, language: Language): { spec: PageSpec; d
   const images = [worn, studio].map((p, i) => ({ id: `sample${i}`, url: p.src, thumbUrl: p.src, width: p.width, height: p.height }));
   const product = {
     id: 'sample', slug: 'sample', name: w.name, description: first!.type === 'hero' ? '' : w.text, price: 245_000, comparePrice: null,
-    category: null, images, variants: [], maxQuantity: 5,
+    category: null, images, variants: [], maxQuantity: 5, rating: null,
   };
   return {
     spec: { ...page, theme: TEMPLATES[look].theme, sections: [first!, about, ...rest] },
@@ -42,7 +42,7 @@ export function examplePage(look: Look, language: Language): { spec: PageSpec; d
       shop: {
         name: w.shop, subdomain: 'rupkotha', url: '', category: 'fashion', language, contactPhone: null,
         delivery: { deliveryInside: 7000, deliveryOutside: 13_000, freeDeliveryMin: null },
-        theme: TEMPLATES[look].theme, hasCart: false, categories: [], savesIncomplete: false, messagesBuyers: false, asksOffers: false, checksBuyers: false,
+        theme: TEMPLATES[look].theme, hasCart: false, categories: [], savesIncomplete: false, messagesBuyers: false, asksOffers: false, hasPromo: false, checksBuyers: false,
         about: '', address: '', facebookUrl: '', returnPolicy: '', pixelId: '', whatsappNumber: '',
       },
       products: [product], total: 1, product, images: {},

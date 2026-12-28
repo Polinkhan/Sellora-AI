@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Sections } from '@/components/sections';
 import { ShopFrame } from '@/components/shop-frame';
-import { getPage, getProduct, getShop } from '@/lib/api';
+import { getPage, getProduct, getShop, type Product, type Shop } from '@/lib/api';
 
 type Props = { params: Promise<{ shop: string; slug: string }> };
 
@@ -34,12 +34,27 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   };
 }
 
+/** What Google shows under a result: the price, whether it can be ordered, and the stars. */
+function facts(shop: Shop, product: Product) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: product.description || undefined,
+    image: product.images.map((i) => i.url),
+    offers: { '@type': 'Offer', url: `${shop.url}/p/${product.slug}`, priceCurrency: 'BDT', price: product.price / 100, availability: `https://schema.org/${product.maxQuantity > 0 ? 'InStock' : 'OutOfStock'}` },
+    ...(product.rating && { aggregateRating: { '@type': 'AggregateRating', ratingValue: product.rating.average, reviewCount: product.rating.count } }),
+  };
+}
+
 export default async function ProductPage(props: Props) {
   const { shop: subdomain, slug } = await props.params;
   const [[shop, product], page] = await Promise.all([load(props), getPage(subdomain, slug)]);
   if (!shop || !product) notFound();
   return (
     <ShopFrame shop={shop} theme={page.spec?.theme}>
+      {/* The seller's words can't close the tag early. */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(facts(shop, product)).replace(/</g, '\\u003c') }} />
       <Sections
         spec={page.spec ?? standardPage('product', shop.language)}
         data={{ shop, products: [product], total: 1, product, images: page.images }}

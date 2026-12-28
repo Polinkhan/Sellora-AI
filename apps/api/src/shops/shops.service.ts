@@ -165,7 +165,7 @@ export class ShopsService {
   }
 
   private async publicView(shop: Shop) {
-    const [home, products, categories, whatsapp] = await Promise.all([
+    const [home, products, categories, whatsapp, promos] = await Promise.all([
       this.prisma.page.findUnique({
         where: { shopId_key: { shopId: shop.id, key: 'home' } },
         select: { publishedVersion: { select: { spec: true } } },
@@ -178,6 +178,7 @@ export class ShopsService {
         select: { name: true, slug: true },
       }),
       this.prisma.channel.count({ where: { shopId: shop.id, kind: 'whatsapp' } }),
+      this.prisma.discount.count({ where: { shopId: shop.id, active: true, OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] } }),
     ]);
     const spec = pageSpecSchema.safeParse(home?.publishedVersion?.spec);
     return {
@@ -209,6 +210,8 @@ export class ShopsService {
       messagesBuyers: whatsapp > 0,
       /** The order form checks that a person fills it in. */
       checksBuyers: checksBuyers(shop),
+      /** The order form has a place for a promo code only while there is one, so nobody goes looking for it. */
+      hasPromo: promos > 0,
       /** The order form asks whether the buyer wants offers on WhatsApp. */
       asksOffers: whatsapp > 0 && (await this.plans.features(shop.id)).whatsapp === 'campaigns',
     };

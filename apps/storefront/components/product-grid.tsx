@@ -1,6 +1,7 @@
 import { formatTaka } from '@sellora/shared';
 import type { Product, Shop } from '@/lib/api';
 import { textFor } from '@/lib/text';
+import { Rating } from './buyer-reviews';
 
 /* eslint-disable @next/next/no-img-element -- images are already resized by the API */
 
@@ -71,6 +72,7 @@ export function ProductGrid({ shop, products, large }: { shop: Shop; products: P
             <span className="mt-1 flex flex-wrap items-baseline gap-x-2">
               <Price shop={shop} product={p} />
             </span>
+            {p.rating && <span className="mt-1.5 block"><Rating shop={shop} product={p} /></span>}
           </a>
         </li>
       ))}
