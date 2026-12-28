@@ -66,9 +66,9 @@ function draw(s: Section, data: PageData, main: boolean): ReactNode {
           <ul className="grid gap-4 md:grid-cols-3">
             {s.props.items.filter((i) => i.text).map((i, n) => (
               <li key={n}>
-                <figure className="flex h-full flex-col justify-between gap-6 rounded-2xl bg-brand-tint p-6">
-                  <blockquote className="text-lg leading-relaxed">{i.text}</blockquote>
-                  {i.name && <figcaption className="text-sm font-semibold text-slate">{i.name}</figcaption>}
+                <figure className="flex h-full flex-col justify-between gap-8 rounded-2xl bg-paper p-7">
+                  <blockquote className="text-[19px] leading-[1.5] tracking-[-0.012em]">{i.text}</blockquote>
+                  {i.name && <figcaption className="text-[15px] text-muted">{i.name}</figcaption>}
                 </figure>
               </li>
             ))}
@@ -78,14 +78,14 @@ function draw(s: Section, data: PageData, main: boolean): ReactNode {
     case 'faq':
       return (
         <Wrap heading={s.props.heading} narrow>
-          <div className="divide-y divide-line border-y border-line">
+          <div className="divide-y divide-line">
             {s.props.items.filter((i) => i.question && i.answer).map((i, n) => (
               <details key={n} className="group">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-6 text-[19px] font-medium tracking-[-0.018em] [&::-webkit-details-marker]:hidden">
                   {i.question}
-                  <span aria-hidden className="text-xl font-normal text-muted transition-transform group-open:rotate-45 motion-reduce:transition-none">+</span>
+                  <span aria-hidden className="text-2xl font-light leading-none text-muted transition-transform duration-300 group-open:rotate-45">+</span>
                 </summary>
-                <p className="whitespace-pre-line pb-5 pr-8 leading-relaxed text-slate">{i.answer}</p>
+                <p className="whitespace-pre-line pb-7 pr-8 text-[17px] leading-[1.6] text-muted">{i.answer}</p>
               </details>
             ))}
           </div>
@@ -95,14 +95,14 @@ function draw(s: Section, data: PageData, main: boolean): ReactNode {
       const card = s.variant === 'card';
       const body = (
         <>
-          {s.props.heading && <h2 className="text-[1.75rem] font-bold leading-tight tracking-tight sm:text-4xl">{s.props.heading}</h2>}
+          {s.props.heading && <h2 className="text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[2.75rem]">{s.props.heading}</h2>}
           {s.props.text && <p className={`mx-auto mt-4 max-w-2xl text-lg whitespace-pre-line leading-relaxed ${card ? 'text-slate' : 'text-white/90'}`}>{s.props.text}</p>}
         </>
       );
       return card ? (
-        <Wrap narrow><div className="rounded-2xl bg-brand-tint p-8 text-center">{body}</div></Wrap>
+        <Wrap narrow><div className="rounded-2xl bg-brand-tint p-10 text-center sm:p-14">{body}</div></Wrap>
       ) : (
-        <section className="bg-brand px-4 py-16 text-center text-white sm:py-20">{body}</section>
+        <section className="bg-brand px-4 py-20 text-center text-white sm:py-28">{body}</section>
       );
     }
     case 'comparison':
@@ -110,9 +110,9 @@ function draw(s: Section, data: PageData, main: boolean): ReactNode {
         <Wrap heading={s.props.heading} narrow>
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b-2 border-brand">
+              <tr className="border-b border-line">
                 <td />
-                <th scope="col" className="w-[34%] rounded-t-xl bg-brand-tint px-4 py-3 font-bold text-brand">{s.props.ours || data.shop.name}</th>
+                <th scope="col" className="w-[34%] rounded-t-xl bg-brand-tint px-4 py-3 font-semibold text-brand">{s.props.ours || data.shop.name}</th>
                 <th scope="col" className="w-[30%] px-4 py-3 font-semibold text-slate">{s.props.others || textFor(lang).others}</th>
               </tr>
             </thead>
@@ -135,8 +135,8 @@ function draw(s: Section, data: PageData, main: boolean): ReactNode {
 
 function Wrap({ heading, narrow, id, children }: { heading?: string; narrow?: boolean; id?: string; children: ReactNode }) {
   return (
-    <section id={id} className={`mx-auto scroll-mt-16 px-4 py-10 sm:px-6 sm:py-16 ${narrow ? 'max-w-3xl' : 'max-w-6xl'}`}>
-      {heading && <h2 className="mb-8 text-balance text-[1.75rem] font-bold leading-tight tracking-tight sm:text-4xl">{heading}</h2>}
+    <section id={id} className={`mx-auto scroll-mt-16 px-4 py-14 sm:px-6 sm:py-24 ${narrow ? 'max-w-3xl' : 'max-w-[1240px]'}`}>
+      {heading && <h2 className="mb-8 text-balance text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[2.75rem]">{heading}</h2>}
       {children}
     </section>
   );
@@ -167,14 +167,14 @@ function Hero({ section: { variant, props }, data, main }: PartProps<'hero'>) {
 
   if (variant === 'cover') {
     return (
-      <section className="relative flex min-h-[78vh] items-end overflow-hidden bg-ink text-white">
+      <section className="relative flex min-h-[min(82svh,860px)] items-end overflow-hidden bg-ink text-white">
         {image && <Photo image={image} eager className="absolute inset-0 size-full object-cover" />}
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10" />
-        <div className="relative mx-auto w-full max-w-6xl px-4 pb-12 pt-32 sm:px-6 sm:pb-16">
-          <Heading className="max-w-3xl text-balance text-[2.6rem] font-bold leading-[1.1] tracking-tight sm:text-7xl">{heading}</Heading>
-          {props.text && <p className="mt-4 max-w-xl whitespace-pre-line text-lg text-white/90">{props.text}</p>}
-          {product && <p className="mt-4 text-2xl font-bold tabular-nums">{formatTaka(product.price, shop.language)}</p>}
-          {props.button && <a href={href} className="mt-8 inline-flex h-14 items-center rounded-xl bg-white px-8 text-lg font-bold transition-colors text-ink hover:bg-white/90">{props.button}</a>}
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
+        <div className="relative mx-auto w-full max-w-[1240px] px-4 pb-12 pt-32 sm:px-6 sm:pb-20">
+          <Heading className="max-w-3xl text-balance text-[2.9rem] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-[5.5rem] sm:leading-[0.98] lang-bn:leading-[1.2]">{heading}</Heading>
+          {props.text && <p className="mt-4 max-w-xl whitespace-pre-line text-[19px] leading-[1.45] text-white/85">{props.text}</p>}
+          {product && <p className="mt-4 text-2xl font-semibold tabular-nums">{formatTaka(product.price, shop.language)}</p>}
+          {props.button && <a href={href} className="mt-8 inline-flex h-13 items-center rounded-button bg-white px-7 text-[17px] font-medium transition-colors text-ink hover:bg-white/90">{props.button}</a>}
         </div>
       </section>
     );
@@ -183,23 +183,23 @@ function Hero({ section: { variant, props }, data, main }: PartProps<'hero'>) {
   const center = variant === 'center';
   const words = (
     <div className={center ? 'mx-auto flex max-w-2xl flex-col items-center text-center' : 'flex flex-col items-start'}>
-      <Heading className="text-balance text-[2.6rem] font-bold leading-[1.12] tracking-tight sm:text-6xl">{heading}</Heading>
-      {props.text && <p className="mt-4 whitespace-pre-line text-lg leading-relaxed text-slate">{props.text}</p>}
+      <Heading className="text-balance text-[2.9rem] font-semibold leading-[1.04] tracking-[-0.045em] sm:text-[4.5rem] sm:leading-[1] lang-bn:leading-[1.22]">{heading}</Heading>
+      {props.text && <p className="mt-5 whitespace-pre-line text-[19px] leading-[1.5] tracking-[-0.012em] text-muted">{props.text}</p>}
       {product && <div className="mt-5"><Price shop={shop} product={product} large /></div>}
-      {props.button && <a href={href} className="mt-7 inline-flex h-14 items-center rounded-xl bg-brand px-8 text-lg font-bold transition-colors text-white hover:bg-brand-dark">{props.button}</a>}
+      {props.button && <a href={href} className="mt-7 inline-flex h-13 items-center rounded-button bg-brand px-7 text-[17px] font-medium transition-colors text-white hover:bg-brand-dark">{props.button}</a>}
     </div>
   );
   if (center) {
     return (
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-16">
+      <section className="mx-auto max-w-[1240px] px-4 py-12 sm:px-6 sm:py-20">
         {words}
-        {image && <Photo image={image} eager className="mt-10 aspect-[4/3] w-full rounded-2xl bg-paper object-cover sm:aspect-[21/9]" />}
+        {image && <Photo image={image} eager className="mt-12 aspect-[4/3] w-full rounded-2xl bg-paper object-cover sm:aspect-[21/9]" />}
       </section>
     );
   }
   return (
-    <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-8 sm:px-6 sm:py-14 md:grid-cols-2 md:gap-14">
-      {image && <Photo image={image} eager className="aspect-square w-full rounded-2xl bg-paper object-cover md:order-last" />}
+    <section className="mx-auto grid max-w-[1240px] items-center gap-8 px-4 pb-10 pt-4 sm:px-6 sm:py-16 md:grid-cols-2 md:gap-16">
+      {image && <Photo image={image} eager className="aspect-[4/5] w-full rounded-2xl bg-paper object-cover md:order-last" />}
       {words}
     </section>
   );
@@ -211,7 +211,7 @@ function Products({ section: { variant, props }, data }: PartProps<'products'>) 
   if (!products.length) {
     return (
       <Wrap id="products">
-        <p className="text-2xl font-bold">{t.openingSoon}</p>
+        <p className="text-2xl font-semibold">{t.openingSoon}</p>
         <p className="mt-2 text-slate">{t.openingText}</p>
       </Wrap>
     );
@@ -222,7 +222,7 @@ function Products({ section: { variant, props }, data }: PartProps<'products'>) 
       <ProductGrid shop={shop} products={products} large={variant === 'large'} />
       {total > products.length && (
         <p className="mt-10 text-center">
-          <a href="/all" className="inline-flex h-13 items-center rounded-xl bg-brand-tint px-7 font-bold text-brand transition-colors hover:bg-brand hover:text-white">{t.seeAll}</a>
+          <a href="/all" className="inline-flex h-13 items-center rounded-button bg-field px-7 font-semibold text-ink transition-colors hover:bg-field-strong">{t.seeAll}</a>
         </p>
       )}
     </Wrap>
@@ -236,13 +236,13 @@ function Terms({ shop }: { shop: Shop }) {
   const price = (n: number) => (n ? formatTaka(n, shop.language) : t.free);
   const row = 'flex items-start gap-2.5';
   return (
-    <ul className="mt-5 flex flex-col gap-2.5 text-slate">
-      <li className={row}><Banknote aria-hidden size={20} strokeWidth={1.7} className="mt-0.5 shrink-0 text-brand" /><span><span className="font-semibold text-ink">{t.cod}</span><span className="block text-sm">{t.codText}</span></span></li>
+    <ul className="mt-6 flex flex-col gap-3 text-[15px] leading-6 text-muted">
+      <li className={row}><Banknote aria-hidden size={20} strokeWidth={1.7} className="mt-0.5 shrink-0 text-brand" /><span><span className="text-ink">{t.cod}</span><span className="block">{t.codText}</span></span></li>
       <li className={row}>
         <Truck aria-hidden size={20} strokeWidth={1.7} className="mt-0.5 shrink-0 text-brand" />
         <span>
           <span className="text-ink">{deliveryInside === deliveryOutside ? fill(t.deliveryPrice, { price: price(deliveryInside) }) : fill(t.deliveryPrices, { inside: price(deliveryInside), outside: price(deliveryOutside) })}</span>
-          {!!freeDeliveryMin && <span className="block text-sm">{fill(t.freeFrom, { price: price(freeDeliveryMin) })}</span>}
+          {!!freeDeliveryMin && <span className="block">{fill(t.freeFrom, { price: price(freeDeliveryMin) })}</span>}
         </span>
       </li>
     </ul>
@@ -253,19 +253,19 @@ function Buy({ shop, product, main }: { shop: Shop; product: Product; main: bool
   const t = textFor(shop.language);
   const Heading = main ? 'h1' : 'h2';
   return (
-    <section className="mx-auto grid max-w-6xl gap-8 px-4 py-6 sm:px-6 sm:py-12 md:grid-cols-2 md:gap-14">
-      <div className="md:sticky md:top-24 md:self-start">
+    <section className="mx-auto grid max-w-[1240px] gap-8 px-4 pb-14 sm:px-6 sm:py-10 md:grid-cols-[1.12fr_1fr] md:gap-16">
+      <div className="md:sticky md:top-20 md:self-start">
         <Gallery images={product.images} name={product.name} photoLabel={t.photo} />
       </div>
       <div className="flex flex-col gap-6">
         <div>
-          <Heading className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{product.name}</Heading>
+          <Heading className="text-3xl font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[2.75rem]">{product.name}</Heading>
           <div className="mt-3 flex flex-wrap items-baseline gap-x-3">
             <Price shop={shop} product={product} large />
           </div>
           <Terms shop={shop} />
         </div>
-        {product.description && <p className="whitespace-pre-line leading-relaxed text-slate">{product.description}</p>}
+        {product.description && <p className="whitespace-pre-line text-[17px] leading-[1.6] text-muted">{product.description}</p>}
         <OrderForm key={product.id} shop={shop} product={product} />
       </div>
     </section>
@@ -276,12 +276,12 @@ function Order({ section: { props }, data }: PartProps<'order'>) {
   const { shop } = data;
   const product = data.product!;
   return (
-    <section className="bg-brand-tint px-4 py-12 sm:py-20">
+    <section className="bg-paper px-4 py-14 sm:py-24">
       <div className="mx-auto max-w-xl">
         <div className="mb-5 flex items-center gap-4">
           {product.images[0] && <img src={product.images[0].thumbUrl} alt="" className="size-20 rounded-xl object-cover" />}
           <div>
-            <p className="text-lg font-bold">{product.name}</p>
+            <p className="text-lg font-semibold">{product.name}</p>
             <Price shop={shop} product={product} />
           </div>
         </div>
@@ -298,11 +298,11 @@ function Benefits({ section: { variant, props }, data }: PartProps<'benefits'>) 
   if (variant === 'list') {
     return (
       <Wrap heading={props.heading}>
-        <ul className="divide-y divide-line border-y border-line">
+        <ul className="divide-y divide-line">
           {items.map((i, n) => (
             <li key={n} className="grid gap-1 py-5 sm:grid-cols-[1fr_1.6fr] sm:gap-8">
-              <span className="text-lg font-semibold">{i.title}</span>
-              <span className="whitespace-pre-line leading-relaxed text-slate">{i.text}</span>
+              <span className="text-[21px] font-semibold tracking-[-0.022em]">{i.title}</span>
+              <span className="whitespace-pre-line text-[17px] leading-[1.55] text-muted">{i.text}</span>
             </li>
           ))}
         </ul>
@@ -315,15 +315,15 @@ function Benefits({ section: { variant, props }, data }: PartProps<'benefits'>) 
     <Wrap heading={props.heading}>
       <List className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-10">
         {items.map((i, n) => (
-          <li key={n} className={steps ? 'flex gap-4' : 'border-t-2 border-brand pt-4'}>
+          <li key={n} className={steps ? 'flex gap-4' : ''}>
             {steps && (
-              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-tint font-bold tabular-nums text-brand">
+              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-tint font-semibold tabular-nums text-brand">
                 {localDigits(n + 1, data.shop.language)}
               </span>
             )}
             <span>
-              <span className="block text-lg font-semibold">{i.title}</span>
-              <span className="mt-1 block whitespace-pre-line leading-relaxed text-slate">{i.text}</span>
+              <span className="block text-[21px] font-semibold tracking-[-0.022em]">{i.title}</span>
+              <span className="mt-1.5 block whitespace-pre-line text-[17px] leading-[1.55] text-muted">{i.text}</span>
             </span>
           </li>
         ))}
@@ -334,13 +334,13 @@ function Benefits({ section: { variant, props }, data }: PartProps<'benefits'>) 
 
 function TextBlock({ section: { variant, props }, data }: PartProps<'text'>) {
   const image = variant === 'image' && props.imageId ? data.images[props.imageId] : undefined;
-  const body = <p className="max-w-prose whitespace-pre-line text-lg leading-relaxed text-slate">{props.text}</p>;
+  const body = <p className="max-w-prose whitespace-pre-line text-[19px] leading-[1.6] tracking-[-0.01em] text-muted">{props.text}</p>;
   if (!image) return <Wrap heading={props.heading} narrow>{body}</Wrap>;
   return (
-    <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-8 sm:px-6 sm:py-12 md:grid-cols-2 md:gap-14">
+    <section className="mx-auto grid max-w-[1240px] items-center gap-8 px-4 py-10 sm:px-6 sm:py-20 md:grid-cols-2 md:gap-14">
       <Photo image={image} className="aspect-[4/5] w-full rounded-2xl bg-paper object-cover" />
       <div>
-        {props.heading && <h2 className="mb-5 text-balance text-[1.75rem] font-bold leading-tight tracking-tight sm:text-4xl">{props.heading}</h2>}
+        {props.heading && <h2 className="mb-5 text-balance text-[1.75rem] font-semibold leading-[1.1] tracking-[-0.035em] sm:text-[2.75rem]">{props.heading}</h2>}
         {body}
       </div>
     </section>

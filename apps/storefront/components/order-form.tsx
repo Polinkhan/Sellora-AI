@@ -26,7 +26,7 @@ export function OrderForm({ shop, product, title }: { shop: Shop; product: Produ
   }, [product.id, product.price]);
 
   if (product.maxQuantity < 1) {
-    return <p id="order" className="rounded-2xl bg-paper p-6 text-lg font-bold">{t.soldOut}</p>;
+    return <p id="order" className="rounded-2xl bg-paper p-6 text-lg font-semibold">{t.soldOut}</p>;
   }
 
   const variant = product.variants.find((v) => v.id === variantId);
@@ -51,14 +51,14 @@ export function OrderForm({ shop, product, title }: { shop: Shop; product: Produ
     >
       {product.variants.length > 0 && (
         <fieldset>
-          <legend className="text-sm font-semibold">{t.option}</legend>
+          <legend className="text-[15px] font-medium">{t.option}</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {product.variants.map((v) => (
               <label
                 key={v.id}
-                className={`flex min-h-12 items-center gap-2 rounded-xl border px-5 font-semibold transition-colors focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-brand ${
-                  v.maxQuantity < 1 ? 'cursor-not-allowed border-line text-muted line-through' : 'cursor-pointer'
-                } ${v.id === variantId ? 'border-brand bg-brand-tint text-brand ring-1 ring-brand' : 'border-line hover:border-muted'}`}
+                className={`flex min-h-12 items-center gap-2 rounded-button px-5 font-medium transition-[background-color,box-shadow] focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-brand ${
+                  v.maxQuantity < 1 ? 'cursor-not-allowed text-muted line-through opacity-60' : 'cursor-pointer'
+                } ${v.id === variantId ? 'bg-white shadow-[0_0_0_2px_var(--color-brand)]' : 'bg-field hover:bg-field-strong'}`}
               >
                 <input
                   type="radio"
@@ -82,7 +82,7 @@ export function OrderForm({ shop, product, title }: { shop: Shop; product: Produ
       )}
 
       <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold">{t.quantity}</span>
+        <span className="text-[15px] font-medium">{t.quantity}</span>
         <Quantity value={count} max={max} language={lang} onChange={setQuantity} />
       </div>
 
@@ -97,12 +97,12 @@ export function OrderForm({ shop, product, title }: { shop: Shop; product: Produ
               track('AddToCart', { ids: [product.id], value: (variant?.price ?? product.price) * count });
               setAdded(true);
             }}
-            className="h-13 w-full rounded-xl bg-brand-tint font-bold text-brand transition-colors hover:bg-brand hover:text-white"
+            className="h-13 w-full rounded-button bg-field font-semibold text-ink transition-colors hover:bg-field-strong"
           >
             {t.addToCart}
           </button>
           <p role="status" className="text-sm font-medium text-slate">
-            {added && <span className="mt-2 block">{t.added} <a href="/cart" className="font-bold text-brand hover:underline">{t.viewCart}</a></span>}
+            {added && <span className="mt-2 block">{t.added} <a href="/cart" className="font-semibold text-brand hover:underline">{t.viewCart}</a></span>}
           </p>
         </div>
       )}

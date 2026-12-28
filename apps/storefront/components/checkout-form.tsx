@@ -13,7 +13,7 @@ import { countStart } from '@/lib/visits';
 import { fill, localDigits, textFor, type Text } from '@/lib/text';
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
-const input = 'h-13 w-full rounded-xl border border-line bg-white px-4 text-base font-normal outline-none transition-[border-color,box-shadow] hover:border-muted/60 focus:border-brand focus:ring-4 focus:ring-brand/12 aria-invalid:border-danger';
+const input = 'h-13 w-full rounded-xl bg-field px-4 text-[17px] font-normal outline-none transition-[background-color,box-shadow] hover:bg-field-strong focus:bg-white focus:shadow-[0_0_0_2px_var(--color-brand)] aria-invalid:bg-danger-tint aria-invalid:shadow-[0_0_0_2px_var(--color-danger)]';
 
 type Details = { name: string; phone: string; district: string; area: string; address: string; note: string };
 type ErrorKey = keyof Text['errors'];
@@ -155,12 +155,12 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
     return (
       <section id="order" className="scroll-mt-20 animate-in rounded-2xl bg-brand-tint p-6 sm:p-8">
         <span aria-hidden className="mb-5 grid size-14 place-items-center rounded-full bg-brand text-white"><Check size={28} strokeWidth={2.4} /></span>
-        <h2 ref={doneRef} tabIndex={-1} className="text-2xl font-bold leading-snug tracking-tight outline-none">{t.thanks}</h2>
+        <h2 ref={doneRef} tabIndex={-1} className="text-2xl font-semibold leading-snug tracking-[-0.03em] outline-none">{t.thanks}</h2>
         <p className="mt-2 text-slate">{t.thanksText}</p>
         <dl className="mt-5 grid grid-cols-[1fr_auto] gap-y-2 tabular-nums">
-          <dt>{t.orderNumber}</dt><dd className="text-right font-bold">{localDigits(placed.number, lang)}</dd>
+          <dt>{t.orderNumber}</dt><dd className="text-right font-semibold">{localDigits(placed.number, lang)}</dd>
           <dt>{t.delivery}</dt><dd className="text-right">{placed.deliveryCharge ? formatTaka(placed.deliveryCharge, lang) : t.free}</dd>
-          <dt className="font-bold">{t.total}</dt><dd className="text-right font-bold">{formatTaka(placed.total, lang)}</dd>
+          <dt className="font-semibold">{t.total}</dt><dd className="text-right font-semibold">{formatTaka(placed.total, lang)}</dd>
         </dl>
         <a href="/" className="mt-6 inline-block font-semibold text-brand hover:underline">{t.backToShop}</a>
       </section>
@@ -185,10 +185,10 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
   });
 
   return (
-    <form id="order" ref={formRef} onSubmit={(e: FormEvent) => { e.preventDefault(); void send(); }} noValidate className="relative flex scroll-mt-20 flex-col gap-5 rounded-2xl bg-white p-5 shadow-[0_0_0_1px_var(--color-line),0_24px_48px_-32px_rgb(0_0_0/0.35)] sm:p-7">
+    <form id="order" ref={formRef} onSubmit={(e: FormEvent) => { e.preventDefault(); void send(); }} noValidate className="relative flex scroll-mt-20 flex-col gap-5 rounded-2xl bg-white p-5 shadow-[0_30px_80px_-30px_rgb(0_0_0/0.22),0_0_0_0.5px_rgb(0_0_0/0.08)] sm:p-8">
       <div>
-        <h2 className="text-2xl font-bold leading-snug tracking-tight">{title || t.orderTitle}</h2>
-        <p className="mt-1 text-slate">{t.orderText}</p>
+        <h2 className="text-2xl font-semibold leading-snug tracking-[-0.03em]">{title || t.orderTitle}</h2>
+        <p className="mt-1.5 text-[17px] text-muted">{t.orderText}</p>
       </div>
       {children}
       {/* Programs fill in every field they find. People can't see or reach this one. */}
@@ -197,7 +197,7 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
       </div>
 
       <Label text={t.name} error={errors.name && t.errors.name}><input className={input} autoComplete="name" maxLength={80} {...field('name')} /></Label>
-      <Label text={t.phone} error={errors.phone && t.errors.phone}><input className={input} type="tel" autoComplete="tel" placeholder="01XXXXXXXXX" maxLength={20} {...field('phone')} />{(shop.savesIncomplete || shop.messagesBuyers) && !errors.phone && <span className="text-sm font-normal text-slate">{[shop.messagesBuyers && t.whatsappNote, shop.savesIncomplete && t.phoneNote].filter(Boolean).join(' ')}</span>}</Label>
+      <Label text={t.phone} error={errors.phone && t.errors.phone}><input className={input} type="tel" autoComplete="tel" placeholder="01XXXXXXXXX" maxLength={20} {...field('phone')} />{(shop.savesIncomplete || shop.messagesBuyers) && !errors.phone && <span className="text-sm font-normal leading-5 text-muted">{[shop.messagesBuyers && t.whatsappNote, shop.savesIncomplete && t.phoneNote].filter(Boolean).join(' ')}</span>}</Label>
       <div className="grid gap-4 sm:grid-cols-2">
         <Label text={t.district} error={errors.district && t.errors.district}>
           <select className={input} {...field('district')}>
@@ -211,22 +211,22 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
       <Label text={t.note} error={errors.note && t.errors.note}><input className={input} maxLength={500} {...field('note')} /></Label>
       {shop.asksOffers && (
         <label className="flex cursor-pointer items-start gap-3 text-sm text-slate">
-          <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-brand" checked={offers} onChange={(e) => setOffers(e.target.checked)} />
+          <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={offers} onChange={(e) => setOffers(e.target.checked)} />
           {fill(t.offers, { shop: shop.name })}
         </label>
       )}
 
-      <dl className="grid grid-cols-[1fr_auto] gap-y-2 rounded-xl bg-brand-tint p-4 tabular-nums">
+      <dl className="grid grid-cols-[1fr_auto] gap-y-2.5 border-t border-line pt-5 text-[17px] tabular-nums">
         <dt className="text-slate">{t.subtotal}</dt><dd className="text-right">{formatTaka(subtotal, lang)}</dd>
         <dt className="text-slate">{t.delivery}</dt>
         <dd className="text-right">{delivery === null ? <span className="text-muted">{t.afterDistrict}</span> : delivery ? formatTaka(delivery, lang) : t.free}</dd>
-        <dt className="border-t border-ink/10 pt-3 text-lg font-bold">{t.total}</dt><dd className="border-t border-ink/10 pt-3 text-right text-lg font-bold">{formatTaka(subtotal + (delivery ?? 0), lang)}</dd>
+        <dt className="pt-2 text-[21px] font-semibold tracking-[-0.025em]">{t.total}</dt><dd className="pt-2 text-right text-[21px] font-semibold tracking-[-0.025em]">{formatTaka(subtotal + (delivery ?? 0), lang)}</dd>
       </dl>
 
       {asksCode && (
-        <div className="flex flex-col gap-3 rounded-xl border border-brand bg-brand-tint p-4">
+        <div className="flex flex-col gap-3 rounded-xl bg-brand-tint p-5">
           <div>
-            <h3 className="font-bold">{t.codeTitle}</h3>
+            <h3 className="font-semibold">{t.codeTitle}</h3>
             <p className="mt-1 text-sm text-slate">{fill(t.codeText, { phone: details.phone.trim() })}</p>
           </div>
           <Label text={t.code}>
@@ -252,7 +252,7 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
       )}
       {shop.checksBuyers && <HumanCheck key={tries} quiet language={lang} onToken={(token) => (human.current = token)} />}
       {failure && <p role="alert" className="rounded-xl bg-danger-tint px-4 py-3 text-sm font-medium text-danger">{failure}</p>}
-      <button type="submit" disabled={busy} className="h-15 rounded-xl bg-brand text-lg font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60">
+      <button type="submit" disabled={busy} className="h-14 rounded-button bg-brand text-[17px] font-semibold text-white transition-colors hover:bg-brand-dark disabled:opacity-60">
         {busy ? t.placing : asksCode ? t.confirm : t.place}
       </button>
     </form>
@@ -261,7 +261,7 @@ export function CheckoutForm({ shop, lines, subtotal, title, ready, onOptionMiss
 
 function Label({ text, error, children }: { text: string; error?: string; children: ReactNode }) {
   return (
-    <label className="flex flex-col gap-1.5 text-sm font-semibold">
+    <label className="flex flex-col gap-2 text-[15px] font-medium">
       {text}
       {children}
       {error && <Problem>{error}</Problem>}

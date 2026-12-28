@@ -27,8 +27,8 @@ export default async function CategoryPage(props: Props) {
   if (!shop || !category) notFound();
   return (
     <ShopFrame shop={shop}>
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-16">
-        <h1 className="mb-8 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">{category.name}</h1>
+      <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6 sm:py-16">
+        <h1 className="mb-8 text-[2.75rem] font-semibold leading-[1.05] tracking-[-0.045em] sm:text-[4rem] lang-bn:leading-[1.25]">{category.name}</h1>
         <CategoryNav shop={shop} current={category.slug} />
         <ProductGrid shop={shop} products={products} />
         <Pager shop={shop} path={`/c/${encodeURIComponent(category.slug)}`} page={page} pages={pages} />

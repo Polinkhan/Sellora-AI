@@ -17,8 +17,8 @@ export function OrderBar({ label }: { label: string }) {
 
   if (!show) return null;
   return (
-    <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white/90 p-3 backdrop-blur-lg pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
-      <a href="#order" className="flex h-13 items-center justify-center rounded-xl bg-brand text-lg font-bold text-white">{label}</a>
+    <div className="fixed inset-x-0 bottom-0 z-10 bg-white/75 p-3 backdrop-blur-xl backdrop-saturate-150 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+      <a href="#order" className="flex h-13 items-center justify-center rounded-button bg-brand text-[17px] font-semibold text-white">{label}</a>
     </div>
   );
 }

@@ -18,9 +18,9 @@ export const FONTS = {
 } as const;
 
 export const CORNERS = {
-  square: { name: 'Square', xl: '2px', xxl: '4px' },
-  soft: { name: 'Soft', xl: '0.75rem', xxl: '1rem' },
-  round: { name: 'Round', xl: '1.25rem', xxl: '1.75rem' },
+  square: { name: 'Square', button: '2px', xl: '2px', xxl: '3px' },
+  soft: { name: 'Soft', button: '0.875rem', xl: '0.875rem', xxl: '1.25rem' },
+  round: { name: 'Round', button: '99px', xl: '1.125rem', xxl: '2rem' },
 } as const;
 
 export type PaletteId = keyof typeof PALETTES;
@@ -46,6 +46,7 @@ export function themeVars(theme: Theme): Record<string, string> {
     '--color-brand': p.accent,
     '--color-brand-dark': p.dark,
     '--color-brand-tint': p.tint,
+    '--radius-button': c.button,
     '--radius-xl': c.xl,
     '--radius-2xl': c.xxl,
   };

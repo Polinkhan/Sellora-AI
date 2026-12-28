@@ -16,7 +16,7 @@ export default async function ReportPage({ params }: Props) {
   return (
     <ShopFrame shop={shop}>
       <div className="mx-auto max-w-lg px-4 py-10 sm:px-6 sm:py-14">
-        <h1 className="text-3xl font-bold tracking-tight">{t.report}</h1>
+        <h1 className="text-3xl font-semibold tracking-[-0.03em]">{t.report}</h1>
         <p className="mt-3 text-slate">{t.reportText}</p>
         <ReportForm subdomain={shop.subdomain} language={shop.language} />
       </div>

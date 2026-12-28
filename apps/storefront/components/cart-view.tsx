@@ -67,20 +67,20 @@ export function CartView({ shop }: { shop: Shop }) {
   const subtotal = items.reduce((n, i) => n + i.price * i.quantity, 0);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-14">
-      <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-5xl">{t.cart}</h1>
+    <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-6 sm:py-14">
+      <h1 className="text-4xl font-semibold leading-tight tracking-[-0.03em] sm:text-5xl">{t.cart}</h1>
       {changed && !ordered && <p role="status" className="mt-4 rounded-xl bg-paper px-4 py-3 text-sm font-medium">{t.cartChanged}</p>}
       {failed && (
         <div role="alert" className="py-16 text-center">
           <p className="text-lg">{t.loadFailed}</p>
-          <button type="button" onClick={() => setTries(tries + 1)} className="mt-6 h-12 rounded-xl bg-brand px-6 font-bold text-white hover:bg-brand-dark">{t.tryAgain}</button>
+          <button type="button" onClick={() => setTries(tries + 1)} className="mt-6 h-12 rounded-button bg-brand px-6 font-semibold text-white hover:bg-brand-dark">{t.tryAgain}</button>
         </div>
       )}
       {products && !items.length && !ordered && (
         <div className="py-16 text-center">
-          <p className="text-xl font-bold">{t.cartEmpty}</p>
+          <p className="text-xl font-semibold">{t.cartEmpty}</p>
           <p className="mt-2 text-slate">{t.cartEmptyText}</p>
-          <a href="/" className="mt-6 inline-flex h-12 items-center rounded-xl bg-brand px-6 font-bold text-white hover:bg-brand-dark">{t.allProducts}</a>
+          <a href="/" className="mt-6 inline-flex h-12 items-center rounded-button bg-brand px-6 font-semibold text-white hover:bg-brand-dark">{t.allProducts}</a>
         </div>
       )}
       {(items.length > 0 || ordered) && (
@@ -89,7 +89,7 @@ export function CartView({ shop }: { shop: Shop }) {
             <ul className="divide-y divide-line self-start border-y border-line">
               {items.map(({ line, product, variant, max, quantity, price }) => (
                 <li key={`${product.id}:${variant?.id ?? ''}`} className="flex gap-4 py-4">
-                  <a href={`/p/${product.slug}`} className="size-24 shrink-0 overflow-hidden rounded-xl bg-brand-tint">
+                  <a href={`/p/${product.slug}`} className="size-28 shrink-0 overflow-hidden rounded-xl bg-paper">
                     {/* eslint-disable-next-line @next/next/no-img-element -- already resized by the API */}
                     {product.images[0] && <img src={product.images[0].thumbUrl} alt="" className="size-full object-cover" />}
                   </a>

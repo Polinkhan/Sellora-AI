@@ -7,7 +7,7 @@ import { textFor } from '@/lib/text';
 export function Price({ shop, product, large }: { shop: Shop; product: Product; large?: boolean }) {
   return (
     <span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
-      <span className={`font-bold text-brand ${large ? 'text-2xl' : ''}`}>{formatTaka(product.price, shop.language)}</span>
+      <span className={large ? 'text-[1.75rem] font-semibold tracking-[-0.03em]' : 'text-[17px]'}>{formatTaka(product.price, shop.language)}</span>
       {product.comparePrice && <s className={`text-muted ${large ? 'text-lg' : ''}`}>{formatTaka(product.comparePrice, shop.language)}</s>}
     </span>
   );
@@ -25,7 +25,7 @@ export function CategoryNav({ shop, current }: { shop: Shop; current?: string })
           key={l.href}
           href={l.href}
           aria-current={l.on ? 'page' : undefined}
-          className={`flex h-11 shrink-0 items-center rounded-xl px-5 text-sm font-semibold transition-colors ${l.on ? 'bg-brand text-white' : 'bg-brand-tint text-ink hover:text-brand'}`}
+          className={`flex h-11 shrink-0 items-center rounded-button px-5 text-[15px] font-medium transition-colors ${l.on ? 'bg-ink text-white' : 'bg-field text-ink hover:bg-field-strong'}`}
         >
           {l.name}
         </a>
@@ -39,7 +39,7 @@ export function Pager({ shop, path, page, pages }: { shop: Shop; path: string; p
   const t = textFor(shop.language);
   if (pages < 2) return null;
   const to = (n: number) => `${path}${path.includes('?') ? '&' : '?'}page=${n}`;
-  const style = 'inline-flex h-12 items-center rounded-xl border border-line px-5 font-bold hover:border-brand hover:text-brand';
+  const style = 'inline-flex h-12 items-center rounded-button bg-field px-6 font-medium transition-colors hover:bg-field-strong';
   const number = (n: number) => n.toLocaleString(shop.language === 'bn' ? 'bn-BD' : 'en-IN');
   return (
     <nav aria-label={t.pages} className="mt-10 flex items-center justify-center gap-4">
@@ -54,21 +54,22 @@ export function ProductGrid({ shop, products, large }: { shop: Shop; products: P
   const t = textFor(shop.language);
   const columns = products.length === 1 ? 'max-w-md' : large && products.length !== 4 ? 'grid-cols-2 lg:grid-cols-3' : large ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4';
   return (
-    <ul className={`grid gap-x-3.5 gap-y-8 sm:gap-x-6 sm:gap-y-12 ${columns}`}>
+    <ul className={`grid gap-x-3.5 gap-y-9 sm:gap-x-6 sm:gap-y-14 ${columns}`}>
       {products.map((p) => (
         <li key={p.id}>
           <a href={`/p/${p.slug}`} className="group block">
-            <span className={`flex items-center justify-center overflow-hidden rounded-2xl bg-brand-tint text-6xl font-bold text-brand/20 ${large ? 'aspect-[4/5]' : 'aspect-square'}`}>
+            <span className={`relative flex items-center justify-center overflow-hidden rounded-2xl bg-paper text-6xl font-semibold text-ink/10 ${large ? 'aspect-[4/5]' : 'aspect-square'}`}>
               {p.images[0] ? (
-                <img src={large ? p.images[0].url : p.images[0].thumbUrl} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035]" />
+                <img src={large ? p.images[0].url : p.images[0].thumbUrl} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
               ) : (
                 p.name[0]
               )}
+              {p.images[1] && <img src={large ? p.images[1].url : p.images[1].thumbUrl} alt="" loading="lazy" className="absolute inset-0 hidden size-full object-cover opacity-0 transition-opacity duration-500 [@media(hover:hover)]:block group-hover:opacity-100" />}
+              {p.maxQuantity < 1 && <span className="absolute left-3 top-3 rounded-button bg-white/85 px-3 py-1.5 text-sm font-medium text-ink backdrop-blur">{t.soldOut}</span>}
             </span>
-            <span className={`mt-3 line-clamp-2 block font-semibold leading-snug transition-colors group-hover:text-brand ${large ? 'sm:text-lg' : ''}`}>{p.name}</span>
+            <span className={`mt-4 line-clamp-2 block text-[17px] font-medium leading-[1.3] tracking-[-0.015em] ${large ? 'sm:text-[19px]' : ''}`}>{p.name}</span>
             <span className="mt-1 flex flex-wrap items-baseline gap-x-2">
               <Price shop={shop} product={p} />
-              {p.maxQuantity < 1 && <span className="text-sm font-semibold text-danger">{t.soldOut}</span>}
             </span>
           </a>
         </li>

@@ -30,11 +30,11 @@ export default async function AllPage(props: Props) {
   const t = textFor(shop.language);
   return (
     <ShopFrame shop={shop}>
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-16">
-        <h1 className="mb-8 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">{t.allProducts}</h1>
+      <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6 sm:py-16">
+        <h1 className="mb-8 text-[2.75rem] font-semibold leading-[1.05] tracking-[-0.045em] sm:text-[4rem] lang-bn:leading-[1.25]">{t.allProducts}</h1>
         <form action="/all" role="search" className="mb-6 flex max-w-lg gap-2">
-          <input key={q} name="q" type="search" defaultValue={q} maxLength={60} aria-label={t.searchLabel} placeholder={t.searchLabel} className="h-13 min-w-0 flex-1 rounded-xl border border-line px-4 outline-none transition-shadow focus:border-brand focus:ring-4 focus:ring-brand/12" />
-          <button type="submit" className="h-13 rounded-xl bg-brand px-6 transition-colors font-bold text-white hover:bg-brand-dark">{t.search}</button>
+          <input key={q} name="q" type="search" defaultValue={q} maxLength={60} aria-label={t.searchLabel} placeholder={t.searchLabel} className="h-13 min-w-0 flex-1 rounded-button bg-field px-5 text-[17px] outline-none transition-[background-color,box-shadow] focus:bg-white focus:shadow-[0_0_0_2px_var(--color-brand)]" />
+          <button type="submit" className="h-13 rounded-button bg-brand px-6 transition-colors font-semibold text-white hover:bg-brand-dark">{t.search}</button>
         </form>
         <CategoryNav shop={shop} />
         {products.length ? <ProductGrid shop={shop} products={products} /> : <p className="py-12 text-lg text-slate">{q ? t.noMatch.replace('{q}', q) : t.openingSoon}</p>}

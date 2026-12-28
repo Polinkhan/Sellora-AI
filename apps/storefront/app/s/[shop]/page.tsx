@@ -28,7 +28,7 @@ export default async function ShopPage({ params }: Props) {
     return (
       <ShopFrame shop={shop}>
         <div className="flex flex-col items-center px-4 py-24 text-center">
-          <h1 className="text-4xl font-bold tracking-tight">{t.openingSoon}</h1>
+          <h1 className="text-4xl font-semibold tracking-[-0.03em]">{t.openingSoon}</h1>
           <p className="mt-4 max-w-md text-lg text-slate">{t.openingText}</p>
         </div>
       </ShopFrame>
