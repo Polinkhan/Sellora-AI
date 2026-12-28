@@ -3,6 +3,7 @@ export * from './domain';
 export * from './subdomain';
 export * from './schemas';
 export * from './money';
+export * from './clock';
 export * from './districts';
 export * from './commerce';
 export * from './discounts';

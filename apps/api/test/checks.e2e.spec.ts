@@ -139,7 +139,7 @@ describe('Phase 1: order checks and incomplete orders', () => {
 
     it('never tells the buyer that an order looks risky', async () => {
       const placed = await pub('/orders').send(order({ extra: 'spam' })).expect(201);
-      expect(Object.keys(placed.body).sort()).toEqual(['deliveryCharge', 'number', 'subtotal', 'total']);
+      expect(Object.keys(placed.body).sort()).toEqual(['deliveryCharge', 'discount', 'number', 'subtotal', 'total']);
     });
 
     it('shares only a success rate between shops', async () => {

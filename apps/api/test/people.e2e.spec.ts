@@ -52,7 +52,7 @@ describe('Phase 1: customers, staff and exports', () => {
     const csv = async (kind: string) => parseSheet((await h.as(seller, 'get', `/export/${kind}`).expect(200)).text);
     expect((await csv('orders'))[1]).toEqual(expect.arrayContaining(['1001', "'=1+1", '01811-111111', '1660']));
     expect((await csv('customers'))[1]!.slice(1, 5)).toEqual(['01811-111111', '1', '0', '0']);
-    expect((await csv('products'))[1]!.slice(0, 6)).toEqual(['Red Saree', '1600', '', '1', '', 'M']);
+    expect((await csv('products'))[1]!.slice(0, 7)).toEqual(['Red Saree', '1600', '', '', '1', '', 'M']);
     await h.as(seller, 'get', '/export/users').expect(400);
   });
 

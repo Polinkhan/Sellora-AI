@@ -1,6 +1,6 @@
 'use client';
 
-import { districtName, formatTaka as takaIn, type Language } from '@sellora/shared';
+import { clockIn, districtName, formatTaka as takaIn, type Language } from '@sellora/shared';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { bn } from './bn';
 
@@ -43,13 +43,7 @@ function fromPattern(text: string): string | null {
 /** The language on screen, for dates written outside a component. */
 let shown: Language = 'en';
 const date = (iso: string, options: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString(shown === 'bn' ? 'bn-BD' : 'en-GB', { timeZone: 'Asia/Dhaka', ...options });
-/** 8:30 pm. Bangla names the part of the day instead: রাত ৮:৩০. */
-export function clock(iso: string): string {
-  if (shown !== 'bn') return date(iso, { hour: 'numeric', minute: '2-digit', hour12: true });
-  const hour = Number(new Date(iso).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', hour: '2-digit', hour12: false }));
-  const part = hour < 4 ? 'রাত' : hour < 6 ? 'ভোর' : hour < 12 ? 'সকাল' : hour < 15 ? 'দুপুর' : hour < 18 ? 'বিকেল' : hour < 20 ? 'সন্ধ্যা' : 'রাত';
-  return `${part} ${date(iso, { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s*[AP]M$/i, '')}`;
-}
+export const clock = (iso: string) => clockIn(iso, shown);
 /** On the hour, from 0 to 23. */
 export const hourOfDay = (hour: number) => clock(`2027-01-01T${String(hour % 24).padStart(2, '0')}:00:00+06:00`);
 export const dateTime = (iso: string) => `${date(iso, { day: 'numeric', month: shown === 'bn' ? 'long' : 'short' })}, ${clock(iso)}`;

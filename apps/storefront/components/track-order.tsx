@@ -1,6 +1,6 @@
 'use client';
 
-import { DISTRICTS, formatTaka, normalizeBdPhone, toAsciiDigits, type OrderStatus } from '@sellora/shared';
+import { DISTRICTS, clockIn, formatTaka, normalizeBdPhone, toAsciiDigits, type OrderStatus } from '@sellora/shared';
 import { Check, Star } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Shop } from '@/lib/api';
@@ -97,7 +97,7 @@ function Found({ shop, order, who, head, onOther }: { shop: Shop; order: Order; 
   const t = textFor(lang);
   const ended = order.status === 'cancelled' || order.status === 'returned';
   const now = PATH.indexOf(order.status as (typeof PATH)[number]);
-  const when = (iso: string) => new Date(iso).toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Dhaka' });
+  const when = (iso: string) => `${new Date(iso).toLocaleDateString(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: lang === 'bn' ? 'long' : 'short', timeZone: 'Asia/Dhaka' })}, ${clockIn(iso, lang)}`;
   const at = (s: OrderStatus) => order.events.filter((e) => e.status === s).at(-1)?.createdAt;
   const left = Math.max(0, order.total - order.advancePaid);
   const district = DISTRICTS.find((d) => d.id === order.district)?.[lang] ?? '';
