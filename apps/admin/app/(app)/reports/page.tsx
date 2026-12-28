@@ -17,14 +17,14 @@ export default function ReportsPage() {
       <PageHeader title={closed ? 'Closed reports' : 'Open reports'} note="Sent by buyers from the shop's page. The seller never sees them."><Button kind="secondary" onClick={() => setClosed(!closed)}>{closed ? 'Show open' : 'Show closed'}</Button></PageHeader>
       <ErrorNote>{error}</ErrorNote>
       {!data && !error && <Skeleton label="Loading…" />}
-      {data && !data.length && <p className="text-sm text-slate">{closed ? 'No closed reports.' : 'Nothing waits for you.'}</p>}
+      {data && !data.length && <p className="text-[15px] leading-6 text-muted">{closed ? 'No closed reports.' : 'Nothing waits for you.'}</p>}
       {data?.map((r) => (
         <Card key={r.id} title={REPORT_REASON_NAMES[r.reason].en}>
           <p className="whitespace-pre-line text-sm">{r.text}</p>
-          <p className="text-sm text-slate">
-            <Link href={`/shops/${r.shopId}`} className="font-semibold text-brand hover:underline">{r.shop.name}</Link>{r.shop.suspended && ' (closed by us)'}, <a href={r.shop.url} target="_blank" rel="noreferrer" className="hover:underline">open the shop</a>, {dateTime(r.createdAt)}{r.phone && <>, call back: <a href={`tel:${r.phone}`} className="font-semibold">{r.phone}</a></>}
+          <p className="text-[15px] leading-6 text-muted">
+            <Link href={`/shops/${r.shopId}`} className="font-medium hover:text-brand">{r.shop.name}</Link>{r.shop.suspended && ' (closed by us)'}, <a href={r.shop.url} target="_blank" rel="noreferrer" className="hover:underline">open the shop</a>, {dateTime(r.createdAt)}{r.phone && <>, call back: <a href={`tel:${r.phone}`} className="font-semibold">{r.phone}</a></>}
           </p>
-          {r.closedAt ? <p className="text-sm text-slate">{r.answer} ({dateTime(r.closedAt)})</p> : <div><Act label="Close this report" note="What you did about it" run={async (note) => { await api(`/admin/reports/${r.id}/close`, 'POST', { note }); reload(); }} /></div>}
+          {r.closedAt ? <p className="text-[15px] leading-6 text-muted">{r.answer} ({dateTime(r.closedAt)})</p> : <div><Act label="Close this report" note="What you did about it" run={async (note) => { await api(`/admin/reports/${r.id}/close`, 'POST', { note }); reload(); }} /></div>}
         </Card>
       ))}
     </>

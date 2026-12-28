@@ -51,7 +51,7 @@ function Shops() {
         <Table head={['Shop', 'Owner', 'Plan', 'Until', 'Products', 'Orders', 'Opened']} empty="No shop matches this.">
           {data.shops.map((s) => (
             <tr key={s.id}>
-              <td><Link href={`/shops/${s.id}`} className="font-semibold text-brand hover:underline">{s.name}</Link><span className="block text-muted">{s.subdomain}</span></td>
+              <td><Link href={`/shops/${s.id}`} className="font-medium hover:text-brand">{s.name}</Link><span className="block text-muted">{s.subdomain}</span></td>
               <td>{s.owner}</td>
               <td><span className="flex items-center gap-2">{PLAN_NAMES[s.plan]}<PlanBadge status={s.status} suspended={s.suspended} /></span></td>
               <td>{s.covered ? 'Other shop pays' : day(s.periodEnd)}</td>

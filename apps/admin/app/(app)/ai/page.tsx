@@ -22,9 +22,9 @@ export default function AiPage() {
       <Card title="Each day">
         {data.days.length ? (
           <ul className="flex flex-col gap-1.5 text-sm tabular-nums">
-            {data.days.map((d) => <li key={d.key} className="flex items-center gap-3"><span className="w-24 shrink-0 text-slate">{d.key}</span><span className="h-3 rounded-r bg-brand" style={{ width: `${(d.cost / most) * 60}%`, minWidth: 2 }} /><span>{dollars(d.cost)}</span></li>)}
+            {data.days.map((d) => <li key={d.key} className="flex items-center gap-3"><span className="w-24 shrink-0 text-muted">{d.key}</span><span className="h-3 rounded-r bg-brand" style={{ width: `${(d.cost / most) * 60}%`, minWidth: 2 }} /><span>{dollars(d.cost)}</span></li>)}
           </ul>
-        ) : <p className="text-sm text-slate">No AI work in 30 days.</p>}
+        ) : <p className="text-[15px] leading-6 text-muted">No AI work in 30 days.</p>}
       </Card>
       <h2 className="-mb-2 mt-2 text-lg font-semibold tracking-tight">By plan</h2>
       <Table head={['Plan', 'Shops using AI', 'Cost', 'Per shop', 'Of the monthly price']} empty="No AI work in 30 days.">
@@ -43,7 +43,7 @@ export default function AiPage() {
       </Table>
       <h2 className="-mb-2 mt-2 text-lg font-semibold tracking-tight">Shops that cost the most</h2>
       <Table head={['Shop', 'Calls', 'Cost']} empty="No AI work in 30 days.">
-        {data.shops.map((r) => <tr key={r.key}><td><Link href={`/shops/${r.key}`} className="font-semibold text-brand hover:underline">{r.name}</Link></td><td>{r.calls}</td><td>{dollars(r.cost)}</td></tr>)}
+        {data.shops.map((r) => <tr key={r.key}><td><Link href={`/shops/${r.key}`} className="font-medium hover:text-brand">{r.name}</Link></td><td>{r.calls}</td><td>{dollars(r.cost)}</td></tr>)}
       </Table>
     </>
   );

@@ -1,6 +1,6 @@
 'use client';
 
-import { ErrorNote, Skeleton } from '@sellora/ui';
+import { ErrorNote, Skeleton, Wordmark } from '@sellora/ui';
 import { Coins, Flag, House, LogOut, ScrollText, Sparkles, Store, ToggleRight } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -38,35 +38,34 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     return (
       <main className="mx-auto max-w-lg px-5 py-24">
         {error ? <ErrorNote>{error}</ErrorNote> : <Skeleton label="Loading…" />}
-        {error && <button type="button" onClick={signOut} className="mt-4 text-sm font-semibold text-brand hover:underline">Use another number</button>}
+        {error && <button type="button" onClick={signOut} className="mt-4 h-11 text-[15px] font-medium text-brand hover:underline">Use another number</button>}
       </main>
     );
   }
   const isHere = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
   return (
-    <div data-frame className="min-h-screen md:grid md:grid-cols-[232px_1fr]">
-      <aside className="bg-deep text-white md:sticky md:top-0 md:flex md:h-screen md:flex-col md:p-3">
-        <div className="flex items-center justify-between pl-4 pr-2 pt-3 md:px-3">
-          <p className="text-[17px] font-semibold tracking-tight">Sellora AI <span className="font-medium text-mint">admin</span></p>
-          <button type="button" onClick={signOut} aria-label="Sign out" className="grid size-11 place-items-center text-white/65 hover:text-white md:hidden"><LogOut aria-hidden size={18} /></button>
+    <div className="min-h-screen md:grid md:grid-cols-[256px_1fr]">
+      <aside className="max-md:glass sticky top-0 z-20 md:flex md:h-screen md:flex-col md:px-4 md:pb-4 md:pt-5">
+        <div className="flex h-14 items-center justify-between pl-4 pr-2 md:h-auto md:px-3">
+          <p className="flex items-center gap-2"><Wordmark size={27} /><span className="pt-px text-[17px] text-muted">admin</span></p>
+          <button type="button" onClick={signOut} aria-label="Sign out" className="grid size-11 place-items-center rounded-full text-slate hover:bg-field md:hidden"><LogOut aria-hidden size={19} /></button>
         </div>
-        <nav aria-label="Main" className="flex gap-0.5 overflow-x-auto p-2 [scrollbar-width:none] md:mt-4 md:flex-col md:overflow-visible md:p-0">
+        <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-3 pb-2.5 [scrollbar-width:none] md:mt-7 md:flex-col md:gap-px md:overflow-visible md:p-0">
           {NAV.map(([href, label, Icon]) => {
             const here = isHere(href);
             return (
-              <Link key={href} href={href} aria-current={here ? 'page' : undefined} className={`group flex h-10 shrink-0 items-center gap-3 rounded-[10px] px-3 text-[15px] font-medium transition-colors focus-visible:outline-mint ${here ? 'bg-white text-deep' : 'text-white/75 hover:bg-white/[0.07] hover:text-white'}`}>
-                <Icon aria-hidden size={18} strokeWidth={1.9} className={`max-md:hidden ${here ? 'text-brand' : 'text-white/55 group-hover:text-mint'}`} />{label}
+              <Link key={href} href={href} aria-current={here ? 'page' : undefined} className={`flex h-10 shrink-0 items-center gap-3 rounded-xl px-3 text-[15px] transition-colors duration-200 ${here ? 'bg-field-strong font-medium text-ink' : 'text-slate hover:bg-field'}`}>
+                <Icon aria-hidden size={19} strokeWidth={here ? 2.1 : 1.8} className={`max-md:hidden ${here ? 'text-brand' : 'text-muted'}`} />{label}
               </Link>
             );
           })}
         </nav>
-        <button type="button" onClick={signOut} className="mt-auto hidden items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium text-white/65 hover:bg-white/[0.07] hover:text-white focus-visible:outline-mint md:flex"><LogOut aria-hidden size={16} />Sign out<span className="ml-auto text-xs tabular-nums text-white/45">{me.phone}</span></button>
+        <div className="mt-auto hidden px-3 md:block">
+          <p className="text-sm tabular-nums text-muted">{me.phone}</p>
+          <button type="button" onClick={signOut} className="-ml-3 mt-1 flex h-10 items-center gap-3 rounded-xl px-3 text-[15px] text-slate transition-colors hover:bg-field"><LogOut aria-hidden size={19} strokeWidth={1.8} className="text-muted" />Sign out</button>
+        </div>
       </aside>
-      <div className="min-w-0 md:py-2 md:pr-2">
-        <main className="min-h-[calc(100vh-1rem)] bg-paper md:rounded-2xl">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-7 md:px-10 md:py-9">{children}</div>
-        </main>
-      </div>
+      <main className="mx-auto flex w-full min-w-0 max-w-[1180px] flex-col gap-6 px-4 pb-20 pt-6 md:px-8 md:pt-9">{children}</main>
     </div>
   );
 }

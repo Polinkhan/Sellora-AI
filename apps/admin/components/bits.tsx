@@ -18,9 +18,9 @@ export function Table({ head, children, empty }: { head: string[]; children: Rea
   if (!children.length) return <p className="card px-5 py-10 text-center text-slate">{empty}</p>;
   return (
     <div className="overflow-x-auto card">
-      <table className="w-full whitespace-nowrap text-left text-sm tabular-nums [&_td]:px-5 [&_td]:py-3.5 [&_th]:px-5 [&_th]:py-3">
-        <thead className="border-b border-line text-muted"><tr>{head.map((h) => <th key={h} className="font-medium">{h}</th>)}</tr></thead>
-        <tbody className="divide-y divide-line [&>tr]:transition-colors [&>tr:hover]:bg-paper/70">{children}</tbody>
+      <table className="w-full whitespace-nowrap text-left text-[15px] tabular-nums [&_td]:px-5 [&_td]:py-4 [&_th]:px-5 [&_th]:py-3.5 sm:[&_td]:px-6 sm:[&_th]:px-6">
+        <thead className="border-b border-line text-sm text-muted"><tr>{head.map((h) => <th key={h} className="font-normal">{h}</th>)}</tr></thead>
+        <tbody className="divide-y divide-line [&>tr]:transition-colors [&>tr:hover]:bg-field">{children}</tbody>
       </table>
     </div>
   );
@@ -29,7 +29,7 @@ export function Table({ head, children, empty }: { head: string[]; children: Rea
 export function Pager({ page, pages, go }: { page: number; pages: number; go: (page: number) => void }) {
   if (pages < 2) return null;
   return (
-    <div className="flex items-center gap-3 text-sm">
+    <div className="flex items-center gap-3 text-[15px]">
       <Button kind="secondary" disabled={page <= 1} onClick={() => go(page - 1)}>Newer</Button>
       <span className="text-muted">Page {page} of {pages}</span>
       <Button kind="secondary" disabled={page >= pages} onClick={() => go(page + 1)}>Older</Button>
@@ -46,7 +46,7 @@ export function Act({ label, danger, field, note = 'Reason, for the log', run }:
   if (!open) return <Button kind={danger ? 'danger' : 'secondary'} onClick={() => setOpen(true)}>{label}</Button>;
   return (
     <form
-      className="flex w-full flex-col gap-3 rounded-xl bg-paper p-4"
+      className="flex w-full flex-col gap-3 rounded-2xl bg-field p-5"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -62,7 +62,7 @@ export function Act({ label, danger, field, note = 'Reason, for the log', run }:
         }
       }}
     >
-      <p className="font-semibold">{label}</p>
+      <p className="font-medium">{label}</p>
       {field}
       <input autoFocus aria-label={note} placeholder={note} value={text} onChange={(e) => setText(e.target.value)} required minLength={3} className={inputClass} />
       <ErrorNote>{error}</ErrorNote>
