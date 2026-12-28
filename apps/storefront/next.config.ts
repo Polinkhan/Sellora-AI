@@ -15,7 +15,7 @@ const frames = (source: string, who: string) => ({
 const config: NextConfig = {
   reactStrictMode: true,
   devIndicators: false,
-  transpilePackages: ['@sellora/shared'],
+  transpilePackages: ['@sellora/shared', '@sellora/ui'],
   output: 'standalone',
   poweredByHeader: false,
   // The page editor shows /preview, and the landing page shows /example.

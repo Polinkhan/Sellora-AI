@@ -1,5 +1,6 @@
 import { TEMPLATES, pageFromTemplate, type Language, type PageSpec, type Section, type TemplateId } from '@sellora/shared';
-import sample from '@/app/site/sample.webp';
+import studio from '@/app/site/media/studio.webp';
+import worn from '@/app/site/media/worn.webp';
 import type { PageData } from '@/components/sections';
 
 export const LOOKS = ['boutique', 'launch', 'simple', 'everyday'] as const satisfies readonly TemplateId[];
@@ -9,16 +10,16 @@ export const isLook = (v: string): v is Look => (LOOKS as readonly string[]).inc
 /** What an AI-written page adds to a template. Only facts from the seller's own lines and the photo. */
 const WORDS = {
   en: {
-    shop: 'Rupkotha', name: 'Maroon Jamdani Saree', headline: 'A maroon jamdani for the days that matter',
-    text: 'Cotton jamdani with small white motifs across the body and a gold border. The blouse piece comes with it.',
+    shop: 'Rupkotha', name: 'Emerald Jamdani Saree', headline: 'An emerald jamdani for the days that matter',
+    text: 'Green cotton jamdani with small gold and white motifs across the body, and a wide gold border. The blouse piece comes with it.',
     why: 'About this saree',
-    points: [['Cotton jamdani', 'Motifs across the whole body.'], ['Gold border', 'The same pattern on the folded end.'], ['Blouse piece included', 'Nothing more to buy.']],
+    points: [['Cotton jamdani', 'Motifs across the whole body.'], ['Gold border', 'The same pattern on the falling end.'], ['Blouse piece included', 'Nothing more to buy.']],
   },
   bn: {
-    shop: 'রূপকথা', name: 'মেরুন জামদানি শাড়ি', headline: 'বিশেষ দিনের মেরুন জামদানি',
-    text: 'কটন জামদানি, পুরো জমিনে ছোট সাদা নকশা আর সোনালি পাড়। সাথে ব্লাউজ পিস আছে।',
+    shop: 'রূপকথা', name: 'সবুজ জামদানি শাড়ি', headline: 'বিশেষ দিনের সবুজ জামদানি',
+    text: 'সবুজ কটন জামদানি, পুরো জমিনে সোনালি আর সাদা ছোট নকশা, চওড়া সোনালি পাড়। সাথে ব্লাউজ পিস আছে।',
     why: 'শাড়িটি সম্পর্কে',
-    points: [['কটন জামদানি', 'পুরো জমিনজুড়ে নকশা।'], ['সোনালি পাড়', 'ভাঁজ করা অংশেও একই নকশা।'], ['ব্লাউজ পিস আছে', 'আলাদা কিনতে হবে না।']],
+    points: [['কটন জামদানি', 'পুরো জমিনজুড়ে নকশা।'], ['সোনালি পাড়', 'আঁচলেও একই নকশা।'], ['ব্লাউজ পিস আছে', 'আলাদা কিনতে হবে না।']],
   },
 } as const;
 
@@ -30,10 +31,10 @@ export function examplePage(look: Look, language: Language): { spec: PageSpec; d
   };
   const page = pageFromTemplate(look, 'product', language);
   const [first, ...rest] = page.sections.map((s): Section => (s.type === 'hero' ? { ...s, props: { ...s.props, heading: w.headline, text: w.text } } : s));
-  const image = { id: 'sample', url: sample.src, thumbUrl: sample.src, width: sample.width, height: sample.height };
+  const images = [worn, studio].map((p, i) => ({ id: `sample${i}`, url: p.src, thumbUrl: p.src, width: p.width, height: p.height }));
   const product = {
     id: 'sample', slug: 'sample', name: w.name, description: first!.type === 'hero' ? '' : w.text, price: 245_000, comparePrice: null,
-    category: null, images: [image], variants: [], maxQuantity: 5,
+    category: null, images, variants: [], maxQuantity: 5,
   };
   return {
     spec: { ...page, theme: TEMPLATES[look].theme, sections: [first!, about, ...rest] },

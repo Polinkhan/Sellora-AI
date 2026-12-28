@@ -34,7 +34,7 @@ function rows(t: Copy, lang: Language): [string, (f: PlanFeatures) => string][] 
   ];
 }
 
-const small = 'text-[1.75rem] font-semibold tracking-[-0.02em]';
+const small = 'display text-[2rem] leading-[1.1] lang-bn:leading-[1.35]';
 
 export default async function PricingPage({ params }: Props) {
   const { lang } = await params;
@@ -45,22 +45,22 @@ export default async function PricingPage({ params }: Props) {
       <div className={`${wrap} pb-20 sm:pb-28`}>
         <PlanCards lang={lang} />
 
-        <h2 className={`${heading} mt-24`}>{p.compare}</h2>
-        <div className="relative -mx-5 mt-8 overflow-x-auto px-5 sm:mx-0 sm:px-0" tabIndex={0} role="region" aria-label={p.compare}>
-          <table className="w-full min-w-[46rem] text-left text-[15px]">
+        <h2 className={`${heading} mt-28 sm:mt-36`}>{p.compare}</h2>
+        <div className="relative -mx-5 mt-10 overflow-x-auto px-5 sm:mx-0 sm:px-0" tabIndex={0} role="region" aria-label={p.compare}>
+          <table className="w-full min-w-[46rem] text-left text-[17px] tracking-[-0.01em]">
             <thead>
-              <tr className="border-b-2 border-ink">
-                <th scope="col" className="w-[34%] py-3 pr-4 font-semibold">{p.feature}</th>
-                {PLANS.map((id) => <th key={id} scope="col" className="px-3 py-3 text-lg font-semibold">{PLAN_NAMES[id]}</th>)}
+              <tr className="border-b border-line">
+                <th scope="col" className="w-[34%] py-4 pr-4 text-[15px] font-normal text-muted">{p.feature}</th>
+                {PLANS.map((id) => <th key={id} scope="col" className="px-3 py-4 text-[19px] font-semibold tracking-[-0.02em]">{PLAN_NAMES[id]}</th>)}
               </tr>
             </thead>
             <tbody>
               {rows(t, lang).map(([name, value]) => (
                 <tr key={name} className="border-b border-line">
-                  <th scope="row" className="py-3.5 pr-4 font-medium">{name}</th>
+                  <th scope="row" className="py-4.5 pr-4 font-normal">{name}</th>
                   {PLANS.map((id) => {
                     const v = value(PLAN_FEATURES[id]);
-                    return <td key={id} className={`px-3 py-3.5 tabular-nums ${v === p.no ? 'text-muted' : ''}`}>{v === p.yes ? <><Check aria-hidden size={18} strokeWidth={2.4} className="text-brand" /><span className="sr-only">{v}</span></> : v}</td>;
+                    return <td key={id} className={`px-3 py-4.5 tabular-nums ${v === p.no ? 'text-muted' : ''}`}>{v === p.yes ? <><Check aria-hidden size={18} strokeWidth={2.4} className="text-brand" /><span className="sr-only">{v}</span></> : v}</td>;
                   })}
                 </tr>
               ))}
@@ -68,13 +68,13 @@ export default async function PricingPage({ params }: Props) {
           </table>
         </div>
 
-        <div className="mt-20 grid gap-16 lg:grid-cols-2">
+        <div className="mt-28 grid gap-16 sm:mt-36 lg:grid-cols-2 lg:gap-20">
           <section>
             <h2 className={small}>{p.creditTitle}</h2>
-            <p className="mt-3 text-slate">{p.creditText}</p>
-            <dl className="mt-6 divide-y divide-line border-y border-line">
+            <p className="mt-4 text-[17px] leading-[1.6] text-muted">{p.creditText}</p>
+            <dl className="mt-6 divide-y divide-line border-y border-line text-[17px]">
               {Object.entries(CREDIT_COSTS).map(([job, cost]) => (
-                <div key={job} className="flex justify-between gap-4 py-3.5"><dt>{p.jobs[job as keyof typeof p.jobs]}</dt><dd className="font-semibold tabular-nums">{localDigits(cost, lang)}</dd></div>
+                <div key={job} className="flex justify-between gap-4 py-4.5"><dt>{p.jobs[job as keyof typeof p.jobs]}</dt><dd className="tabular-nums text-muted">{localDigits(cost, lang)}</dd></div>
               ))}
             </dl>
           </section>

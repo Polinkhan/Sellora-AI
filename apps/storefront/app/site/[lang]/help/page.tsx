@@ -18,14 +18,14 @@ export default async function HelpPage({ params }: Props) {
   const t = COPY[lang].help;
   return (
     <SiteFrame lang={lang} path="/help" top={<Top title={t.title} text={t.text} />}>
-      <div className={`${wrap} pb-20 pt-6 sm:pb-28`}>
-        <div className="divide-y divide-line">
+      <div className={`${wrap} pb-20 sm:pb-28`}>
+        <div className="gap-5 lg:columns-2">
           {Object.entries(GROUPS).map(([id, name]) => (
-            <section key={id} className="grid gap-x-10 gap-y-4 py-10 md:grid-cols-[16rem_1fr]">
-              <h2 className="text-xl font-semibold tracking-tight md:pt-3">{name[lang]}</h2>
-              <ul className="grid gap-x-3 sm:grid-cols-2">
+            <section key={id} className="mb-4 break-inside-avoid rounded-[28px] bg-paper p-7 sm:rounded-[36px] sm:p-10">
+              <h2 className="display text-[1.75rem] lang-bn:leading-[1.35]">{name[lang]}</h2>
+              <ul className="mt-4 divide-y divide-line">
                 {ARTICLES.filter((a) => a.group === id).map((a) => (
-                  <li key={a.slug}><a href={sitePath(lang, `/help/${a.slug}`)} className="group -mx-3 flex min-h-13 items-center justify-between gap-3 rounded-xl px-3 py-2 text-[17px] font-medium transition-colors hover:bg-brand-tint hover:text-brand sm:mx-0">{a[lang].q}<ChevronRight aria-hidden size={18} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" /></a></li>
+                  <li key={a.slug}><a href={sitePath(lang, `/help/${a.slug}`)} className="group flex min-h-15 items-center justify-between gap-4 py-3 text-[17px] leading-[1.4] tracking-[-0.01em]">{a[lang].q}<ChevronRight aria-hidden size={18} className="shrink-0 text-muted transition-[translate,color] duration-200 group-hover:translate-x-1 group-hover:text-ink" /></a></li>
                 ))}
               </ul>
             </section>
