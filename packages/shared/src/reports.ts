@@ -60,10 +60,26 @@ export type Report =
       products: { id: string; name: string; views: number; sold: number; sales: number }[];
       posts: { id: string; name: string; visits: number; orders: number; sales: number }[];
       districts: { district: string; delivered: number; returned: number }[];
+      /** Orders of the period that are finished. What stays: products + delivery - discounts - cost - courier. */
+      money: {
+        delivered: number;
+        returned: number;
+        products: number;
+        /** Paid by buyers for delivery. */
+        delivery: number;
+        discounts: number;
+        cost: number;
+        /** Fees the couriers told us, returned parcels included. */
+        courier: number;
+        /** Pieces sold without a known cost. Until there are none, the profit is too high. */
+        unknown: number;
+      };
       /** Orders from the shop by hour of the day in Dhaka, 0 to 23. */
       hours: number[];
       buyers: { first: number; again: number };
     };
+
+export const profitOf = (m: Extract<Report, { inPlan: true }>['money']) => m.products + m.delivery - m.discounts - m.cost - m.courier;
 
 /** The busiest hour to order, or 8 in the evening when there are too few orders to tell. */
 export function bestHour(hours: number[], enough = 30): { hour: number; known: boolean } {

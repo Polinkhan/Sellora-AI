@@ -33,6 +33,8 @@ export class ExportService {
         (await this.prisma.product.findMany({ where, include: { variants: true, images: { orderBy: { position: 'asc' } }, category: { select: { name: true } } } })).map(({ images, category, brief: _brief, briefKey: _key, ...p }) => ({ ...p, category: category?.name ?? null, photos: images.map((m) => photo(m.key)) })),
       pages: () => this.prisma.page.findMany({ where, select: { key: true, productId: true, draft: true, publishedVersion: { select: { spec: true, createdAt: true } } } }),
       posts: () => this.prisma.post.findMany({ where, omit: { shopId: true } }),
+      discounts: () => this.prisma.discount.findMany({ where, omit: { shopId: true } }),
+      reviews: () => this.prisma.review.findMany({ where, omit: { shopId: true } }),
       blocklist: () => this.prisma.block.findMany({ where, omit: { shopId: true } }),
       campaigns: () => this.prisma.campaign.findMany({ where, omit: { shopId: true, createdById: true, requestId: true } }),
       comments: () => this.prisma.comment.findMany({ where, omit: { shopId: true } }),
@@ -68,7 +70,7 @@ export class ExportService {
 
   private async orders(shopId: string) {
     const rows: (string | number | null)[][] = [
-      ['Order', 'Date', 'Status', 'Name', 'Phone', 'Address', 'Area', 'District', 'Items', 'Subtotal', 'Delivery', 'Total', 'Note'],
+      ['Order', 'Date', 'Status', 'Name', 'Phone', 'Address', 'Area', 'District', 'Items', 'Subtotal', 'Delivery', 'Discount', 'Total', 'Note'],
     ];
     for (let below: number | undefined; ; ) {
       const orders = await this.prisma.order.findMany({
@@ -79,7 +81,7 @@ export class ExportService {
       });
       for (const o of orders) {
         const items = o.items.map((i) => `${i.quantity} x ${i.name}${i.variantName ? ` (${i.variantName})` : ''}`).join('; ');
-        rows.push([o.number, dhaka(o.createdAt), o.status, o.name, phone(o.phone), o.address, o.area, districtName(o.district), items, taka(o.subtotal), taka(o.deliveryCharge), taka(o.total), o.note]);
+        rows.push([o.number, dhaka(o.createdAt), o.status, o.name, phone(o.phone), o.address, o.area, districtName(o.district), items, taka(o.subtotal), taka(o.deliveryCharge), taka(o.discount), taka(o.total), o.note]);
       }
       if (orders.length < BATCH) return rows;
       below = orders.at(-1)!.number;
@@ -116,9 +118,9 @@ export class ExportService {
       orderBy: { createdAt: 'desc' },
     });
     return [
-      ['Name', 'Price', 'Old price', 'Stock', 'Category', 'Option', 'Description'],
+      ['Name', 'Price', 'Old price', 'Cost', 'Stock', 'Category', 'Option', 'Description'],
       ...products.flatMap((p) => {
-        const row = (price: number, stock: number | null, option: string) => [p.name, taka(price), taka(p.comparePrice), stock, p.category?.name ?? '', option, p.description];
+        const row = (price: number, stock: number | null, option: string) => [p.name, taka(price), taka(p.comparePrice), taka(p.cost), stock, p.category?.name ?? '', option, p.description];
         return p.variants.length ? p.variants.map((v) => row(v.price ?? p.price, v.stock, v.name)) : [row(p.price, p.stock, '')];
       }),
     ];

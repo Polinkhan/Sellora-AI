@@ -14,6 +14,7 @@ import { HealthController } from './health/health.controller';
 import { JobsModule } from './jobs/jobs.service';
 import { MediaModule } from './media/media.module';
 import { BillingModule } from './billing/billing.module';
+import { DiscountsModule } from './discounts/discounts.module';
 import { DomainsModule } from './domains/domains.module';
 import { MetaModule } from './meta/meta.module';
 import { OrdersModule } from './orders/orders.module';
@@ -25,6 +26,7 @@ import { PrismaModule } from './prisma/prisma.service';
 import { ProductsModule } from './products/products.module';
 import { CampaignsModule } from './campaigns/campaigns.module';
 import { ReportsModule } from './reports/reports.module';
+import { ReviewsModule } from './reviews/reviews.module';
 import { ShopsModule } from './shops/shops.module';
 import { SmsModule } from './sms/sms';
 
@@ -45,6 +47,8 @@ import { SmsModule } from './sms/sms';
     ProductsModule,
     ChecksModule,
     CouriersModule,
+    DiscountsModule,
+    ReviewsModule,
     OrdersModule,
     PagesModule,
     AiModule,

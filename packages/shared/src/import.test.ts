@@ -21,7 +21,7 @@ describe('readProductSheet', () => {
     const { products, problems } = readProductSheet('নাম,দাম,আগের দাম,স্টক,ক্যাটাগরি\nশাড়ি,"৳১,২৫০",১৫০০,৭,পোশাক');
     expect(problems).toEqual([]);
     expect(products).toEqual([
-      { name: 'শাড়ি', description: '', price: 125000, comparePrice: 150000, stock: 7, category: 'পোশাক', variants: [] },
+      { name: 'শাড়ি', description: '', price: 125000, comparePrice: 150000, cost: null, stock: 7, category: 'পোশাক', variants: [] },
     ]);
   });
 

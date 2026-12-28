@@ -5,6 +5,7 @@ export * from './schemas';
 export * from './money';
 export * from './districts';
 export * from './commerce';
+export * from './discounts';
 export * from './sheet';
 export * from './import';
 export * from './theme';

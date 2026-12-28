@@ -16,6 +16,7 @@ import { lockShop } from '../common/lock';
 import { imageView } from '../media/media.service';
 import { PlansService } from '../plans/plans.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ReviewsService } from '../reviews/reviews.service';
 import { ensureCategories } from './categories.service';
 
 const include = {
@@ -35,6 +36,7 @@ export class ProductsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly plans: PlansService,
+    private readonly reviews: ReviewsService,
   ) {}
 
   async list(shopId: string, status?: ProductStatus) {
@@ -183,7 +185,8 @@ export class ProductsService {
       // An import gives many products the same time, so the id decides between them.
       this.prisma.product.findMany({ where, include: forBuyers, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: SHOP_PAGE, skip: (page - 1) * SHOP_PAGE }),
     ]);
-    return { products: products.map(buyerView), total, pages: Math.max(1, Math.ceil(total / SHOP_PAGE)) };
+    const ratings = await this.reviews.ratings(products.map((p) => p.id));
+    return { products: products.map((p) => ({ ...buyerView(p), rating: ratings.get(p.id) ?? null })), total, pages: Math.max(1, Math.ceil(total / SHOP_PAGE)) };
   }
 
   /** A sitemap holds 50,000 addresses at most. */
@@ -196,7 +199,12 @@ export class ProductsService {
   async buyerPreview(shopId: string, id: string) {
     const product = await this.prisma.product.findFirst({ where: { id, shopId }, include: forBuyers });
     if (!product) throw productNotFound();
-    return buyerView(product);
+    return this.withReviews(product);
+  }
+
+  private async withReviews(product: Parameters<typeof buyerView>[0]) {
+    const [ratings, reviews] = await Promise.all([this.reviews.ratings([product.id]), this.reviews.latest(product.id)]);
+    return { ...buyerView(product), rating: ratings.get(product.id) ?? null, reviews };
   }
 
   async publicGet(subdomain: string, slug: string) {
@@ -205,7 +213,7 @@ export class ProductsService {
       include: forBuyers,
     });
     if (!product) throw productNotFound();
-    return buyerView(product);
+    return this.withReviews(product);
   }
 }
 
@@ -217,6 +225,7 @@ function sellerView(p: FullProduct) {
     description: p.description,
     price: p.price,
     comparePrice: p.comparePrice,
+    cost: p.cost,
     stock: p.stock,
     status: p.status,
     categoryId: p.categoryId,

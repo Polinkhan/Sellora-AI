@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Module, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
-import type { User } from '@sellora/db';
+import type { MemberRole, User } from '@sellora/db';
 import {
   PRODUCT_STATUSES,
   browseSchema,
@@ -19,9 +19,13 @@ import { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard';
 import { AuthModule } from '../auth/auth.module';
 import { ZodPipe } from '../common/zod.pipe';
-import { Roles, ShopId, ShopMemberOnly } from '../shops/shop.guard';
+import { ReviewsModule } from '../reviews/reviews.module';
+import { Role, Roles, ShopId, ShopMemberOnly } from '../shops/shop.guard';
 import { CategoriesService } from './categories.service';
 import { ProductsService } from './products.service';
+
+/** What a product costs the shop is not for people who only pack orders. */
+const costFor = (role: MemberRole) => <T extends { cost: number | null }>(p: T) => (role === 'order_handler' ? { ...p, cost: null } : p);
 
 const listSchema = z.object({ status: z.enum(PRODUCT_STATUSES).optional() });
 
@@ -31,13 +35,13 @@ export class ProductsController {
   constructor(private readonly products: ProductsService) {}
 
   @Get()
-  list(@ShopId() shopId: string, @Query(new ZodPipe(listSchema)) query: { status?: ProductStatus }) {
-    return this.products.list(shopId, query.status);
+  async list(@ShopId() shopId: string, @Role() role: MemberRole, @Query(new ZodPipe(listSchema)) query: { status?: ProductStatus }) {
+    return (await this.products.list(shopId, query.status)).map(costFor(role));
   }
 
   @Get(':id')
-  get(@ShopId() shopId: string, @Param('id') id: string) {
-    return this.products.get(shopId, id);
+  async get(@ShopId() shopId: string, @Role() role: MemberRole, @Param('id') id: string) {
+    return costFor(role)(await this.products.get(shopId, id));
   }
 
   @Post('import')
@@ -119,7 +123,7 @@ export class ProductLinksController {
 }
 
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, ReviewsModule],
   controllers: [ProductsController, CategoriesController, PublicProductsController, ProductLinksController],
   providers: [ProductsService, CategoriesService],
   exports: [ProductsService],

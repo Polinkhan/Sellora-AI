@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_ORDER_TOTAL, chargeSchema, orderBuyerFields, type OrderStatus } from './commerce';
+import { MAX_ORDER_TOTAL, chargeSchema, discountSchema, orderBuyerFields, type OrderStatus } from './commerce';
 
 /** `manual` = booked outside Sellora, the seller types the tracking code. `mock` exists outside production only. */
 export const COURIERS = ['steadfast', 'pathao', 'redx', 'manual', 'mock'] as const;
@@ -122,6 +122,7 @@ export const editOrderSchema = z
     // The default would clear the note on every other edit.
     note: orderBuyerFields.note.removeDefault(),
     deliveryCharge: chargeSchema,
+    discount: discountSchema,
     advancePaid: z.number().int().min(0).max(MAX_ORDER_TOTAL),
   })
   .partial();

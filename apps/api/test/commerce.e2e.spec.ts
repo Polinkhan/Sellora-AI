@@ -100,7 +100,7 @@ describe('Phase 1: products and orders', () => {
       expect(shown.body.images[0].url).toBe(image.body.url);
 
       const placed = await pub('post', '/orders').send(orderFor(product.id, { phone: '০১৮১১১১১১১১' }, { quantity: 2 })).expect(201);
-      expect(placed.body).toEqual({ number: 1001, subtotal: 300000, deliveryCharge: 6000, total: 306000 });
+      expect(placed.body).toEqual({ number: 1001, subtotal: 300000, deliveryCharge: 6000, discount: 0, total: 306000 });
       expect(await stockOf(product.id)).toBe(3);
 
       const list = await as(seller, 'get', '/orders').expect(200);
@@ -121,6 +121,9 @@ describe('Phase 1: products and orders', () => {
       expect(counts).toEqual({
         newOrders: 0, toShip: 0, ordersToday: 1, salesToday: 306000, activeProducts: 1, toCheck: 0, incomplete: 0, notBooked: 0,
         done: { product: true, design: false, facebook: false, courier: false, order: true },
+        salesBefore: 0, ended: { delivered: 1, returned: 0 },
+        best: [{ id: product.id, name: 'Red Saree', sold: 2, sales: 300000, photo: image.body.thumbUrl }],
+        low: [{ id: product.id, name: 'Red Saree', option: null, stock: 3, photo: image.body.thumbUrl }],
       });
       // Every day of the chart is there, days without orders too. The last one is today in Dhaka.
       expect(days).toHaveLength(14);

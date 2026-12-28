@@ -14,6 +14,7 @@ import {
   addDays,
   campaignMessage,
   deliveryCharge,
+  discountAmount,
   dhakaDay,
   dhakaTime,
   formatTaka,
@@ -38,7 +39,8 @@ import { PostsService } from '../posts/posts.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CategoriesService } from '../products/categories.service';
 import { ProductsService } from '../products/products.service';
-import { CATEGORIES, CHATS, COMMENTS, FIRST, INVITED, LAST, OWNER, PLACES, PLANNED, PRODUCTS, PUBLISHED, REVIEWS, SCHEDULED, SHOP, STAFF } from './data';
+import { shortName } from '../reviews/reviews.service';
+import { CATEGORIES, CHATS, COMMENTS, FIRST, INVITED, LAST, OWNER, PLACES, PLANNED, PRODUCTS, PRODUCT_REVIEWS, PUBLISHED, REVIEWS, SCHEDULED, SHOP, STAFF } from './data';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -160,15 +162,15 @@ async function build(prisma: PrismaService, s: Services) {
   const items = await Promise.all(
     PRODUCTS.map(async (p) => ({ ...p, imageIds: await Promise.all(p.photos.map(photo)) })),
   );
-  const made = new Map<string, { id: string; slug: string; name: string; price: number; weight: number; imageIds: string[]; variants: { id: string; name: string; stock: number | null }[] }>();
+  const made = new Map<string, { id: string; slug: string; name: string; price: number; cost: number | null; weight: number; imageIds: string[]; variants: { id: string; name: string; stock: number | null }[] }>();
   // The first ones are made last, so they open the shop.
   for (const [i, p] of [...items].reverse().entries()) {
     const { id: productId } = await s.products.create(shopId, owner, {
-      name: p.name, description: p.text, price: p.price * 100, comparePrice: p.compare ? p.compare * 100 : null, stock: p.stock ?? null, status: p.status ?? 'active',
+      name: p.name, description: p.text, price: p.price * 100, comparePrice: p.compare ? p.compare * 100 : null, cost: p.cost ? p.cost * 100 : null, stock: p.stock ?? null, status: p.status ?? 'active',
       categoryId: categoryIds.get(p.category)!, imageIds: p.imageIds, variants: (p.options ?? []).map(([option, stock]) => ({ name: option, price: null, stock })),
     });
     const row = await prisma.product.update({ where: { id: productId }, data: { createdAt: new Date(started.getTime() + i * HOUR) }, include: { variants: true } });
-    made.set(p.key, { id: row.id, slug: row.slug, name: row.name, price: row.price, weight: p.weight, imageIds: p.imageIds, variants: row.variants });
+    made.set(p.key, { id: row.id, slug: row.slug, name: row.name, price: row.price, cost: row.cost, weight: p.weight, imageIds: p.imageIds, variants: row.variants });
   }
   const product = (key: string) => made.get(key)!;
   const selling = [...made.values()].filter((p) => p.weight > 0);
@@ -241,6 +243,18 @@ async function build(prisma: PrismaService, s: Services) {
     return buyer;
   };
 
+  /* Promo codes */
+  const codes = [
+    { id: id(), code: 'KOLMI10', kind: 'percent' as const, value: 10, minSubtotal: 150_000, from: NOW - 30 * DAY, often: 0.16 },
+    { id: id(), code: 'FREEDEL', kind: 'delivery' as const, value: 0, minSubtotal: 200_000, from: NOW - 14 * DAY, often: 0.14 },
+  ].map((c) => ({ ...c, buyers: new Set<string>() }));
+  await prisma.discount.createMany({
+    data: [
+      ...codes.map(({ buyers: _buyers, often: _often, from, ...c }) => ({ ...c, shopId, createdAt: new Date(from), endsAt: c.kind === 'delivery' ? dhakaTime(addDays(TODAY, 8), 0) : null })),
+      { shopId, code: 'BIJOY16', kind: 'amount' as const, value: 16_000, minSubtotal: 100_000, maxUses: 50, active: false, createdAt: new Date(NOW - 40 * DAY) },
+    ],
+  });
+
   const orders: Prisma.OrderCreateManyInput[] = [];
   const lines: Prisma.OrderItemCreateManyInput[] = [];
   const events: Prisma.OrderEventCreateManyInput[] = [];
@@ -306,10 +320,13 @@ async function build(prisma: PrismaService, s: Services) {
       const option = p.variants.length ? weighted(p.variants, (v) => (v.stock ?? 5) + 2) : null;
       const quantity = chance(0.1) ? 2 : 1;
       subtotal += p.price * quantity;
-      lines.push({ shopId, orderId, productId: p.id, variantId: option?.id ?? null, name: p.name, variantName: option?.name ?? null, unitPrice: p.price, quantity });
+      lines.push({ shopId, orderId, productId: p.id, variantId: option?.id ?? null, name: p.name, variantName: option?.name ?? null, unitPrice: p.price, unitCost: p.cost, quantity });
     }
     const charge = deliveryCharge(shop, buyer.district, subtotal);
-    const total = subtotal + charge;
+    const promo = source === 'storefront' ? codes.find((c) => t > c.from && subtotal >= c.minSubtotal && !c.buyers.has(buyer.phone) && chance(c.often)) : undefined;
+    const discount = promo ? discountAmount(promo, subtotal, charge) : 0;
+    if (promo) promo.buyers.add(buyer.phone);
+    const total = subtotal + charge - discount;
     const advancePaid = subtotal > 700_000 && status !== 'new' ? 50_000 : 0;
 
     const steps: [OrderStatus, number][] = [['new', t]];
@@ -333,7 +350,7 @@ async function build(prisma: PrismaService, s: Services) {
       const parcel: ShipmentStatus = status === 'shipped' ? 'in_transit' : status === 'delivered' ? 'delivered' : 'returned';
       shipments.push({ shopId, orderId, provider, status: parcel, consignmentId: code, trackingCode: code, cod: total - advancePaid, weight: 500, charge: buyer.district === 'dhaka-city' ? 6000 : 12_000, courierStatus: parcel, bookedById: owner.id, createdAt: new Date(shipped), updatedAt: new Date(steps[steps.length - 1]![1]) });
     }
-    orders.push({ id: orderId, shopId, number: ++number, customerId: buyer.id, status, source, postId: via?.row.id ?? null, campaignId: offer?.id ?? null, name: buyer.name, phone: buyer.phone, address: buyer.address, area: buyer.area, district: buyer.district, note: chance(0.08) ? pick(['Please call before coming', 'Gift, no price tag please', 'Deliver after 5 pm']) : '', subtotal, deliveryCharge: charge, total, advancePaid, riskLevel, riskFlags, createdAt: new Date(t), updatedAt: new Date(steps[steps.length - 1]![1]) });
+    orders.push({ id: orderId, shopId, number: ++number, customerId: buyer.id, status, source, postId: via?.row.id ?? null, campaignId: offer?.id ?? null, name: buyer.name, phone: buyer.phone, address: buyer.address, area: buyer.area, district: buyer.district, note: chance(0.08) ? pick(['Please call before coming', 'Gift, no price tag please', 'Deliver after 5 pm']) : '', subtotal, deliveryCharge: charge, discount, discountId: promo?.id ?? null, discountCode: promo?.code ?? null, total, advancePaid, riskLevel, riskFlags, createdAt: new Date(t), updatedAt: new Date(steps[steps.length - 1]![1]) });
     buyer.orders++;
     if (status === 'delivered') buyer.delivered++;
     if (status === 'returned') buyer.returned++;
@@ -381,6 +398,23 @@ async function build(prisma: PrismaService, s: Services) {
     await prisma.deliveryHistory.upsert({ where: { phoneHash }, create: { phoneHash, ...counts }, update: counts });
   }
   say(`${orders.length} orders from ${buyers.length} buyers`);
+
+  /* Reviews of what arrived. The newest two still wait for the seller. */
+
+  const reviews: Prisma.ReviewCreateManyInput[] = [];
+  for (const [key, said] of Object.entries(PRODUCT_REVIEWS)) {
+    const { id: productId } = product(key);
+    const arrived = orders.filter((o) => o.status === 'delivered' && lines.some((l) => l.orderId === o.id && l.productId === productId));
+    for (const [i, [rating, text, reply = '']] of said.entries()) {
+      const order = arrived.at(-1 - i * 2);
+      if (!order || reviews.some((r) => r.orderId === order.id)) continue;
+      reviews.push({ shopId, productId, orderId: order.id!, name: shortName(order.name), rating, text, reply, status: 'shown', createdAt: past(+order.updatedAt! + between(5, 40) * HOUR) });
+    }
+  }
+  reviews.sort((a, b) => +b.createdAt! - +a.createdAt!);
+  for (const r of reviews.filter((x) => !x.reply).slice(0, 2)) r.status = 'waiting';
+  await prisma.review.createMany({ data: reviews });
+  say(`${reviews.length} reviews and ${codes.length + 1} promo codes`);
 
   /* Messages */
 

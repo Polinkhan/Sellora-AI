@@ -9,17 +9,20 @@ import {
   moveOrderSchema,
   printSchema,
   storefrontOrderSchema,
+  trackOrderSchema,
   type BulkMoveInput,
   type EditOrderInput,
   type ListOrdersInput,
   type ManualOrderInput,
   type MoveOrderInput,
   type StorefrontOrderInput,
+  type TrackOrderInput,
 } from '@sellora/shared';
 import { CurrentUser } from '../auth/auth.guard';
 import { AuthModule } from '../auth/auth.module';
 import { ChecksModule } from '../checks/checks.module';
 import { ZodPipe } from '../common/zod.pipe';
+import { DiscountsModule } from '../discounts/discounts.module';
 import { ShopId, ShopMemberOnly } from '../shops/shop.guard';
 import { OrdersService } from './orders.service';
 
@@ -91,10 +94,18 @@ export class PublicOrdersController {
   place(@Param('subdomain') subdomain: string, @Ip() ip: string, @Body(new ZodPipe(storefrontOrderSchema)) body: StorefrontOrderInput) {
     return this.orders.placeFromStorefront(subdomain, body, ip);
   }
+
+  /** A wrong number and a wrong phone get the same answer, and few tries. */
+  @Post('track')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  track(@Param('subdomain') subdomain: string, @Body(new ZodPipe(trackOrderSchema)) body: TrackOrderInput) {
+    return this.orders.track(subdomain, body);
+  }
 }
 
 @Module({
-  imports: [AuthModule, ChecksModule],
+  imports: [AuthModule, ChecksModule, DiscountsModule],
   controllers: [OrdersController, PublicOrdersController],
   providers: [OrdersService],
   exports: [OrdersService],

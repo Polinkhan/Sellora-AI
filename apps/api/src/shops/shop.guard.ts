@@ -17,7 +17,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 const ROLES = 'shop_roles';
 const PAUSED_OK = 'works_when_paused';
-type ShopRequest = AuthedRequest & { shopId?: string };
+type ShopRequest = AuthedRequest & { shopId?: string; role?: MemberRole };
 
 /**
  * For routes under shops/:shopId. Runs after SessionGuard and lets only members through.
@@ -56,6 +56,7 @@ export class ShopGuard implements CanActivate {
       if (member.shop.subscription?.status === 'expired') throw new ForbiddenException({ error: 'paused', message: 'Your plan has ended, so nothing can be changed. Pay to carry on.' });
     }
     req.shopId = member.shopId;
+    req.role = member.role;
     limitToShop(member.shopId);
     return true;
   }
@@ -73,4 +74,9 @@ export const WorksWhenPaused = () => SetMetadata(PAUSED_OK, true);
 /** The shop id that ShopGuard checked. */
 export const ShopId = createParamDecorator(
   (_: unknown, context: ExecutionContext) => context.switchToHttp().getRequest<ShopRequest>().shopId!,
+);
+
+/** What the signed-in person is in this shop. */
+export const Role = createParamDecorator(
+  (_: unknown, context: ExecutionContext) => context.switchToHttp().getRequest<ShopRequest>().role!,
 );

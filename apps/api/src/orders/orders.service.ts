@@ -29,12 +29,14 @@ import {
   type MoveOrderInput,
   type OrderRules,
   type StorefrontOrderInput,
+  type TrackOrderInput,
 } from '@sellora/shared';
 import { HumanCheck, checksBuyers } from '../auth/human';
+import { DiscountsService } from '../discounts/discounts.service';
 import { HistoryService } from '../checks/history.service';
 import { IncompleteService } from '../checks/incomplete.service';
 import { CodesService } from '../codes/codes.service';
-import { isOpen } from '../common/open';
+import { OPEN, isOpen } from '../common/open';
 import { lockShop } from '../common/lock';
 import { OTP_TTL_MINUTES } from '../config';
 import { JobsService } from '../jobs/jobs.service';
@@ -54,6 +56,8 @@ type Placement = {
   form?: { bot: boolean; unchecked: boolean; elapsedMs: number | null };
   /** Code of the post or campaign the buyer came from. */
   ref?: string;
+  /** The code the buyer typed for money off. */
+  promo?: string;
   /** The buyer wants offers on WhatsApp. */
   offers?: boolean;
   /** When a phone code is needed, and the correct one the buyer gave. */
@@ -72,9 +76,10 @@ export class OrdersService {
     private readonly jobs: JobsService,
     private readonly plans: PlansService,
     private readonly human: HumanCheck,
+    private readonly discounts: DiscountsService,
   ) {}
 
-  async placeFromStorefront(subdomain: string, { code, extra, elapsedMs, ref, offers, human: answer, ...input }: StorefrontOrderInput, ip?: string) {
+  async placeFromStorefront(subdomain: string, { code, extra, elapsedMs, ref, offers, promo, human: answer, ...input }: StorefrontOrderInput, ip?: string) {
     const shop = await this.prisma.shop.findUnique({
       where: { subdomain: subdomain.toLowerCase() },
       include: { blocklist: true, subscription: { select: { status: true } } },
@@ -118,6 +123,7 @@ export class OrdersService {
           code: { rules, id: codeId },
           ref,
           offers,
+          promo,
         }),
       );
     } catch (e) {
@@ -131,7 +137,7 @@ export class OrdersService {
    * Creates an order. Prices and the delivery charge always come from the database,
    * never from the buyer's form, and stock is taken in the same transaction.
    */
-  async place(shopId: string, input: ManualOrderInput, { source, actor, form, code, ref, offers }: Placement) {
+  async place(shopId: string, input: ManualOrderInput, { source, actor, form, code, ref, offers, promo }: Placement) {
     const order = await this.prisma.$transaction(async (tx) => {
       await lockShop(tx, shopId);
 
@@ -188,6 +194,7 @@ export class OrdersService {
           name: product.name,
           variantName: variant?.name ?? null,
           unitPrice: variant?.price ?? product.price,
+          unitCost: product.cost,
           quantity: line.quantity,
         });
       }
@@ -228,9 +235,14 @@ export class OrdersService {
 
       const shop = await tx.shop.update({ where: { id: shopId }, data: { lastOrderNumber: { increment: 1 } } });
       const charge = input.deliveryCharge ?? deliveryCharge(shop, input.district, subtotal);
+      const off = promo?.trim()
+        ? await this.discounts.take(tx, shopId, promo, { subtotal, deliveryCharge: charge, phone: input.phone })
+        : { discount: input.discount ?? 0 };
+      if (off.discount > subtotal + charge) throw tooMuchOff();
+      const total = subtotal + charge - off.discount;
       if (code?.id) {
         if (!(await this.codes.consume(tx, code.id))) throw wrongCode();
-      } else if (code && needsCode(code.rules, risk.level, subtotal + charge)) throw new CodeNeeded();
+      } else if (code && needsCode(code.rules, risk.level, total)) throw new CodeNeeded();
       await tx.incompleteOrder.deleteMany({ where: { shopId, phone: input.phone } });
       const post = ref ? await tx.post.findFirst({ where: { shopId, code: ref }, select: { id: true } }) : null;
       const campaign = ref && !post ? await tx.campaign.findFirst({ where: { shopId, code: ref }, select: { id: true } }) : null;
@@ -250,7 +262,8 @@ export class OrdersService {
           note: input.note,
           subtotal,
           deliveryCharge: charge,
-          total: subtotal + charge,
+          ...off,
+          total,
           riskLevel: risk.level,
           riskFlags: risk.reasons,
           phoneVerified: !!code?.id,
@@ -267,6 +280,45 @@ export class OrdersService {
   /** Messages to buyers go out from a job that reads the new order events. */
   private changed() {
     return this.jobs.add('orders.changed', {});
+  }
+
+  /** What a buyer sees of their own order. No name or address: the number and the phone could have been read off a parcel. */
+  async track(subdomain: string, { number, phone }: TrackOrderInput) {
+    const order = await this.prisma.order.findFirst({
+      where: { number, phone, shop: { subdomain: subdomain.toLowerCase(), ...OPEN } },
+      include: {
+        items: { include: { product: { select: { slug: true, status: true } } } },
+        events: { orderBy: { createdAt: 'asc' } },
+        shipments: SHIPMENTS,
+        reviews: { select: { productId: true, rating: true, text: true } },
+      },
+    });
+    if (!order) throw orderNotFound();
+    const photos = await this.photos(order.shopId, order.items.map((i) => i.productId));
+    const parcel = liveShipment(order.shipments);
+    return {
+      number: order.number,
+      status: order.status,
+      createdAt: order.createdAt,
+      district: order.district,
+      subtotal: order.subtotal,
+      deliveryCharge: order.deliveryCharge,
+      discount: order.discount,
+      advancePaid: order.advancePaid,
+      total: order.total,
+      events: order.events.map((e) => ({ status: e.status, createdAt: e.createdAt })),
+      parcel: parcel && { courier: parcel.courier, trackingCode: parcel.trackingCode, trackingUrl: parcel.trackingUrl },
+      items: order.items.map((i) => ({
+        productId: i.productId,
+        slug: i.product?.status === 'active' ? i.product.slug : null,
+        name: i.name,
+        variantName: i.variantName,
+        unitPrice: i.unitPrice,
+        quantity: i.quantity,
+        photo: (i.productId && photos.get(i.productId)) || null,
+        review: order.reviews.find((r) => r.productId === i.productId) ?? null,
+      })),
+    };
   }
 
   async list(shopId: string, { status, search, page, check, failed }: ListOrdersInput) {
@@ -435,7 +487,9 @@ export class OrdersService {
       if (!['new', 'confirmed', 'packed'].includes(order.status) || order.shipments.some((s) => (LIVE_SHIPMENTS as readonly string[]).includes(s.status))) {
         throw new ConflictException({ error: 'too_late', message: "This order is booked or finished, so it can't be changed." });
       }
-      const total = order.subtotal + (input.deliveryCharge ?? order.deliveryCharge);
+      const before = order.subtotal + (input.deliveryCharge ?? order.deliveryCharge);
+      const total = before - (input.discount ?? order.discount);
+      if (total < 0) throw tooMuchOff();
       if ((input.advancePaid ?? order.advancePaid) > total) {
         throw new BadRequestException({ error: 'invalid_input', fields: [{ field: 'advancePaid', message: 'This is more than the order total.' }] });
       }
@@ -508,6 +562,7 @@ export class OrdersService {
         note: o.note,
         subtotal: o.subtotal,
         deliveryCharge: o.deliveryCharge,
+        discount: o.discount,
         total: o.total,
         advancePaid: o.advancePaid,
         items: o.items.map((i) => ({ name: i.name, variantName: i.variantName, unitPrice: i.unitPrice, quantity: i.quantity })),
@@ -663,8 +718,13 @@ function receipt(order: Order) {
     number: order.number,
     subtotal: order.subtotal,
     deliveryCharge: order.deliveryCharge,
+    discount: order.discount,
     total: order.total,
   };
+}
+
+function tooMuchOff() {
+  return new BadRequestException({ error: 'invalid_input', fields: [{ field: 'discount', message: 'This is more than the order total.' }] });
 }
 
 function wrongCode() {

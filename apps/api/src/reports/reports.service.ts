@@ -71,6 +71,20 @@ export class ReportsService {
       SELECT district, (count(*) FILTER (WHERE status = 'delivered'))::int AS delivered, (count(*) FILTER (WHERE status = 'returned'))::int AS returned
       FROM orders WHERE "shopId" = ${shopId} AND status IN ('delivered', 'returned') AND "createdAt" >= ${since}
       GROUP BY district ORDER BY count(*) DESC, district LIMIT 15`;
+    // Only finished parcels: an order still on its way is not money yet.
+    const [money] = await sql<{ delivered: number; products: bigint; delivery: bigint; discounts: bigint; courier: bigint; returned: number; cost: bigint; unknown: bigint }[]>`
+      WITH done AS (
+        SELECT id, status, subtotal, "deliveryCharge", discount FROM orders
+        WHERE "shopId" = ${shopId} AND status IN ('delivered', 'returned') AND "createdAt" >= ${since}
+      ), bought AS (SELECT * FROM done WHERE status = 'delivered')
+      SELECT (SELECT count(*) FROM bought)::int AS delivered,
+        (SELECT count(*) FROM done WHERE status = 'returned')::int AS returned,
+        (SELECT coalesce(sum(subtotal), 0) FROM bought) AS products,
+        (SELECT coalesce(sum("deliveryCharge"), 0) FROM bought) AS delivery,
+        (SELECT coalesce(sum(discount), 0) FROM bought) AS discounts,
+        (SELECT coalesce(sum(s.charge), 0) FROM shipments s JOIN done d ON d.id = s."orderId" WHERE s.status IN ('delivered', 'returned')) AS courier,
+        (SELECT coalesce(sum(i.quantity::bigint * i."unitCost"), 0) FROM order_items i JOIN bought b ON b.id = i."orderId") AS cost,
+        (SELECT coalesce(sum(i.quantity), 0) FROM order_items i JOIN bought b ON b.id = i."orderId" WHERE i."unitCost" IS NULL) AS unknown`;
     const hours = await busyHours(this.prisma, shopId, since);
     const [buyers] = await sql<{ first: number; again: number }[]>`
       SELECT (count(*) FILTER (WHERE c."createdAt" >= ${since}))::int AS first, (count(*) FILTER (WHERE c."createdAt" < ${since}))::int AS again
@@ -113,6 +127,16 @@ export class ReportsService {
         .sort((a, b) => b.sales - a.sales || b.visits - a.visits)
         .slice(0, 10),
       districts,
+      money: {
+        delivered: money!.delivered,
+        returned: money!.returned,
+        products: Number(money!.products),
+        delivery: Number(money!.delivery),
+        discounts: Number(money!.discounts),
+        courier: Number(money!.courier),
+        cost: Number(money!.cost),
+        unknown: Number(money!.unknown),
+      },
       hours,
       buyers: buyers ?? { first: 0, again: 0 },
     };

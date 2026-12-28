@@ -86,6 +86,8 @@ const productFields = z.object({
   description: z.string().trim().max(5000, 'Description is too long.'),
   price,
   comparePrice: price.nullable(),
+  /** What the seller pays for one. Buyers never see it. */
+  cost: z.number().int().min(0).max(MAX_PRICE, 'The highest price is ৳5,00,000.').nullable(),
   stock,
   status: z.enum(PRODUCT_STATUSES),
   categoryId: z.string().max(40).nullable(),
@@ -102,6 +104,7 @@ const productFields = z.object({
 export const createProductSchema = productFields.extend({
   description: productFields.shape.description.default(''),
   comparePrice: productFields.shape.comparePrice.default(null),
+  cost: productFields.shape.cost.default(null),
   stock: productFields.shape.stock.default(null),
   status: productFields.shape.status.default('draft'),
   categoryId: productFields.shape.categoryId.default(null),
@@ -188,9 +191,13 @@ const orderFields = z.object({
   idempotencyKey: z.string().min(16).max(64),
 });
 
-export const placeOrderSchema = orderFields;
+/** Whatever the buyer typed. A code that doesn't work is refused with a reason. */
+const promoCode = z.string().max(40).default('');
+export const discountSchema = z.number().int().min(0).max(MAX_PRICE, 'This discount is too large.');
+
+export const placeOrderSchema = orderFields.extend({ promo: promoCode });
 /** Orders the seller types in from a call or Messenger. The charge can be agreed by hand. */
-export const manualOrderSchema = orderFields.extend({ deliveryCharge: chargeSchema.optional() });
+export const manualOrderSchema = orderFields.extend({ deliveryCharge: chargeSchema.optional(), discount: discountSchema.optional() });
 
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 export type ManualOrderInput = z.infer<typeof manualOrderSchema>;

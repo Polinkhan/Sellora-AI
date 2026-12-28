@@ -7,7 +7,7 @@ import { parseSheet } from './sheet';
 export const MAX_IMPORT = 300;
 
 export const importRowSchema = createProductSchema
-  .pick({ name: true, description: true, price: true, comparePrice: true, stock: true, variants: true })
+  .pick({ name: true, description: true, price: true, comparePrice: true, cost: true, stock: true, variants: true })
   .extend({ category: categoryNameSchema.nullable().default(null) })
   .refine((p) => p.comparePrice === null || p.comparePrice > p.price, {
     path: ['comparePrice'],
@@ -25,6 +25,7 @@ const COLUMNS = {
   name: ['name', 'product', 'product name', 'title', 'পণ্য', 'পণ্যের নাম', 'নাম'],
   price: ['price', 'selling price', 'দাম', 'মূল্য'],
   comparePrice: ['old price', 'compare price', 'regular price', 'আগের দাম'],
+  cost: ['cost', 'cost price', 'buying price', 'কেনা দাম', 'ক্রয়মূল্য'],
   stock: ['stock', 'quantity', 'qty', 'স্টক', 'পরিমাণ'],
   category: ['category', 'ক্যাটাগরি'],
   option: ['option', 'variant', 'size', 'colour', 'color', 'অপশন', 'সাইজ', 'রং'],
@@ -33,7 +34,7 @@ const COLUMNS = {
 type Column = keyof typeof COLUMNS;
 
 /** The columns to show sellers, in order. */
-export const IMPORT_COLUMNS = ['Name', 'Price', 'Old price', 'Stock', 'Category', 'Option', 'Description'] as const;
+export const IMPORT_COLUMNS = ['Name', 'Price', 'Old price', 'Cost', 'Stock', 'Category', 'Option', 'Description'] as const;
 
 export type SheetResult = { products: ImportProduct[]; problems: { row: number; message: string }[] };
 
@@ -61,10 +62,12 @@ export function readProductSheet(input: string): SheetResult {
     const name = cell('name');
     const price = amount('price');
     const compare = cell('comparePrice') ? amount('comparePrice') : null;
+    const cost = cell('cost') ? amount('cost') : null;
     const stockText = toAsciiDigits(cell('stock'));
     if (!name) return problem('The name is missing.');
     if (!price) return problem(`Check the price of ${name}.`);
     if (cell('comparePrice') && !compare) return problem(`Check the old price of ${name}.`);
+    if (cell('cost') && cost === null) return problem(`Check the cost of ${name}.`);
     if (!/^\d*$/.test(stockText)) return problem(`Check the stock of ${name}. Use a whole number, or leave it empty.`);
     const stock = stockText ? Number(stockText) : null;
     const option = cell('option');
@@ -82,6 +85,7 @@ export function readProductSheet(input: string): SheetResult {
         description: cell('description'),
         price,
         comparePrice: compare,
+        cost,
         stock: option ? null : stock,
         category: cell('category') || null,
         variants: option ? [{ name: option, price: null, stock }] : [],

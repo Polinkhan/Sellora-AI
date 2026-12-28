@@ -32,25 +32,27 @@ export type DemoProduct = {
   text: string;
   /** How often it is bought, next to the others. 0 = never yet. */
   weight: number;
+  /** What one costs the shop, in taka. */
+  cost?: number;
   status?: 'draft' | 'archived';
 };
 
 export const PRODUCTS: DemoProduct[] = [
-  { key: 'shawl-red', name: 'Hand Embroidered Wool Shawl, Red Garden', category: 'Shawls & dupattas', price: 3450, compare: 4200, stock: 14, weight: 17, photos: ['shawl-red-1', 'shawl-red-2', 'shawl-red-3'], text: 'Every flower is stitched by hand on soft black wool. Warm enough for a Dhaka winter night. 80 by 200 cm, with a finished border on both ends. Dry clean only.' },
-  { key: 'jamdani', name: 'Dhakai Jamdani Saree', category: 'Sarees', price: 5850, compare: 6500, options: [['Rose and ivory', 6], ['Olive', 4], ['Plum', 0]], weight: 11, photos: ['jamdani-1', 'jamdani-2'], text: 'Woven on a handloom in Narayanganj, where one saree takes about two weeks. Light cotton that falls softly. 12 hands long, with a blouse piece. Wash by hand in cold water.' },
-  { key: 'tangail', name: 'Tangail Handloom Cotton Saree', category: 'Sarees', price: 1650, options: [['Red border', 18], ['Sky blue', 9], ['Orange', 3]], weight: 16, photos: ['tangail-1', 'tangail-2'], text: 'An everyday saree that stays cool all day. Pure cotton from Tangail with a woven flower border. 12 hands long, with a blouse piece. The colour does not run.' },
-  { key: 'jhumka-pearl', name: 'Karanphul Jhumka with Pearls', category: 'Jewellery', price: 1280, stock: 22, weight: 13, photos: ['jhumka-pearl-1'], text: 'Blue enamel bells with rows of small pearls. Gold plated brass, light on the ear. 6 cm long. Comes in a gift box.' },
-  { key: 'dupatta', name: 'Bandhani Cotton Dupatta', category: 'Shawls & dupattas', price: 790, options: [['Pink', 21], ['Blue', 16]], weight: 13, photos: ['dupatta-1', 'dupatta-2'], text: 'Tied and dyed by hand, so no two are the same. Soft cotton, 2.5 metres long. Wash separately the first time.' },
-  { key: 'tote', name: 'Jute Tote Bag', category: 'Bags', price: 650, stock: 48, weight: 12, photos: ['tote-1'], text: 'Strong Bangladeshi jute with long handles. Carries a laptop, books or the shopping. 38 by 35 cm, with a cotton lining.' },
-  { key: 'kantha', name: 'Nakshi Kantha Bedspread', category: 'Home', price: 4900, compare: 5600, options: [['Festival', 3], ['Sun and fish', 2], ['Flower garden', 5]], weight: 5, photos: ['kantha-1', 'kantha-2', 'kantha-3'], text: 'Stitched by a group of women in Jashore over about six weeks. Soft old-style layers of cotton. Fits a double bed, 230 by 250 cm.' },
-  { key: 'nagra', name: 'Embroidered Nagra Sandals', category: 'Shoes', price: 1450, options: [['37', 5], ['38', 8], ['39', 6], ['40', 2]], weight: 8, photos: ['nagra-1'], text: 'Hand embroidered band on a soft padded sole. Goes with a saree or a kurti. Take your usual size.' },
-  { key: 'shawl-teal', name: 'Kashmiri Stitch Shawl, Teal', category: 'Shawls & dupattas', price: 3950, stock: 4, weight: 7, photos: ['shawl-teal-1', 'shawl-teal-2'], text: 'Big bright flowers in thick wool thread on teal. Warm, soft and made to be noticed. 80 by 200 cm. Dry clean only.' },
-  { key: 'jhumka-ruby', name: 'Ruby Drop Jhumka', category: 'Jewellery', price: 950, stock: 31, weight: 9, photos: ['jhumka-ruby-1', 'jhumka-ruby-2'], text: 'Gold plated bells with red glass drops and a flower on top. Light enough for a whole wedding day. 5 cm long.' },
-  { key: 'kurti', name: 'Bandhani Print Kurti, Pink', category: 'Clothing', price: 1150, options: [['S', 7], ['M', 12], ['L', 9], ['XL', 3]], weight: 11, photos: ['kurti-1'], text: 'Bright pink cotton with a white tie-dye print. Straight cut, knee length. Machine wash cold.' },
-  { key: 'panjabi', name: 'Embroidered Cotton Panjabi, Ivory', category: 'Clothing', price: 2150, options: [['M', 6], ['L', 10], ['XL', 7], ['XXL', 0]], weight: 8, photos: ['panjabi-1'], text: 'Fine ivory cotton with hand embroidery on the chest. For Eid, weddings and Fridays. Regular fit.' },
-  { key: 'silk', name: 'Katan Silk Saree, Olive Gold', category: 'Sarees', price: 8900, compare: 9800, stock: 3, weight: 3, photos: ['silk-1'], text: 'Heavy katan silk with gold thread from end to end. For weddings and the days you will remember. 12 hands long, with a blouse piece. Dry clean only.' },
-  { key: 'bangles', name: 'Glitter Bangles, Set of 24', category: 'Jewellery', price: 420, stock: 0, weight: 7, photos: ['bangles-1'], text: 'A full arm of sparkle for weddings and Boishakh. 24 bangles in one colour. Sizes 2.4 and 2.6.' },
-  { key: 'sandal', name: 'Leather Kolhapuri Sandals', category: 'Shoes', price: 1850, options: [['40', 6], ['41', 7], ['42', 9], ['43', 4]], weight: 6, photos: ['sandal-1', 'sandal-2'], text: 'Real leather, stitched by hand. Gets softer with every wear. For men and women.' },
+  { key: 'shawl-red', name: 'Hand Embroidered Wool Shawl, Red Garden', category: 'Shawls & dupattas', price: 3450, cost: 2050, compare: 4200, stock: 14, weight: 17, photos: ['shawl-red-1', 'shawl-red-2', 'shawl-red-3'], text: 'Every flower is stitched by hand on soft black wool. Warm enough for a Dhaka winter night. 80 by 200 cm, with a finished border on both ends. Dry clean only.' },
+  { key: 'jamdani', name: 'Dhakai Jamdani Saree', category: 'Sarees', price: 5850, cost: 3900, compare: 6500, options: [['Rose and ivory', 6], ['Olive', 4], ['Plum', 0]], weight: 11, photos: ['jamdani-1', 'jamdani-2'], text: 'Woven on a handloom in Narayanganj, where one saree takes about two weeks. Light cotton that falls softly. 12 hands long, with a blouse piece. Wash by hand in cold water.' },
+  { key: 'tangail', name: 'Tangail Handloom Cotton Saree', category: 'Sarees', price: 1650, cost: 980, options: [['Red border', 18], ['Sky blue', 9], ['Orange', 3]], weight: 16, photos: ['tangail-1', 'tangail-2'], text: 'An everyday saree that stays cool all day. Pure cotton from Tangail with a woven flower border. 12 hands long, with a blouse piece. The colour does not run.' },
+  { key: 'jhumka-pearl', name: 'Karanphul Jhumka with Pearls', category: 'Jewellery', price: 1280, cost: 610, stock: 22, weight: 13, photos: ['jhumka-pearl-1'], text: 'Blue enamel bells with rows of small pearls. Gold plated brass, light on the ear. 6 cm long. Comes in a gift box.' },
+  { key: 'dupatta', name: 'Bandhani Cotton Dupatta', category: 'Shawls & dupattas', price: 790, cost: 420, options: [['Pink', 21], ['Blue', 16]], weight: 13, photos: ['dupatta-1', 'dupatta-2'], text: 'Tied and dyed by hand, so no two are the same. Soft cotton, 2.5 metres long. Wash separately the first time.' },
+  { key: 'tote', name: 'Jute Tote Bag', category: 'Bags', price: 650, cost: 330, stock: 48, weight: 12, photos: ['tote-1'], text: 'Strong Bangladeshi jute with long handles. Carries a laptop, books or the shopping. 38 by 35 cm, with a cotton lining.' },
+  { key: 'kantha', name: 'Nakshi Kantha Bedspread', category: 'Home', price: 4900, cost: 3200, compare: 5600, options: [['Festival', 3], ['Sun and fish', 2], ['Flower garden', 5]], weight: 5, photos: ['kantha-1', 'kantha-2', 'kantha-3'], text: 'Stitched by a group of women in Jashore over about six weeks. Soft old-style layers of cotton. Fits a double bed, 230 by 250 cm.' },
+  { key: 'nagra', name: 'Embroidered Nagra Sandals', category: 'Shoes', price: 1450, cost: 820, options: [['37', 5], ['38', 8], ['39', 6], ['40', 2]], weight: 8, photos: ['nagra-1'], text: 'Hand embroidered band on a soft padded sole. Goes with a saree or a kurti. Take your usual size.' },
+  { key: 'shawl-teal', name: 'Kashmiri Stitch Shawl, Teal', category: 'Shawls & dupattas', price: 3950, cost: 2380, stock: 4, weight: 7, photos: ['shawl-teal-1', 'shawl-teal-2'], text: 'Big bright flowers in thick wool thread on teal. Warm, soft and made to be noticed. 80 by 200 cm. Dry clean only.' },
+  { key: 'jhumka-ruby', name: 'Ruby Drop Jhumka', category: 'Jewellery', price: 950, cost: 430, stock: 31, weight: 9, photos: ['jhumka-ruby-1', 'jhumka-ruby-2'], text: 'Gold plated bells with red glass drops and a flower on top. Light enough for a whole wedding day. 5 cm long.' },
+  { key: 'kurti', name: 'Bandhani Print Kurti, Pink', category: 'Clothing', price: 1150, cost: 640, options: [['S', 7], ['M', 12], ['L', 9], ['XL', 3]], weight: 11, photos: ['kurti-1'], text: 'Bright pink cotton with a white tie-dye print. Straight cut, knee length. Machine wash cold.' },
+  { key: 'panjabi', name: 'Embroidered Cotton Panjabi, Ivory', category: 'Clothing', price: 2150, cost: 1240, options: [['M', 6], ['L', 10], ['XL', 7], ['XXL', 0]], weight: 8, photos: ['panjabi-1'], text: 'Fine ivory cotton with hand embroidery on the chest. For Eid, weddings and Fridays. Regular fit.' },
+  { key: 'silk', name: 'Katan Silk Saree, Olive Gold', category: 'Sarees', price: 8900, cost: 6100, compare: 9800, stock: 3, weight: 3, photos: ['silk-1'], text: 'Heavy katan silk with gold thread from end to end. For weddings and the days you will remember. 12 hands long, with a blouse piece. Dry clean only.' },
+  { key: 'bangles', name: 'Glitter Bangles, Set of 24', category: 'Jewellery', price: 420, cost: 190, stock: 0, weight: 7, photos: ['bangles-1'], text: 'A full arm of sparkle for weddings and Boishakh. 24 bangles in one colour. Sizes 2.4 and 2.6.' },
+  { key: 'sandal', name: 'Leather Kolhapuri Sandals', category: 'Shoes', price: 1850, cost: 1100, options: [['40', 6], ['41', 7], ['42', 9], ['43', 4]], weight: 6, photos: ['sandal-1', 'sandal-2'], text: 'Real leather, stitched by hand. Gets softer with every wear. For men and women.' },
   { key: 'pouch', name: 'Jute Travel Pouch', category: 'Bags', price: 380, stock: 60, weight: 0, status: 'draft', photos: ['pouch-1'], text: 'A small jute pouch with a zip, for chargers, make-up or travel papers. 24 by 16 cm.' },
 ];
 
@@ -140,6 +142,21 @@ export const CHATS: { kind: 'whatsapp' | 'messenger'; name: string; hoursAgo: nu
 ];
 
 const review = (name: string, text: string) => ({ name, text });
+/** Said by buyers who received the piece. Stars, words, and sometimes the shop's answer. */
+export const PRODUCT_REVIEWS: Record<string, [stars: number, text: string, reply?: string][]> = {
+  'shawl-red': [[5, 'Even prettier than the photos. The black wool is thick and the flowers feel raised when you touch them.'], [5, 'Wore it to a wedding in Sylhet and three people asked where I got it.'], [4, 'Lovely work. A little longer than I expected, so check the size first.', 'Thank you! It is 200 cm long, so you can fold it once for shorter wear.'], [5, 'My mother has not taken it off since it came.']],
+  jamdani: [[5, 'The motifs are even on both sides. You can tell it is a real handloom.'], [5, 'Very light. I wore it the whole day in the heat.'], [4, 'The colour is a bit softer than on my phone, but I like it more this way.']],
+  tangail: [[5, 'My everyday saree now. Washed it twice and the red did not run.'], [4, 'Good cotton for the price.'], [5, 'Ordered one, then came back for the sky blue.']],
+  'jhumka-pearl': [[5, 'So light that I forgot I had them on.'], [5, 'The gift box made it easy, I sent it straight to my sister.'], [3, 'Pretty, but one pearl came loose after a week.', 'We are sorry. We have sent you a new pair, please keep both.']],
+  dupatta: [[5, 'The pink is really bright. Goes with all my white kurtis.'], [4, 'Colour ran a little in the first wash, like the note said.']],
+  tote: [[5, 'Carries my laptop and lunch, and the handles still look new.'], [5, 'Bought four for the office.']],
+  kantha: [[5, 'Six weeks of someone\'s work and you can see it. It is the first thing guests notice.']],
+  nagra: [[4, 'Comfortable from the first day. Took my usual 38.'], [5, 'Much softer inside than they look.']],
+  'jhumka-ruby': [[5, 'Danced in them all night, no pain.'], [4, 'The red is darker in real life. Still beautiful.']],
+  kurti: [[5, 'Fits well and stays cool.'], [4, 'M was right for me. Nice stitching.']],
+  panjabi: [[5, 'Bought it for my father for Friday prayers. He wants another.']],
+};
+
 export const REVIEWS = [
   review('Sadia R., Uttara', 'The embroidery is so fine that my aunt asked if it was antique. Came in two days.'),
   review('Mehjabin K., Chattogram', 'I opened the parcel, checked everything and then paid. No stress at all.'),

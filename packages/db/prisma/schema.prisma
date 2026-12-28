@@ -181,6 +181,8 @@ model Shop {
   visits          Visits[]
   comments        Comment[]
   campaigns       Campaign[]
+  discounts       Discount[]
+  reviews         Review[]
 
   @@index([deleteAt])
   @@map("shops")
@@ -707,6 +709,8 @@ model Product {
   description  String           @default("")
   price        Int
   comparePrice Int?
+  /// What one piece costs the seller. Never leaves the console. Null = not given.
+  cost         Int?
   /// Null = stock is not tracked. Ignored when the product has variants.
   stock        Int?
   status       ProductStatus    @default(draft)
@@ -720,6 +724,7 @@ model Product {
   page         Page?
   orderItems   OrderItem[]
   posts        Post[]
+  reviews      Review[]
   /// What the AI understood from the photo and text, kept until either changes.
   brief        Json?
   briefKey     String?
@@ -829,6 +834,12 @@ model Order {
   note           String       @default("")
   subtotal       Int
   deliveryCharge Int
+  /// Taken off by a promo code, or by the seller.
+  discount       Int          @default(0)
+  discountId     String?
+  /// The code as it was, in case it is deleted later.
+  discountCode   String?
+  /// subtotal + deliveryCharge - discount
   total          Int
   /// Paid before delivery, for example by bKash. The courier collects the rest.
   advancePaid    Int          @default(0)
@@ -847,7 +858,9 @@ model Order {
   shipments      Shipment[]
   post           Post?        @relation(fields: [postId], references: [id], onDelete: SetNull)
   campaign       Campaign?    @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  promo          Discount?    @relation(fields: [discountId], references: [id], onDelete: SetNull)
   messages       Message[]
+  reviews        Review[]
 
   @@unique([shopId, number])
   @@unique([shopId, idempotencyKey])
@@ -856,7 +869,69 @@ model Order {
   @@index([customerId])
   @@index([postId])
   @@index([campaignId])
+  @@index([discountId])
   @@map("orders")
+}
+
+enum DiscountKind {
+  /// `value` is whole percents.
+  percent
+  /// `value` is paisa.
+  amount
+  /// Free delivery.
+  delivery
+}
+
+/// A promo code buyers type in the order form. How often it was used is counted from its orders.
+model Discount {
+  id           String       @id @default(cuid())
+  shopId       String
+  /// Capital letters and digits.
+  code         String
+  kind         DiscountKind
+  value        Int          @default(0)
+  /// The order must come to at least this much, in paisa.
+  minSubtotal  Int          @default(0)
+  /// Null = any number of orders.
+  maxUses      Int?
+  oncePerBuyer Boolean      @default(true)
+  endsAt       DateTime?
+  active       Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  shop         Shop         @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  orders       Order[]
+
+  @@unique([shopId, code])
+  @@map("discounts")
+}
+
+enum ReviewStatus {
+  waiting
+  shown
+  hidden
+}
+
+/// Only from buyers who received the product, one for each product of an order.
+model Review {
+  id        String       @id @default(cuid())
+  shopId    String
+  productId String
+  orderId   String
+  name      String
+  rating    Int
+  text      String       @default("")
+  /// The shop's public answer.
+  reply     String       @default("")
+  status    ReviewStatus @default(waiting)
+  createdAt DateTime     @default(now())
+  shop      Shop         @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  product   Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  order     Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, productId])
+  @@index([shopId, status, createdAt])
+  @@index([productId, status, createdAt])
+  @@map("reviews")
 }
 
 /// Product name and price are copied, so later edits never change past orders.
@@ -869,6 +944,8 @@ model OrderItem {
   name        String
   variantName String?
   unitPrice   Int
+  /// The product's cost when it was ordered.
+  unitCost    Int?
   quantity    Int
   order       Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product     Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
