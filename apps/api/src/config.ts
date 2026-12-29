@@ -7,6 +7,8 @@ const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     API_PORT: z.coerce.number().default(4000),
+    /** 127.0.0.1 behind a proxy on the same machine, so nobody can go around it. */
+    API_HOST: z.string().min(1).default('::'),
     DATABASE_URL: z.string().min(1),
     CONSOLE_URL: z.string().url().default('http://localhost:3000'),
     OTP_SECRET: z.string().min(16),
