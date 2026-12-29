@@ -14,6 +14,9 @@ if (!dbName.endsWith('_test')) {
 }
 
 process.env.NODE_ENV = 'test';
+// Whatever .env says, tests never send a real message.
+process.env.SMS_PROVIDER = 'console';
+process.env.EMAIL_PROVIDER = 'console';
 process.env.MEDIA_DIR = join(tmpdir(), 'sellora-test-media');
 process.env.OTP_SECRET ??= 'test-otp-secret-0123456789';
 process.env.SESSION_SECRET ??= 'test-session-secret-0123456789';

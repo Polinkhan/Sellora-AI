@@ -20,7 +20,7 @@ export default function ShopSettingsPage() {
 
 function SettingsForm({ initial }: { initial: ShopSettings }) {
   const t = useT();
-  const { shop, phone, canEdit, refresh } = useShop();
+  const { shop, user, canEdit, refresh } = useShop();
   const [name, setName] = useState(initial.name);
   const [language, setLanguage] = useState<Language>(initial.language);
   const [contactPhone, setContactPhone] = useState(initial.contactPhone ?? '');
@@ -85,7 +85,7 @@ function SettingsForm({ initial }: { initial: ShopSettings }) {
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t('Shop name')} error={errors.name}><input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} /></Field>
             <Field label={t('Phone for buyers')} hint={t('Optional. Shown on your shop.')} error={errors.contactPhone}>
-              <input type="tel" className={inputClass} placeholder={phone} value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} />
+              <input type="tel" className={inputClass} placeholder={user.phone ?? '01XXXXXXXXX'} value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} />
             </Field>
             <Field label={t('WhatsApp number for buyers')} hint={t('Optional. Adds a WhatsApp button to your shop. Any number works.')} error={errors.whatsappNumber}>
               <input type="tel" className={inputClass} {...extra('whatsappNumber')} />

@@ -74,8 +74,8 @@ function StaffList() {
           {data.members.map((m) => (
             <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <span>
-                <span className="block font-medium">{m.name ?? m.phone}</span>
-                {m.name && <span className="block text-sm text-muted">{m.phone}</span>}
+                <span className="block font-medium">{m.name ?? m.phone ?? m.email}</span>
+                {m.name && <span className="block text-sm text-muted">{m.phone ?? m.email}</span>}
               </span>
               {m.role === 'owner' ? (
                 <Badge tone="brand">{t('Owner')}</Badge>

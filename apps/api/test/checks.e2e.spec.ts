@@ -29,8 +29,8 @@ describe('Phase 1: order checks and incomplete orders', () => {
   const otherThan = (code: string) => (code === '111111' ? '222222' : '111111');
 
   async function newSeller(phone: string, subdomain: string): Promise<Seller> {
-    await app.get(AuthService).requestOtp(phone);
-    const { token } = await app.get(AuthService).verifyOtp(phone, lastCode(), 'test');
+    await app.get(AuthService).requestOtp({ phone });
+    const { token } = await app.get(AuthService).verifyOtp({ phone }, lastCode(), 'test');
     const cookie = `${SESSION_COOKIE}=${token}`;
     const shop = await request(app.getHttpServer())
       .post('/v1/shops')
@@ -232,7 +232,7 @@ describe('Phase 1: order checks and incomplete orders', () => {
       const theirs = await addProduct(rival);
       await pub('/orders', rival).send(order({ code }, 1, theirs)).expect(400);
 
-      await app.get(AuthService).requestOtp(BUYER);
+      await app.get(AuthService).requestOtp({ phone: BUYER });
       await pub('/orders').send(order({ code: lastCode() })).expect(400);
     });
 
@@ -308,7 +308,7 @@ describe('Phase 1: order checks and incomplete orders', () => {
       await leave(31 * 24 * 60);
       expect((await as(seller, 'get', '/incomplete').expect(200)).body).toEqual([]);
       await prisma.otpCode.updateMany({ data: { createdAt: new Date(Date.now() - 3 * 24 * 60 * 60_000) } });
-      await app.get(AuthService).requestOtp('01811111114');
+      await app.get(AuthService).requestOtp({ phone: '01811111114' });
       await pub('/incomplete').send(typed({ phone: '01811111113' })).expect(204);
       // Runs by itself every hour, so a shop with no visitors forgets too.
       await app.get(CleanupService).run();

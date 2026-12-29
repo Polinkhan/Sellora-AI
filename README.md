@@ -10,7 +10,7 @@ One product photo in, a working online shop out: AI storefronts, Facebook posts,
 | --- | --- |
 | `apps/api` | NestJS API at `/v1` and the background worker: login, shops, products, orders, couriers, AI, Facebook, WhatsApp, billing, reports |
 | `apps/console` | Next.js seller console: sign-up, products, orders, page editor, posts, inbox, campaigns, reports, settings, in Bangla and English (port 3000) |
-| `apps/admin` | Next.js admin for the Sellora AI team: shops, payments, reports, AI cost, switches (port 3002, needs `PLATFORM_ADMINS`) |
+| `apps/admin` | Next.js admin for the Sellora AI team: shops, payments, reports, AI cost, switches (port 3002, sign in after `pnpm admin:create you@example.com`) |
 | `apps/storefront` | The public website at the root domain, and Next.js storefronts with the cart and order form, served at `<shop>.<root domain>` (port 3001) |
 | `packages/db` | Prisma schema and migrations (PostgreSQL) |
 | `packages/shared` | Rules shared by API and console: phone numbers, money, districts, delivery charges, order steps, page format, themes, templates, input schemas |
@@ -65,8 +65,8 @@ The API tests delete rows, so they refuse to run unless the database name ends i
 
 ## How sign-up works
 
-1. `POST /v1/auth/otp/request` sends a 6-digit code (max 3 per phone per 10 minutes, 5 minutes valid). Only a keyed hash of the code is stored.
-2. `POST /v1/auth/otp/verify` checks it (max 5 tries), creates the user on first login, and sets an httpOnly session cookie. Only a hash of the session token is stored.
+1. `POST /v1/auth/otp/request` sends a 6-digit code to a `phone` by SMS or an `email` by Zoho Mail (max 3 per phone or email per 10 minutes, 5 minutes valid). Only a keyed hash of the code is stored.
+2. `POST /v1/auth/otp/verify` checks it (max 5 tries), creates the user on first login, and sets an httpOnly session cookie. Only a hash of the session token is stored. Someone signed in adds the other one with `/v1/auth/contact/request` and `/verify`, so both lead to the same account.
 3. `GET /v1/shops/availability?subdomain=` checks a name against format rules, the reserved list and existing shops.
 4. `POST /v1/shops` creates the shop, makes the user its owner, starts a 14-day Starter trial and grants 30 AI credits, in one transaction.
 5. The storefront reads the Host header, looks the shop up with `GET /v1/public/shops/:subdomain`, and renders it.

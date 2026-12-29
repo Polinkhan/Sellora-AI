@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { INCOMPLETE_KEEP_DAYS, SMS_CODE_KEEP_DAYS } from '../config';
+import { INCOMPLETE_KEEP_DAYS, CODE_KEEP_DAYS } from '../config';
 import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -19,10 +19,11 @@ export class CleanupService {
   async run(): Promise<void> {
     await this.prisma.incompleteOrder.deleteMany({ where: { updatedAt: { lt: daysAgo(INCOMPLETE_KEEP_DAYS) } } });
     await this.prisma.session.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+    await this.prisma.adminSession.deleteMany({ where: { expiresAt: { lt: new Date() } } });
     await this.prisma.comment.deleteMany({ where: { createdAt: { lt: daysAgo(90) } } });
     // Reports look back 180 days at most.
     await this.prisma.visits.deleteMany({ where: { day: { lt: daysAgo(400) } } });
-    // The SMS limits look back one day, so codes must outlive that.
-    await this.prisma.otpCode.deleteMany({ where: { createdAt: { lt: daysAgo(SMS_CODE_KEEP_DAYS) } } });
+    // The limits on codes look back one day, so codes must outlive that.
+    await this.prisma.otpCode.deleteMany({ where: { createdAt: { lt: daysAgo(CODE_KEEP_DAYS) } } });
   }
 }

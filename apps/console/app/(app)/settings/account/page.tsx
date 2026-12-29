@@ -3,6 +3,7 @@
 import type { Language } from '@sellora/shared';
 import Link from 'next/link';
 import { useState } from 'react';
+import { AddContact } from '@/components/add-contact';
 import { ThemeChoice } from '@/components/shell';
 import { toast } from '@/components/toast';
 import { BackArrow, Button, Card, Field, PageHeader, backClass, inputClass } from '@/components/ui';
@@ -13,8 +14,9 @@ import { useShop } from '@/lib/shop';
 /** The seller's own name and console language, the same in every shop they work in. */
 export default function AccountPage() {
   const t = useT();
-  const { user, phone, shops, refresh } = useShop();
+  const { user, contact, shops, refresh } = useShop();
   const ownsShop = shops.some((s) => s.role === 'owner');
+  const missing = !user.phone ? 'phone' : !user.email ? 'email' : null;
   const [leaving, setLeaving] = useState(false);
   const { language, setLanguage } = useLanguage();
   const [name, setName] = useState(user.name ?? '');
@@ -35,7 +37,7 @@ export default function AccountPage() {
   return (
     <>
       <Link href="/settings" className={`${backClass} lg:hidden`}><BackArrow />{t('Back to settings')}</Link>
-    <PageHeader title={t('Your account')} note={phone} />
+    <PageHeader title={t('Your account')} note={contact} />
     <Card title={t('How the console looks')} note={t('Only on this device.')}>
       <ThemeChoice />
     </Card>
@@ -57,6 +59,13 @@ export default function AccountPage() {
         <Button type="submit" kind="secondary">{t('Save name')}</Button>
       </form>
       <p role="status" className="text-sm font-medium text-slate empty:hidden">{message && t(message)}</p>
+    </Card>
+    <Card title={t('How you sign in')} note={missing === 'phone' ? t('Add your mobile number too. Invitations from other shops go there.') : missing ? t('Add your email too, so you can still get in when an SMS does not arrive.') : user.phone && user.email ? t('A code to either one signs you in.') : undefined}>
+      <dl className="flex flex-col gap-2 text-[15px]">
+        {user.phone && <div className="flex justify-between gap-4"><dt className="text-muted">{t('Mobile number')}</dt><dd className="tabular-nums">{user.phone}</dd></div>}
+        {user.email && <div className="flex justify-between gap-4"><dt className="text-muted">{t('Email')}</dt><dd className="min-w-0 break-all">{user.email}</dd></div>}
+      </dl>
+      {missing && <AddContact key={missing} kind={missing} onAdded={() => void refresh().then(() => toast(t('Saved.')))} />}
     </Card>
     <Card title={t('Signed in somewhere else?')} note={t('Signs you out here and on every other phone and computer.')}>
       <Button kind="secondary" className="self-start" onClick={() => void api('/auth/logout-everywhere', { method: 'POST' }).then(() => window.location.assign('/signup'), (e) => setMessage(errorMessage(e)))}>{t('Sign out on all devices')}</Button>

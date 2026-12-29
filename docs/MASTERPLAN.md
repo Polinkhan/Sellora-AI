@@ -94,7 +94,7 @@ Version 1 has nine modules. Each module below lists what ships in the first rele
 
 ### 1. Accounts and shops
 
-- Phone + OTP sign-up. No passwords; Google sign-in later.
+- Phone + OTP sign-up, or email + OTP. No passwords; Google sign-in later.
 - One account can own several shops (each shop = its own subdomain, products, orders, subscription).
 - Staff members per shop with roles: Owner, Manager, Order handler. Role limits by plan.
 - Language switch (বাংলা / English) for the console; separate language setting for the storefront.

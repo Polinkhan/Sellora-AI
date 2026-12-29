@@ -23,7 +23,7 @@ export class StaffService {
       this.prisma.shopInvite.findMany({ where: { shopId, expiresAt: { gt: new Date() } }, orderBy: { createdAt: 'desc' } }),
     ]);
     return {
-      members: members.map((m) => ({ id: m.id, name: m.user.name, phone: m.user.phone, role: m.role })),
+      members: members.map((m) => ({ id: m.id, name: m.user.name, phone: m.user.phone, email: m.user.email, role: m.role })),
       invites: invites.map((i) => ({ id: i.id, phone: i.phone, role: i.role, expiresAt: i.expiresAt })),
     };
   }
@@ -79,7 +79,9 @@ export class StaffService {
     return this.list(shopId);
   }
 
+  /** Invitations go to phone numbers, so without one there are none. */
   async mine(user: User) {
+    if (!user.phone) return [];
     const invites = await this.prisma.shopInvite.findMany({
       where: { phone: user.phone, expiresAt: { gt: new Date() } },
       include: { shop: { select: { name: true } } },
@@ -88,8 +90,9 @@ export class StaffService {
   }
 
   async answer(user: User, id: string, accept: boolean) {
+    const { phone } = user;
     await this.prisma.$transaction(async (tx) => {
-      const invite = await tx.shopInvite.findFirst({ where: { id, phone: user.phone, expiresAt: { gt: new Date() } } });
+      const invite = phone && (await tx.shopInvite.findFirst({ where: { id, phone, expiresAt: { gt: new Date() } } }));
       if (!invite) {
         throw new NotFoundException({ error: 'invite_not_found', message: 'This invitation is no longer open. Ask the shop to send a new one.' });
       }

@@ -99,7 +99,7 @@ export function ThemeChoice() {
 function AccountMenu() {
   const t = useT();
   const { language } = useLanguage();
-  const { shop, user, phone, canEdit } = useShop();
+  const { shop, user, contact, canEdit } = useShop();
   const signOut = useSignOut();
   const row = 'flex h-11 w-full items-center gap-3 rounded-xl px-3 text-[15px] transition-colors hover:bg-field';
   return (
@@ -110,7 +110,7 @@ function AccountMenu() {
       <div id="account" popover="auto" className="menu glass float fixed inset-auto right-6 top-15 m-0 w-72 rounded-[22px] p-2 text-ink">
         <div className="px-3 pb-3 pt-2.5">
           <p className="truncate text-[17px] font-semibold tracking-[-0.015em]">{user.name || t('Your account')}</p>
-          <p className="text-sm tabular-nums text-muted">{phone}</p>
+          <p className="text-sm truncate tabular-nums text-muted">{contact}</p>
         </div>
         <div className="px-1 pb-2"><ThemeChoice /></div>
         <div className="border-t border-line pt-2">

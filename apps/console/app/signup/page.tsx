@@ -2,7 +2,7 @@
 
 import { SHOP_CATEGORIES, suggestSubdomain, toAsciiDigits, type SellerType, type ShopCategory } from '@sellora/shared';
 import { HumanCheck, Wordmark, buttonClass, chipClass, inputClass } from '@sellora/ui';
-import { Check } from 'lucide-react';
+import { Check, Mail, Smartphone } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Invites } from '@/components/invites';
@@ -11,7 +11,7 @@ import { CHOSEN } from '@/lib/shop';
 import photo from './seller.webp';
 import { ApiError, api, siteUrl, storefrontUrl } from '@/lib/api';
 
-type Step = 'phone' | 'code' | 'type' | 'shop';
+type Step = 'contact' | 'code' | 'type' | 'shop';
 
 const CATEGORY_LABELS: Record<ShopCategory, string> = {
   clothing: 'Clothing',
@@ -23,19 +23,23 @@ const CATEGORY_LABELS: Record<ShopCategory, string> = {
 };
 
 const bigButton = `${buttonClass('primary')} !h-14 !text-[17px]`;
+const otherButton = `${buttonClass('secondary')} !h-14 !text-[17px]`;
 const title = 'display text-[2.6rem] leading-[1.05] sm:text-[3.1rem] lang-bn:leading-[1.3]';
 const hint = 'text-[17px] leading-[1.5] text-muted lang-bn:leading-[1.7]';
 const label = 'flex flex-col gap-2 text-[15px] font-medium';
 const big = `${inputClass} !h-14 !text-[19px]`;
 
-const STEPS: Step[] = ['phone', 'code', 'type', 'shop'];
+const STEPS: Step[] = ['contact', 'code', 'type', 'shop'];
 
 export default function SignupPage() {
   const router = useRouter();
   const t = useT();
   const { language, setLanguage } = useLanguage();
-  const [step, setStep] = useState<Step>('phone');
+  const [step, setStep] = useState<Step>('contact');
+  const [method, setMethod] = useState<'phone' | 'email'>('phone');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const contact = method === 'phone' ? { phone } : { email };
   const [code, setCode] = useState('');
   const [human, setHuman] = useState('');
   const [sellerType, setSellerType] = useState<SellerType>('new');
@@ -89,7 +93,7 @@ export default function SignupPage() {
   const sendCode = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      await api('/auth/otp/request', { method: 'POST', body: JSON.stringify({ phone, human }) });
+      await api('/auth/otp/request', { method: 'POST', body: JSON.stringify({ ...contact, human, language }) });
       setStep('code');
     }).finally(() => setHuman(''));
   };
@@ -99,7 +103,7 @@ export default function SignupPage() {
     void run(async () => {
       const res = await api<{ shops: unknown[] }>('/auth/otp/verify', {
         method: 'POST',
-        body: JSON.stringify({ phone, code }),
+        body: JSON.stringify({ ...contact, code }),
       });
       if (res.shops.length) router.replace('/dashboard');
       else setStep('type');
@@ -144,25 +148,46 @@ export default function SignupPage() {
         </p>
       )}
 
-      {step === 'phone' && (
+      {step === 'contact' && (
         <form onSubmit={sendCode} className="flex animate-in flex-col gap-6">
           <h1 className={title}>{t('Start your online shop')}</h1>
           <p className={hint}>{t('Add one photo. Sellora AI builds the shop, the posts and the order form.')}</p>
-          <label className={label}>
-            {t('Mobile number')}
-            <input
-              className={big}
-              type="tel"
-              inputMode="numeric"
-              autoComplete="tel"
-              placeholder="01XXXXXXXXX"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              required
-            />
-          </label>
+          {method === 'phone' ? (
+            <label className={label}>
+              {t('Mobile number')}
+              <input
+                className={big}
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel"
+                placeholder="01XXXXXXXXX"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                required
+              />
+            </label>
+          ) : (
+            <label className={label}>
+              {t('Email')}
+              <input className={big} type="email" autoComplete="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </label>
+          )}
           <HumanCheck key={String(busy)} onToken={setHuman} language={language} />
-          <PrimaryButton busy={busy}>{t('Send code')}</PrimaryButton>
+          <div className="flex flex-col gap-3">
+            <PrimaryButton busy={busy}>{t('Send code')}</PrimaryButton>
+            <button
+              type="button"
+              disabled={busy}
+              className={otherButton}
+              onClick={() => {
+                setError('');
+                setMethod(method === 'phone' ? 'email' : 'phone');
+              }}
+            >
+              {method === 'phone' ? <Mail aria-hidden /> : <Smartphone aria-hidden />}
+              {method === 'phone' ? t('Use email instead') : t('Use mobile number instead')}
+            </button>
+          </div>
           <p className="text-center text-sm text-muted">{t('By continuing you agree to our')} <a href={siteUrl('/terms', language)} target="_blank" rel="noreferrer" className="underline">{t('Terms')}</a> {t('and')} <a href={siteUrl('/privacy', language)} target="_blank" rel="noreferrer" className="underline">{t('Privacy Policy')}</a>{language === 'bn' ? '।' : '.'}</p>
         </form>
       )}
@@ -170,7 +195,7 @@ export default function SignupPage() {
       {step === 'code' && (
         <form onSubmit={verify} className="flex animate-in flex-col gap-6">
           <h1 className={title}>{t('Enter the code')}</h1>
-          <p className={hint}>{t('We sent a 6-digit code to {phone}.', { phone })}</p>
+          <p className={hint}>{method === 'phone' ? t('We sent a 6-digit code to {phone}.', { phone }) : t('We sent a 6-digit code to {email}. If it is not there in a minute, look in your spam folder.', { email })}</p>
           <label className={label}>
             {t('Code')}
             <input
@@ -183,10 +208,12 @@ export default function SignupPage() {
               required
             />
           </label>
-          <button type="button" className="h-11 self-start text-[15px] font-medium text-brand" onClick={() => setStep('phone')}>
-            {t('Use a different number')}
-          </button>
-          <PrimaryButton busy={busy}>{t('Verify')}</PrimaryButton>
+          <div className="flex flex-col gap-3">
+            <PrimaryButton busy={busy}>{t('Verify')}</PrimaryButton>
+            <button type="button" disabled={busy} className={otherButton} onClick={() => setStep('contact')}>
+              {method === 'phone' ? t('Use a different number') : t('Use a different email')}
+            </button>
+          </div>
         </form>
       )}
 

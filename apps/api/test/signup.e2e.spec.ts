@@ -132,8 +132,8 @@ describe('Phase 0 gate: a new seller signs up and gets a live subdomain', () => 
   it('limits login codes to 3 per phone per 10 minutes', async () => {
     // Called on the service so the separate per-IP request throttle doesn't interfere.
     const auth = app.get(AuthService);
-    for (let i = 0; i < 3; i++) await auth.requestOtp(PHONE);
-    await expect(auth.requestOtp(PHONE)).rejects.toMatchObject({ status: 429 });
+    for (let i = 0; i < 3; i++) await auth.requestOtp({ phone: PHONE });
+    await expect(auth.requestOtp({ phone: PHONE })).rejects.toMatchObject({ status: 429 });
     expect(sms.sent).toHaveLength(3);
   });
 

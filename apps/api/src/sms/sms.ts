@@ -22,6 +22,11 @@ export class ConsoleSmsProvider implements SmsProvider {
   }
 }
 
+/** Whether messages really arrive. In production the log doesn't count. */
+export function smsReady(): boolean {
+  return config().NODE_ENV !== 'production' || config().SMS_PROVIDER !== 'console';
+}
+
 @Global()
 @Module({
   providers: [ConsoleSmsProvider, AlphaSmsProvider, { provide: SMS_PROVIDER, inject: [ConsoleSmsProvider, AlphaSmsProvider], useFactory: (log: ConsoleSmsProvider, alpha: AlphaSmsProvider) => (config().SMS_PROVIDER === 'alpha' ? alpha : log) }],

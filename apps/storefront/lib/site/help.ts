@@ -18,8 +18,8 @@ type Group = keyof typeof GROUPS;
 export const ARTICLES: Article[] = [
   {
     slug: 'open-a-shop', group: 'start',
-    en: { q: 'Open your shop', a: [['Enter your mobile number and the 6-digit code we send by SMS.', 'Give the shop a name and choose its address, such as rupkotha.sellora.ai.', 'Say whether you are new or already sell. This only changes what we suggest first.', 'Add a product with a photo and a price.'], 'Your shop is online at once. It shows only products that have the status Active, so you can prepare the rest in peace.'] },
-    bn: { q: 'দোকান খোলা', a: [['মোবাইল নম্বর দিন, এরপর এসএমএসে আসা ৬ সংখ্যার কোড লিখুন।', 'দোকানের নাম দিন আর ঠিকানা বেছে নিন, যেমন rupkotha.sellora.ai।', 'আপনি নতুন, নাকি আগে থেকেই বিক্রি করেন, জানান। এতে শুধু আমাদের পরামর্শ বদলায়।', 'ছবি আর দামসহ একটি পণ্য যোগ করুন।'], 'দোকান সাথে সাথেই অনলাইনে চলে আসে। শুধু চালু করা পণ্য দেখা যায়, তাই বাকিগুলো সময় নিয়ে গুছিয়ে নিতে পারেন।'] },
+    en: { q: 'Open your shop', a: [['Enter your mobile number or email, then the 6-digit code we send there.', 'Give the shop a name and choose its address, such as rupkotha.sellora.ai.', 'Say whether you are new or already sell. This only changes what we suggest first.', 'Add a product with a photo and a price.'], 'Your shop is online at once. It shows only products that have the status Active, so you can prepare the rest in peace.'] },
+    bn: { q: 'দোকান খোলা', a: [['মোবাইল নম্বর বা ইমেইল দিন, এরপর সেখানে আসা ৬ সংখ্যার কোড লিখুন।', 'দোকানের নাম দিন আর ঠিকানা বেছে নিন, যেমন rupkotha.sellora.ai।', 'আপনি নতুন, নাকি আগে থেকেই বিক্রি করেন, জানান। এতে শুধু আমাদের পরামর্শ বদলায়।', 'ছবি আর দামসহ একটি পণ্য যোগ করুন।'], 'দোকান সাথে সাথেই অনলাইনে চলে আসে। শুধু চালু করা পণ্য দেখা যায়, তাই বাকিগুলো সময় নিয়ে গুছিয়ে নিতে পারেন।'] },
   },
   {
     slug: 'import-products', group: 'start',

@@ -7,10 +7,9 @@ import { api, errorMessage } from '@/lib/api';
 
 export default function LoginPage() {
   const router = useRouter();
-  const [phone, setPhone] = useState('');
-  const [code, setCode] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [human, setHuman] = useState('');
-  const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -19,13 +18,8 @@ export default function LoginPage() {
     setBusy(true);
     setError('');
     try {
-      if (sent) {
-        await api('/auth/otp/verify', 'POST', { phone, code });
-        router.replace('/');
-      } else {
-        await api('/auth/otp/request', 'POST', { phone, human });
-        setSent(true);
-      }
+      await api('/admin/login', 'POST', { email, password, human });
+      router.replace('/');
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -39,11 +33,11 @@ export default function LoginPage() {
       <Mark size={44} />
       <h1 className="display mb-8 mt-6 text-[2.25rem] leading-[1.05]">Admin sign in</h1>
       <form onSubmit={submit} className="flex flex-col gap-5">
-        <Field label="Mobile number"><input type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} disabled={sent} required placeholder="01XXXXXXXXX" className={inputClass} /></Field>
-        {sent && <Field label="Code from the SMS"><input autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required className={inputClass} /></Field>}
-        {!sent && <HumanCheck key={String(busy)} onToken={setHuman} />}
+        <Field label="Email"><input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required className={inputClass} /></Field>
+        <Field label="Password"><input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required className={inputClass} /></Field>
+        <HumanCheck key={String(busy)} onToken={setHuman} />
         <ErrorNote>{error}</ErrorNote>
-        <Button type="submit" disabled={busy}>{busy ? 'Please wait…' : sent ? 'Sign in' : 'Send code'}</Button>
+        <Button type="submit" disabled={busy}>{busy ? 'Please wait…' : 'Sign in'}</Button>
       </form>
       </div>
     </main>

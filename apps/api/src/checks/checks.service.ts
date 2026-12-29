@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { User } from '@sellora/db';
 import type { BlockInput, OrderRulesInput } from '@sellora/shared';
-import { smsReady } from '../codes/codes.service';
+import { smsReady } from '../sms/sms';
 import { PrismaService } from '../prisma/prisma.service';
 
 const RULES = { verifyMode: true, verifyAbove: true, maxPerOrder: true, blockAction: true, saveIncomplete: true } as const;

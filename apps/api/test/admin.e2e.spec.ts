@@ -1,25 +1,32 @@
-process.env.PLATFORM_ADMINS = '01700000001, 01700000002';
-
+import { hashPassword } from '../src/common/password';
 import { PayProvider, type MockPay } from '../src/billing/payments';
 import { startApp, type Harness, type Method, type Seller } from './harness';
 
+const [ADMIN, PASSWORD] = ['team@example.com', 'a long test password'];
 const DAY = 24 * 60 * 60_000;
 
 describe('Phase 4: platform admin', () => {
   let h: Harness;
   let seller: Seller;
   let admin: string;
+  let hash: string;
   const call = (method: Method, path: string, body?: object, cookie = admin) => h.http()[method](`/v1/admin${path}`).set('Cookie', cookie).send(body);
   const sub = () => h.prisma.subscription.findUniqueOrThrow({ where: { shopId: seller.shopId } });
 
+  const login = (email: string, password: string) => h.http().post('/v1/admin/login').send({ email, password });
+  const cookieOf = (res: { headers: Record<string, unknown> }) => (res.headers['set-cookie'] as string[])[0]!.split(';')[0]!;
+
   beforeAll(async () => {
     h = await startApp();
+    hash = await hashPassword(PASSWORD);
   });
   beforeEach(async () => {
     await h.reset();
     await h.prisma.switch.deleteMany();
     seller = await h.newSeller('01711111111', 'rupkotha');
-    admin = await h.signIn('01700000001');
+    await h.prisma.admin.deleteMany();
+    await h.prisma.admin.create({ data: { email: ADMIN, password: hash } });
+    admin = cookieOf(await login(ADMIN, PASSWORD).expect(204));
   });
   afterEach(async () => {
     // The list of switches is remembered for a few seconds.
@@ -35,10 +42,52 @@ describe('Phase 4: platform admin', () => {
       ['post', '/reports/x/close', { note: 'mine' }], ['put', '/switches/ai', { off: true }],
     ];
     for (const [method, path, body] of routes) {
-      expect([path, (await call(method, path, body, seller.cookie)).status]).toEqual([path, 404]);
+      expect([path, (await call(method, path, body, seller.cookie)).status]).toEqual([path, 401]);
       expect([path, (await h.http()[method](`/v1/admin${path}`).send(body)).status]).toEqual([path, 401]);
     }
     await call('get', '/me').expect(200);
+  });
+
+  it('lets the team in with an email and password only', async () => {
+    const wrong = await login(ADMIN, 'not the password').expect(401);
+    const unknown = await login('nobody@example.com', PASSWORD).expect(401);
+    expect(unknown.body).toEqual(wrong.body);
+    await login(ADMIN, '').expect(400);
+    const res = await login(' TEAM@example.com ', PASSWORD).expect(204);
+    expect((res.headers['set-cookie'] as unknown as string[])[0]).toMatch(/HttpOnly.*SameSite=Strict/);
+    expect(JSON.stringify(await h.prisma.admin.findMany())).not.toContain(PASSWORD);
+  });
+
+  it('keeps admin and seller sessions apart, also for the same email', async () => {
+    await h.http().post('/v1/auth/otp/request').send({ email: ADMIN }).expect(200);
+    const code = /(\d{6})/.exec(h.email.sent.at(-1)!.text)![1];
+    const token = cookieOf(await h.http().post('/v1/auth/otp/verify').send({ email: ADMIN, code }).expect(200)).split('=')[1];
+    await call('get', '/me', undefined, `sellora_session=${token}`).expect(401);
+    await call('get', '/me', undefined, `sellora_admin=${token}`).expect(401);
+    await h.http().get('/v1/auth/me').set('Cookie', `sellora_session=${admin.split('=')[1]}`).expect(401);
+  });
+
+  it('signs out', async () => {
+    await h.http().post('/v1/admin/logout').set('Cookie', admin).expect(204);
+    await call('get', '/me').expect(401);
+  });
+
+  it('changes the password and signs out everywhere else', async () => {
+    const elsewhere = cookieOf(await login(ADMIN, PASSWORD).expect(204));
+    const next = 'a brand new password';
+    await call('post', '/password', { current: 'wrong password', next }).expect(400);
+    await call('post', '/password', { current: PASSWORD, next: 'short' }).expect(400);
+    await call('post', '/password', { current: PASSWORD, next }, seller.cookie).expect(401);
+    await call('get', '/me', undefined, elsewhere).expect(200);
+    await call('post', '/password', { current: PASSWORD, next }).expect(204);
+    await call('get', '/me').expect(200);
+    await call('get', '/me', undefined, elsewhere).expect(401);
+    await login(ADMIN, PASSWORD).expect(401);
+    await login(ADMIN, next).expect(204);
+  });
+
+  it("takes changes from the admin's own site only", async () => {
+    await h.http().put('/v1/admin/switches/ai').set('Cookie', admin).set('Origin', 'https://evil.example').send({ off: true }).expect(403);
   });
 
   it('finds shops by name, link and phone, and shows one without its buyers', async () => {
@@ -63,8 +112,8 @@ describe('Phase 4: platform admin', () => {
     await call('post', `/shops/${seller.shopId}/reactivate`, { note: 'Removed them' }).expect(200);
     await h.http().get('/v1/public/shops/rupkotha').expect(200);
     expect((await call('get', '/log').expect(200)).body.log.map((l: { action: string; note: string; who: string }) => [l.action, l.note, l.who])).toEqual([
-      ['admin.reactivated', 'Removed them', '01700000001'],
-      ['admin.suspended', 'Sells fake phones', '01700000001'],
+      ['admin.reactivated', 'Removed them', ADMIN],
+      ['admin.suspended', 'Sells fake phones', ADMIN],
     ]);
   });
 

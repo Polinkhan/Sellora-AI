@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger } from '@nestjs/common';
 import { Prisma, type User } from '@sellora/db';
 import { CLOSED_DAYS } from '@sellora/shared';
 import { lockShop } from '../common/lock';
@@ -8,7 +8,7 @@ import { JobsService } from '../jobs/jobs.service';
 import { MediaService } from '../media/media.service';
 import { ChannelsService } from '../meta/channels.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { SMS_PROVIDER, type SmsProvider } from '../sms/sms';
+import { NoticesService } from '../codes/notices.service';
 
 type Tx = Prisma.TransactionClient;
 const DAY_MS = 24 * 60 * 60_000;
@@ -23,20 +23,20 @@ export class ClosingService {
     private readonly channels: ChannelsService,
     private readonly domains: DomainsService,
     private readonly media: MediaService,
-    @Inject(SMS_PROVIDER) private readonly sms: SmsProvider,
+    private readonly notices: NoticesService,
     jobs: JobsService,
   ) {
     jobs.every('shops.delete', 60 * 60_000, () => this.sweep());
   }
 
   /** `typed` is the shop's name, written out by the owner so that nobody closes a shop by accident. */
-  async close(shopId: string, user: User, typed: string) {
+  async close(shopId: string, user: Pick<User, 'id'>, typed: string) {
     const shop = await this.prisma.shop.findUniqueOrThrow({ where: { id: shopId } });
     if (typed.trim() !== shop.name.trim()) throw new BadRequestException({ error: 'name_differs', message: "That isn't the shop's name. Type it exactly as it is written here." });
     return this.schedule(shopId, user, {});
   }
 
-  async schedule(shopId: string, user: User, data: Prisma.InputJsonObject) {
+  async schedule(shopId: string, user: Pick<User, 'id'>, data: Prisma.InputJsonObject) {
     const deleteAt = new Date(Date.now() + CLOSED_DAYS * DAY_MS);
     const { count } = await this.prisma.shop.updateMany({ where: { id: shopId, deleteAt: null }, data: { deleteAt } });
     if (!count) throw new ConflictException({ error: 'already_closed', message: 'This shop is closed already.' });
@@ -45,7 +45,7 @@ export class ClosingService {
     return { deleteAt };
   }
 
-  async reopen(shopId: string, user: User) {
+  async reopen(shopId: string, user: Pick<User, 'id'>) {
     const { count } = await this.prisma.shop.updateMany({ where: { id: shopId, deleteAt: { gt: new Date() } }, data: { deleteAt: null } });
     if (count) await this.prisma.auditLog.create({ data: { shopId, actorId: user.id, action: 'shop.reopened', entity: 'shop', entityId: shopId } });
     return { deleteAt: null };
@@ -58,10 +58,14 @@ export class ClosingService {
     const bn = owner.user.language === 'bn';
     const day = deleteAt.toLocaleDateString(bn ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'Asia/Dhaka' });
     const link = `${config().CONSOLE_URL}/settings`;
-    const text = bn
-      ? `Sellora AI: ${owner.shop.name} বন্ধ হয়েছে, ${day} সব তথ্যসহ মুছে যাবে। রাখতে চাইলে খুলুন: ${link}`
-      : `Sellora AI: ${owner.shop.name} is closed and will be deleted on ${day}. To keep it, open: ${link}`;
-    await this.sms.send(owner.user.phone, text).catch((e) => this.logger.error(`Closing notice for ${shopId}: ${e}`));
+    const { name } = owner.shop;
+    const sms = bn
+      ? `Sellora AI: ${name} বন্ধ হয়েছে, ${day} সব তথ্যসহ মুছে যাবে। রাখতে চাইলে খুলুন: ${link}`
+      : `Sellora AI: ${name} is closed and will be deleted on ${day}. To keep it, open: ${link}`;
+    const mail = bn
+      ? { title: `${name} বন্ধ হয়েছে`, body: `${day} দোকানটি সব তথ্যসহ মুছে যাবে। রাখতে চাইলে তার আগে আবার খুলুন। আপনি বন্ধ না করে থাকলে এখনই দেখুন।`, action: 'সেটিংস খুলুন' }
+      : { title: `${name} is closed`, body: `The shop and everything in it will be deleted on ${day}. To keep it, open it again before then. If you didn't close it yourself, look now.`, action: 'Open settings' };
+    await this.notices.send(owner.user, { sms, mail: { ...mail, language: owner.user.language, link } }).catch((e) => this.logger.error(`Closing notice for ${shopId}: ${e}`));
   }
 
   async sweep() {

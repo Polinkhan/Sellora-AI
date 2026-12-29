@@ -7,10 +7,11 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { ApiError, api, errorMessage, type ShopSummary } from './api';
 import { useLanguage, useT } from './i18n';
 
-export type Person = { name: string | null; phone: string; language: Language };
+export type Person = { name: string | null; phone: string | null; email: string | null; language: Language };
 type State = { shop: ShopSummary; shops: ShopSummary[]; user: Person };
 type Current = State & {
-  phone: string;
+  /** What they sign in with: their number, or their email without one. */
+  contact: string;
   canEdit: boolean;
   isOwner: boolean;
   refresh: () => Promise<void>;
@@ -55,7 +56,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     <ShopContext.Provider
       value={{
         ...state,
-        phone: state.user.phone,
+        contact: state.user.phone ?? state.user.email ?? '',
         canEdit: role !== 'order_handler',
         isOwner: role === 'owner',
         refresh,

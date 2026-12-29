@@ -109,6 +109,16 @@
   }
 }
 
+/* Browsers keep the arrow over buttons. In the base layer, so a class can still choose another one. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
 /* The same arrow on every list, instead of each browser's own. */
 select:not([multiple]) {
   appearance: none;

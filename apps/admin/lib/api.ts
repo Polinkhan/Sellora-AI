@@ -67,7 +67,7 @@ export type ShopDetail = {
   subscription: { plan: Plan; status: SubStatus; cycle: BillingCycle; periodEnd: string; nextPlan: Plan | null };
   parent: { id: string; name: string } | null;
   children: { id: string; name: string }[];
-  members: { role: string; name: string | null; phone: string }[];
+  members: { role: string; name: string | null; phone: string | null; email: string | null }[];
   channels: { kind: string; name: string; problem: string | null }[];
   counts: { products: number; orders: number; posts: number; orders30: number };
   credits: number;

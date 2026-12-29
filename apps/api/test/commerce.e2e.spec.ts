@@ -22,9 +22,9 @@ describe('Phase 1: products and orders', () => {
   let keys = 0;
 
   async function signIn(phone: string): Promise<string> {
-    await app.get(AuthService).requestOtp(phone);
+    await app.get(AuthService).requestOtp({ phone });
     const code = /(\d{6})/.exec(app.get(ConsoleSmsProvider).sent.at(-1)?.text ?? '')?.[1] ?? '';
-    const { token } = await app.get(AuthService).verifyOtp(phone, code, 'test');
+    const { token } = await app.get(AuthService).verifyOtp({ phone }, code, 'test');
     return `${SESSION_COOKIE}=${token}`;
   }
 

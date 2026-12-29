@@ -1,7 +1,7 @@
 'use client';
 
 import { ErrorNote, Skeleton, Wordmark } from '@sellora/ui';
-import { Coins, Flag, House, LogOut, ScrollText, Sparkles, Store, ToggleRight } from 'lucide-react';
+import { Coins, Flag, House, KeyRound, LogOut, ScrollText, Sparkles, Store, ToggleRight } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -15,22 +15,23 @@ const NAV = [
   ['/ai', 'AI cost', Sparkles],
   ['/switches', 'Switches', ToggleRight],
   ['/log', 'Log', ScrollText],
+  ['/password', 'Password', KeyRound],
 ] as const;
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const path = usePathname();
-  const [me, setMe] = useState<{ phone: string } | null>(null);
+  const [me, setMe] = useState<{ email: string } | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    api<{ phone: string }>('/admin/me').then(setMe, (e) => {
+    api<{ email: string }>('/admin/me').then(setMe, (e) => {
       if (e instanceof ApiError && e.status === 401) router.replace('/login');
-      else setError(e instanceof ApiError && e.status === 404 ? 'This number has no access.' : errorMessage(e));
+      else setError(errorMessage(e));
     });
   }, [router]);
   const signOut = async () => {
-    await api('/auth/logout', 'POST');
+    await api('/admin/logout', 'POST');
     router.replace('/login');
   };
 
@@ -38,7 +39,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     return (
       <main className="mx-auto max-w-lg px-5 py-24">
         {error ? <ErrorNote>{error}</ErrorNote> : <Skeleton label="Loading…" />}
-        {error && <button type="button" onClick={signOut} className="mt-4 h-11 text-[15px] font-medium text-brand hover:underline">Use another number</button>}
+        {error && <button type="button" onClick={signOut} className="mt-4 h-11 text-[15px] font-medium text-brand hover:underline">Sign in again</button>}
       </main>
     );
   }
@@ -61,7 +62,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           })}
         </nav>
         <div className="mt-auto hidden px-3 md:block">
-          <p className="text-sm tabular-nums text-muted">{me.phone}</p>
+          <p className="truncate text-sm text-muted">{me.email}</p>
           <button type="button" onClick={signOut} className="-ml-3 mt-1 flex h-10 items-center gap-3 rounded-xl px-3 text-[15px] text-slate transition-colors hover:bg-field"><LogOut aria-hidden size={19} strokeWidth={1.8} className="text-muted" />Sign out</button>
         </div>
       </aside>

@@ -1,61 +1,92 @@
 import { ClosingModule } from '../closing/closing.module';
-import { BadRequestException, Body, CanActivate, Controller, ExecutionContext, Get, HttpCode, Injectable, Module, NotFoundException, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, Injectable, Module, NotFoundException, Param, Post, Put, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import type { User } from '@sellora/db';
+import type { Admin } from '@sellora/db';
 import {
   DAY_MS,
   PLANS,
   SWITCH_KEYS,
   adminExtendSchema,
   adminGiftSchema,
+  adminLoginSchema,
   adminNoteSchema,
+  adminPasswordSchema,
   adminPlanSchema,
   adminSwitchSchema,
   reportSchema,
   type AdminExtendInput,
   type AdminGiftInput,
+  type AdminLoginInput,
   type AdminNoteInput,
+  type AdminPasswordInput,
   type AdminPlanInput,
   type AdminSwitchInput,
   type ReportInput,
   type SwitchKey,
 } from '@sellora/shared';
-import { CurrentUser, SessionGuard, type AuthedRequest } from '../auth/auth.guard';
+import type { Request, Response } from 'express';
 import { AuthModule } from '../auth/auth.module';
+import { HumanCheck } from '../auth/human';
 import { BillingModule } from '../billing/billing.module';
 import { OPEN } from '../common/open';
 import { ZodPipe } from '../common/zod.pipe';
-import { config } from '../config';
+import { ADMIN_COOKIE, ADMIN_SESSION_DAYS, config } from '../config';
 import { PrismaService } from '../prisma/prisma.service';
+import { AdminAuthService, AdminGuard, CurrentAdmin } from './admin-auth';
 import { AdminService } from './admin.service';
 import { SwitchesService } from './switches.service';
 
 const REPORTS_PER_SHOP_DAY = 30;
 
-/** Only phones in PLATFORM_ADMINS. For anyone else these addresses don't exist. */
-@Injectable()
-class AdminGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
-    const { user } = context.switchToHttp().getRequest<AuthedRequest>();
-    if (!user || !config().PLATFORM_ADMINS.includes(user.phone)) throw new NotFoundException();
-    return true;
-  }
-}
-
 const page = (raw?: string) => Math.max(1, Math.min(10_000, Number.parseInt(raw ?? '1', 10) || 1));
 const oneOf = <T extends string>(raw: string | undefined, allowed: readonly T[]): T | undefined => allowed.find((a) => a === raw);
 
+const COOKIE = { httpOnly: true, sameSite: 'strict', path: '/v1/admin' } as const;
+
 @Controller('admin')
-@UseGuards(SessionGuard, AdminGuard)
+export class AdminLoginController {
+  constructor(
+    private readonly auth: AdminAuthService,
+    private readonly human: HumanCheck,
+  ) {}
+
+  /** Few tries, because a password can be guessed for as long as it exists. */
+  @Post('login')
+  @HttpCode(204)
+  @Throttle({ default: { limit: 10, ttl: 15 * 60_000 } })
+  async login(@Body(new ZodPipe(adminLoginSchema)) body: AdminLoginInput, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    await this.human.require(body.human, req.ip);
+    const token = await this.auth.login(body.email, body.password);
+    res.cookie(ADMIN_COOKIE, token, { ...COOKIE, secure: config().NODE_ENV === 'production', maxAge: ADMIN_SESSION_DAYS * DAY_MS });
+  }
+
+  @Post('logout')
+  @HttpCode(204)
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    await this.auth.logout(req.cookies?.[ADMIN_COOKIE]);
+    res.clearCookie(ADMIN_COOKIE, COOKIE);
+  }
+}
+
+@Controller('admin')
+@UseGuards(AdminGuard)
 export class AdminController {
   constructor(
     private readonly admin: AdminService,
+    private readonly auth: AdminAuthService,
     private readonly switches: SwitchesService,
   ) {}
 
   @Get('me')
-  me(@CurrentUser() user: User) {
-    return { phone: user.phone, name: user.name };
+  me(@CurrentAdmin() { email }: Admin) {
+    return { email };
+  }
+
+  @Post('password')
+  @HttpCode(204)
+  @Throttle({ default: { limit: 10, ttl: 15 * 60_000 } })
+  async changePassword(@CurrentAdmin() admin: Admin, @Body(new ZodPipe(adminPasswordSchema)) body: AdminPasswordInput, @Req() req: Request) {
+    await this.auth.changePassword(admin, req.cookies?.[ADMIN_COOKIE], body.current, body.next);
   }
 
   @Get('overview')
@@ -75,43 +106,43 @@ export class AdminController {
 
   @Post('shops/:id/suspend')
   @HttpCode(200)
-  suspend(@CurrentUser() user: User, @Param('id') id: string, @Body(new ZodPipe(adminNoteSchema)) { note }: AdminNoteInput) {
+  suspend(@CurrentAdmin() user: Admin, @Param('id') id: string, @Body(new ZodPipe(adminNoteSchema)) { note }: AdminNoteInput) {
     return this.admin.setSuspended(user, id, true, note);
   }
 
   @Post('shops/:id/reactivate')
   @HttpCode(200)
-  reactivate(@CurrentUser() user: User, @Param('id') id: string, @Body(new ZodPipe(adminNoteSchema)) { note }: AdminNoteInput) {
+  reactivate(@CurrentAdmin() user: Admin, @Param('id') id: string, @Body(new ZodPipe(adminNoteSchema)) { note }: AdminNoteInput) {
     return this.admin.setSuspended(user, id, false, note);
   }
 
   @Post('shops/:id/delete')
   @HttpCode(200)
-  scheduleDeletion(@CurrentUser() user: User, @Param('id') id: string, @Body(new ZodPipe(adminNoteSchema)) { note }: AdminNoteInput) {
+  scheduleDeletion(@CurrentAdmin() user: Admin, @Param('id') id: string, @Body(new ZodPipe(adminNoteSchema)) { note }: AdminNoteInput) {
     return this.admin.scheduleDeletion(user, id, note);
   }
 
   @Post('shops/:id/keep')
   @HttpCode(200)
-  cancelDeletion(@CurrentUser() user: User, @Param('id') id: string, @Body(new ZodPipe(adminNoteSchema)) { note }: AdminNoteInput) {
+  cancelDeletion(@CurrentAdmin() user: Admin, @Param('id') id: string, @Body(new ZodPipe(adminNoteSchema)) { note }: AdminNoteInput) {
     return this.admin.cancelDeletion(user, id, note);
   }
 
   @Post('shops/:id/extend')
   @HttpCode(200)
-  extend(@CurrentUser() user: User, @Param('id') id: string, @Body(new ZodPipe(adminExtendSchema)) body: AdminExtendInput) {
+  extend(@CurrentAdmin() user: Admin, @Param('id') id: string, @Body(new ZodPipe(adminExtendSchema)) body: AdminExtendInput) {
     return this.admin.extend(user, id, body);
   }
 
   @Post('shops/:id/plan')
   @HttpCode(200)
-  plan(@CurrentUser() user: User, @Param('id') id: string, @Body(new ZodPipe(adminPlanSchema)) body: AdminPlanInput) {
+  plan(@CurrentAdmin() user: Admin, @Param('id') id: string, @Body(new ZodPipe(adminPlanSchema)) body: AdminPlanInput) {
     return this.admin.setPlan(user, id, body);
   }
 
   @Post('shops/:id/credits')
   @HttpCode(200)
-  credits(@CurrentUser() user: User, @Param('id') id: string, @Body(new ZodPipe(adminGiftSchema)) body: AdminGiftInput) {
+  credits(@CurrentAdmin() user: Admin, @Param('id') id: string, @Body(new ZodPipe(adminGiftSchema)) body: AdminGiftInput) {
     return this.admin.gift(user, id, body);
   }
 
@@ -122,13 +153,13 @@ export class AdminController {
 
   @Post('payments/:id/approve')
   @HttpCode(200)
-  approve(@CurrentUser() user: User, @Param('id') id: string, @Body(new ZodPipe(adminNoteSchema)) { note }: AdminNoteInput) {
+  approve(@CurrentAdmin() user: Admin, @Param('id') id: string, @Body(new ZodPipe(adminNoteSchema)) { note }: AdminNoteInput) {
     return this.admin.approve(user, id, note);
   }
 
   @Post('payments/:id/refund')
   @HttpCode(200)
-  refund(@CurrentUser() user: User, @Param('id') id: string, @Body(new ZodPipe(adminNoteSchema)) { note }: AdminNoteInput) {
+  refund(@CurrentAdmin() user: Admin, @Param('id') id: string, @Body(new ZodPipe(adminNoteSchema)) { note }: AdminNoteInput) {
     return this.admin.refund(user, id, note);
   }
 
@@ -144,7 +175,7 @@ export class AdminController {
 
   @Post('reports/:id/close')
   @HttpCode(200)
-  close(@CurrentUser() user: User, @Param('id') id: string, @Body(new ZodPipe(adminNoteSchema)) { note }: AdminNoteInput) {
+  close(@CurrentAdmin() user: Admin, @Param('id') id: string, @Body(new ZodPipe(adminNoteSchema)) { note }: AdminNoteInput) {
     return this.admin.closeReport(user, id, note);
   }
 
@@ -154,7 +185,7 @@ export class AdminController {
   }
 
   @Put('switches/:key')
-  set(@CurrentUser() user: User, @Param('key') raw: string, @Body(new ZodPipe(adminSwitchSchema)) { off, note }: AdminSwitchInput) {
+  set(@CurrentAdmin() user: Admin, @Param('key') raw: string, @Body(new ZodPipe(adminSwitchSchema)) { off, note }: AdminSwitchInput) {
     const key = oneOf<SwitchKey>(raw, SWITCH_KEYS);
     if (!key) throw new BadRequestException({ error: 'unknown_switch', message: 'There is no such switch.' });
     return this.admin.setSwitch(user, key, off, note);
@@ -185,7 +216,7 @@ export class ReportsController {
 
 @Module({
   imports: [AuthModule, BillingModule, ClosingModule],
-  controllers: [AdminController, ReportsController],
-  providers: [AdminService, AdminGuard],
+  controllers: [AdminLoginController, AdminController, ReportsController],
+  providers: [AdminService, AdminAuthService, AdminGuard],
 })
 export class AdminModule {}

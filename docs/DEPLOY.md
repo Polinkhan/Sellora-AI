@@ -12,7 +12,7 @@ One server runs everything to start with: `deploy/compose.yml` starts the API, t
 
 ## First time
 
-You need a server in or near Singapore with Docker (4 GB memory or more, because it also builds the images), the domain on Cloudflare, and an SMS account. Everything else can start switched off.
+You need a server in or near Singapore with Docker (4 GB memory or more, because it also builds the images), the domain on Cloudflare, and an SMS account or a Zoho Mail mailbox for the sign-in codes. Everything else can start switched off.
 
 **1. Settings.** On the server, in a copy of this repository:
 
@@ -20,7 +20,7 @@ You need a server in or near Singapore with Docker (4 GB memory or more, because
 cp deploy/.env.example deploy/.env
 ```
 
-Fill in `DOMAIN`, the five random values, `PLATFORM_ADMINS` and `SMS_API_KEY`. Keep `ENCRYPTION_KEY` and `PHONE_HASH_SECRET` in a password manager too: without the first every seller has to connect their couriers and Facebook again, and a new second one empties the shared delivery history. The API refuses to start with a missing or development value and says which one.
+Fill in `DOMAIN`, the five random values, and `SMS_API_KEY` or the Zoho values below. Keep `ENCRYPTION_KEY` and `PHONE_HASH_SECRET` in a password manager too: without the first every seller has to connect their couriers and Facebook again, and a new second one empties the shared delivery history. The API refuses to start with a missing or development value and says which one.
 
 **2. DNS in Cloudflare.** Three `A` records to the server's address, all proxied: `example.com`, `*.example.com` and `origin.example.com`.
 
@@ -40,7 +40,13 @@ curl https://api.example.com/v1/health
 
 It answers `{"ok":true,"database":"up"}`. Open `https://app.example.com`, sign in and create a shop: it must open at its own address.
 
-**5. Lock the admin.** Put `admin.example.com` behind Cloudflare Access for your team's email addresses. An SMS code alone can be stolen with a copied SIM.
+**5. Open the admin, and lock it.** Add yourself; it asks for a password. Run it again when someone forgot theirs:
+
+```bash
+docker compose --env-file deploy/.env -f deploy/compose.yml exec api node dist/admin/create.js you@example.com
+```
+
+Then put `admin.example.com` behind Cloudflare Access for your team's email addresses. A password alone can be guessed or leak.
 
 **6. Backups.** Add this to the server's crontab (`crontab -e`), with your own path. It runs at 3:15 at night in Dhaka on a server set to UTC:
 
@@ -56,6 +62,8 @@ Change `deploy/.env`, then run the start command again.
 
 | What | Values | Also needed |
 | --- | --- | --- |
+| Sign-in codes by email | `EMAIL_PROVIDER=zoho`, `ZOHO_MAIL_USER`, `ZOHO_MAIL_PASSWORD` | A mailbox in Zoho Mail and an app password for it. `ZOHO_MAIL_HOST=smtppro.zoho.com` for a paid organisation with its own domain. Port 587, because many hosting companies block 465. Set up SPF and DKIM for the domain in Zoho, or codes land in spam |
+| Signing in without SMS | `SMS_PROVIDER=console` together with the row above | Sellers sign in by email only. Buyers aren't asked for a code, and staff can't be invited, because invitations go to phone numbers |
 | Photos in R2 | `MEDIA_STORAGE=s3`, `S3_*`, `MEDIA_PUBLIC_URL` | A bucket with a public address such as `media.example.com`. Do this before the first real shop: photos already on the server don't move by themselves |
 | AI | `AI_PROVIDER=claude`, `ANTHROPIC_API_KEY` | Run the evaluation in [PHASE-2.md](PHASE-2.md) first. `AI_DAILY_USD` and `AI_SHOP_MONTHLY_USD` stop runaway costs |
 | Better pictures | `IMAGE_PROVIDER=photoroom`, `PHOTOROOM_API_KEY` | |

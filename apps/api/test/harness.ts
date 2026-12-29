@@ -7,6 +7,7 @@ import { AppModule } from '../src/app.module';
 import { AuthService } from '../src/auth/auth.service';
 import { configureApp } from '../src/bootstrap';
 import { SESSION_COOKIE } from '../src/config';
+import { ConsoleEmailProvider } from '../src/email/email';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { ConsoleSmsProvider } from '../src/sms/sms';
 
@@ -25,13 +26,14 @@ export async function startApp() {
   await app.init();
   const prisma = app.get(PrismaService);
   const sms = app.get(ConsoleSmsProvider);
+  const email = app.get(ConsoleEmailProvider);
   const http = () => request(app.getHttpServer());
   let keys = 0;
 
   async function signIn(phone: string): Promise<string> {
-    await app.get(AuthService).requestOtp(phone);
+    await app.get(AuthService).requestOtp({ phone });
     const code = /(\d{6})/.exec(sms.sent.at(-1)?.text ?? '')?.[1] ?? '';
-    const { token } = await app.get(AuthService).verifyOtp(phone, code, 'test');
+    const { token } = await app.get(AuthService).verifyOtp({ phone }, code, 'test');
     return `${SESSION_COOKIE}=${token}`;
   }
 
@@ -54,6 +56,7 @@ export async function startApp() {
     app,
     prisma,
     sms,
+    email,
     http,
     signIn,
     newSeller,
@@ -68,6 +71,7 @@ export async function startApp() {
       await prisma.webhookEvent.deleteMany();
       await prisma.auditLog.deleteMany();
       sms.sent.length = 0;
+      email.sent.length = 0;
     },
     setPlan: (who: Seller, plan: Plan) => prisma.subscription.update({ where: { shopId: who.shopId }, data: { plan, status: 'active' } }),
     newProduct: async (who: Seller, data: object = {}) =>

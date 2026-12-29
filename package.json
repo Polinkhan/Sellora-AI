@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "pnpm db:up && . ./scripts/env.sh && turbo run dev",
     "demo": "pnpm db:up && . ./scripts/env.sh && turbo run build --filter=@sellora/shared --filter=@sellora/db && pnpm --filter @sellora/db migrate:deploy && pnpm --filter @sellora/api demo",
+    "admin:create": ". ./scripts/env.sh && pnpm --filter @sellora/api admin:create",
     "build": ". ./scripts/env.sh && turbo run build",
     "start": "pnpm db:up && . ./scripts/env.sh && pnpm --parallel --filter \"./apps/*\" run start",
     "typecheck": "turbo run typecheck",

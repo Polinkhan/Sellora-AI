@@ -34,7 +34,7 @@ function Shops() {
     <>
       <PageHeader title="Shops" note={data ? `${data.total.toLocaleString('en')} found` : undefined} />
       <div className="flex flex-wrap gap-3">
-        <input type="search" aria-label="Search" placeholder="Name, link, domain or owner's phone" value={q} onChange={(e) => setQ(e.target.value)} className={`${inputClass} min-w-0 sm:!w-auto sm:flex-1`} />
+        <input type="search" aria-label="Search" placeholder="Name, link, domain, owner's phone or email" value={q} onChange={(e) => setQ(e.target.value)} className={`${inputClass} min-w-0 sm:!w-auto sm:flex-1`} />
         <select aria-label="Status" value={params.get('status') ?? ''} onChange={(e) => go({ status: e.target.value })} className={select}>
           <option value="">Any status</option>
           {Object.entries(STATUS_NAMES).map(([k, name]) => <option key={k} value={k}>{name}</option>)}

@@ -231,7 +231,7 @@ export type CustomerDetail = {
 };
 
 export type Staff = {
-  members: { id: string; name: string | null; phone: string; role: string }[];
+  members: { id: string; name: string | null; phone: string | null; email: string | null; role: string }[];
   invites: { id: string; phone: string; role: StaffRole; expiresAt: string }[];
 };
 

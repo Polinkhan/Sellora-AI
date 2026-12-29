@@ -12,13 +12,13 @@ import { useShop } from '@/lib/shop';
 export default function MorePage() {
   const t = useT();
   const { language } = useLanguage();
-  const { shop, phone } = useShop();
+  const { shop, contact } = useShop();
   const nav = useNav();
   const signOut = useSignOut();
   const row = 'flex min-h-14 w-full items-center gap-4 px-5 text-left text-[17px] transition-colors hover:bg-field';
   return (
     <>
-      <PageHeader title={t('More')} note={phone} />
+      <PageHeader title={t('More')} note={contact} />
       <ThemeChoice />
       <ul className="card overflow-hidden py-1.5">
         {nav.filter((i) => !i.tab).map((i) => (

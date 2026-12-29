@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, Inject } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { type Payment, type Prisma, type Subscription, type User } from '@sellora/db';
 import {
   CREDIT_TOPUP,
@@ -19,13 +19,12 @@ import {
 import { SwitchesService } from '../admin/switches.service';
 import { lockShop } from '../common/lock';
 import { OutsideError } from '../common/outside';
-import { smsReady } from '../codes/codes.service';
 import { config } from '../config';
 import { CreditsService } from '../credits/credits.service';
 import { JobsService } from '../jobs/jobs.service';
 import { PlansService } from '../plans/plans.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { SMS_PROVIDER, type SmsProvider } from '../sms/sms';
+import { NoticesService } from '../codes/notices.service';
 import { PayProvider } from './payments';
 
 type Tx = Prisma.TransactionClient;
@@ -43,7 +42,7 @@ export class BillingService {
     private readonly pay: PayProvider,
     private readonly credits: CreditsService,
     private readonly plans: PlansService,
-    @Inject(SMS_PROVIDER) private readonly sms: SmsProvider,
+    private readonly notices: NoticesService,
     private readonly switches: SwitchesService,
     jobs: JobsService,
   ) {
@@ -94,11 +93,14 @@ export class BillingService {
     const sub = await this.prisma.subscription.findUniqueOrThrow({ where: { shopId }, include: { shop: true } });
     if (sub.parentId) throw new BadRequestException({ error: 'covered', message: 'Your other shop pays for this one. Change the plan there.' });
     const price = this.price(sub, input);
+    // The payment company insists on a number. People who signed up with an email may not have given one.
+    const phone = user.phone ?? sub.shop.contactPhone;
+    if (!phone) throw new BadRequestException({ error: 'phone_needed', message: 'The payment page needs a mobile number. Add one in Settings first.' });
     // An older payment page left open could still be paid. The price worked out for it may no longer be right.
     await this.prisma.payment.updateMany({ where: { shopId, status: 'pending', kind: input.kind }, data: { status: 'cancelled' } });
     const payment = await this.prisma.payment.create({ data: { shopId, kind: input.kind, createdById: user.id, ...price } });
     try {
-      const url = await this.pay.start({ id: payment.id, amount: payment.amount, title: title(payment), customer: { name: user.name || sub.shop.name, phone: user.phone } });
+      const url = await this.pay.start({ id: payment.id, amount: payment.amount, title: title(payment), customer: { name: user.name || sub.shop.name, phone } });
       return { id: payment.id, url };
     } catch (e) {
       await this.prisma.payment.update({ where: { id: payment.id }, data: { status: 'failed', problem: String(e).slice(0, 300) } });
@@ -276,10 +278,10 @@ export class BillingService {
     }
   }
 
-  /** One SMS for each step, in the daytime. */
+  /** One message for each step, in the daytime. */
   private async remind(now: Date) {
     const hour = new Date(now.getTime() + 6 * 60 * MINUTE).getUTCHours();
-    if (!smsReady() || hour < 10 || hour >= 20) return;
+    if (hour < 10 || hour >= 20) return;
     const soon = new Date(now.getTime() + REMIND_DAYS[0] * DAY_MS);
     const subs = await this.prisma.subscription.findMany({
       where: { parentId: null, shop: { deleteAt: null }, OR: [{ status: { in: ['trial', 'active'] }, periodEnd: { lte: soon } }, { status: 'grace', reminded: { not: 'grace' } }, { status: 'expired', reminded: { not: 'paused' } }] },
@@ -290,7 +292,7 @@ export class BillingService {
       const days = Math.ceil((sub.periodEnd.getTime() - now.getTime()) / DAY_MS);
       const step = sub.status === 'grace' ? 'grace' : sub.status === 'expired' ? 'paused' : days <= REMIND_DAYS[1] ? '3' : sub.status === 'trial' ? '' : '7';
       const owner = sub.shop.members[0]?.user;
-      if (!step || !owner) continue;
+      if (!step || !owner || !this.notices.canReach(owner)) continue;
       const { count } = await this.prisma.subscription.updateMany({ where: { id: sub.id, reminded: { not: step } }, data: { reminded: step } });
       if (!count) continue;
       const bn = owner.language === 'bn';
@@ -298,13 +300,19 @@ export class BillingService {
       const [end, pause] = [day(sub.periodEnd), day(new Date(sub.periodEnd.getTime() + GRACE_DAYS * DAY_MS))];
       const link = `${config().CONSOLE_URL}/settings/plan`;
       const { name } = sub.shop;
-      const text =
+      const sms =
         step === 'paused'
           ? bn ? `Sellora AI: ${name} এখন বন্ধ আছে। আপনার সব তথ্য আছে। চালু করতে পেমেন্ট করুন: ${link}` : `Sellora AI: ${name} is paused. Your data is safe. Pay to open it again: ${link}`
           : step === 'grace'
             ? bn ? `Sellora AI: ${name}-এর মেয়াদ শেষ হয়েছে। ${pause}-এর মধ্যে পেমেন্ট না করলে দোকান বন্ধ হবে: ${link}` : `Sellora AI: the plan of ${name} has ended. Pay by ${pause}, or the shop is paused: ${link}`
             : bn ? `Sellora AI: ${name}-এর মেয়াদ ${end} শেষ হবে। এখানে পেমেন্ট করুন: ${link}` : `Sellora AI: the plan of ${name} ends on ${end}. Pay here: ${link}`;
-      await this.sms.send(owner.phone, text).catch((e) => this.logger.error(`Reminder for ${sub.shopId}: ${e}`));
+      const mail =
+        step === 'paused'
+          ? bn ? { title: `${name} এখন বন্ধ আছে`, body: 'আপনার সব তথ্য আছে। পেমেন্ট করলেই দোকান আবার চালু হবে।', action: 'দোকান চালু করুন' } : { title: `${name} is paused`, body: 'Your data is safe. Pay for a plan and the shop opens again.', action: 'Open it again' }
+          : step === 'grace'
+            ? bn ? { title: `${name}-এর মেয়াদ শেষ হয়েছে`, body: `${pause}-এর মধ্যে পেমেন্ট না করলে দোকান বন্ধ হবে।`, action: 'পেমেন্ট করুন' } : { title: `The plan of ${name} has ended`, body: `Pay by ${pause}, or the shop is paused.`, action: 'Pay now' }
+            : bn ? { title: `${name}-এর মেয়াদ ${end} শেষ হবে`, body: 'দোকান চালু রাখতে তার আগে পেমেন্ট করুন। নিজে থেকে কোনো টাকা কাটে না।', action: 'পেমেন্ট করুন' } : { title: `The plan of ${name} ends on ${end}`, body: 'Pay before then to keep the shop open. Nothing is charged by itself.', action: 'Pay now' };
+      await this.notices.send(owner, { sms, mail: { ...mail, language: owner.language, link } }).catch((e) => this.logger.error(`Reminder for ${sub.shopId}: ${e}`));
     }
   }
 }

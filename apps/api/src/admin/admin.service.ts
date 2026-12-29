@@ -1,6 +1,6 @@
 import { ClosingService } from '../closing/closing.service';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, type User } from '@sellora/db';
+import { Prisma, type Admin } from '@sellora/db';
 import { DAY_MS, PLANS, dhakaMonthStart, type AdminExtendInput, type AdminGiftInput, type AdminPlanInput, type Plan, type SwitchKey } from '@sellora/shared';
 import { BillingService, paymentView } from '../billing/billing.service';
 import { lockShop } from '../common/lock';
@@ -73,6 +73,7 @@ export class AdminService {
               { host: { contains: term.toLowerCase() } },
               { id: term },
               { members: { some: { role: 'owner', user: { phone: { contains: term.replace(/^\+?88/, '') } } } } },
+              { members: { some: { role: 'owner', user: { email: { contains: term, mode: 'insensitive' } } } } },
             ],
           }
         : {}),
@@ -86,7 +87,7 @@ export class AdminService {
     return {
       total,
       pages: Math.ceil(total / PAGE),
-      shops: rows.map((s) => ({ id: s.id, name: s.name, subdomain: s.subdomain, url: shopUrl(s), owner: s.members[0]?.user.phone ?? null, suspended: s.status !== 'active', plan: s.subscription?.plan, status: s.subscription?.status, covered: !!s.subscription?.parentId, periodEnd: s.subscription?.periodEnd, products: s._count.products, orders: s._count.orders, createdAt: s.createdAt })),
+      shops: rows.map((s) => ({ id: s.id, name: s.name, subdomain: s.subdomain, url: shopUrl(s), owner: s.members[0]?.user.phone ?? s.members[0]?.user.email ?? null, suspended: s.status !== 'active', plan: s.subscription?.plan, status: s.subscription?.status, covered: !!s.subscription?.parentId, periodEnd: s.subscription?.periodEnd, products: s._count.products, orders: s._count.orders, createdAt: s.createdAt })),
     };
   }
 
@@ -118,7 +119,7 @@ export class AdminService {
       subscription: { plan: sub.plan, status: sub.status, cycle: sub.cycle, periodEnd: sub.periodEnd, nextPlan: sub.nextPlan },
       parent,
       children,
-      members: shop.members.map((m) => ({ role: m.role, name: m.user.name, phone: m.user.phone })),
+      members: shop.members.map((m) => ({ role: m.role, name: m.user.name, phone: m.user.phone, email: m.user.email })),
       channels: shop.channels,
       counts: { ...shop._count, orders30 },
       credits: balance,
@@ -130,7 +131,7 @@ export class AdminService {
     };
   }
 
-  async setSuspended(admin: User, id: string, suspended: boolean, note: string) {
+  async setSuspended(admin: Admin, id: string, suspended: boolean, note: string) {
     const { count } = await this.prisma.shop.updateMany({ where: { id }, data: { status: suspended ? 'suspended' : 'active' } });
     if (!count) throw new NotFoundException({ error: 'shop_not_found', message: 'Shop not found.' });
     await this.log(admin, id, suspended ? 'suspended' : 'reactivated', note);
@@ -138,7 +139,7 @@ export class AdminService {
   }
 
   /** For shops nobody has paid for in a long time. The owner gets an SMS and 30 days to come back. */
-  async scheduleDeletion(admin: User, id: string, note: string) {
+  async scheduleDeletion(admin: Admin, id: string, note: string) {
     const shop = await this.shop(id);
     if (!shop.suspended && shop.subscription.status !== 'expired') throw new ConflictException({ error: 'in_use', message: 'Only a paused shop or one we closed can be deleted.' });
     await this.closing.schedule(id, admin, { by: 'Sellora AI' });
@@ -146,14 +147,14 @@ export class AdminService {
     return this.shop(id);
   }
 
-  async cancelDeletion(admin: User, id: string, note: string) {
+  async cancelDeletion(admin: Admin, id: string, note: string) {
     await this.closing.reopen(id, admin);
     await this.log(admin, id, 'deletion_cancelled', note);
     return this.shop(id);
   }
 
   /** Moves the end of the current period, either way. A paused shop opens again when that puts it in the future. */
-  async extend(admin: User, id: string, { days, note }: AdminExtendInput) {
+  async extend(admin: Admin, id: string, { days, note }: AdminExtendInput) {
     await this.change(id, (sub) => {
       const from = days > 0 ? Math.max(sub.periodEnd.getTime(), Date.now()) : sub.periodEnd.getTime();
       const periodEnd = new Date(from + days * DAY_MS);
@@ -164,7 +165,7 @@ export class AdminService {
     return this.shop(id);
   }
 
-  async setPlan(admin: User, id: string, { plan, note }: AdminPlanInput) {
+  async setPlan(admin: Admin, id: string, { plan, note }: AdminPlanInput) {
     await this.change(id, () => ({ plan, nextPlan: null }));
     await this.log(admin, id, 'plan_changed', note, { plan });
     return this.shop(id);
@@ -181,7 +182,7 @@ export class AdminService {
     });
   }
 
-  async gift(admin: User, id: string, { credits, note }: AdminGiftInput) {
+  async gift(admin: Admin, id: string, { credits, note }: AdminGiftInput) {
     const shop = await this.shop(id);
     const payer = shop.parent?.id ?? id;
     await this.prisma.$transaction((tx) => this.credits.grant(tx, payer, 'gift', credits, new Date(Date.now() + GIFT_DAYS * DAY_MS)));
@@ -198,7 +199,7 @@ export class AdminService {
   }
 
   /** A person looked at the payment and it is good: the shop gets what it paid for. */
-  async approve(admin: User, id: string, note: string) {
+  async approve(admin: Admin, id: string, note: string) {
     const payment = await this.payment(id);
     if (payment.status !== 'review') throw new ConflictException({ error: 'not_in_review', message: 'This payment is not waiting for a check.' });
     await this.prisma.$transaction((tx) => this.billing.apply(tx, payment, {}, { id, status: 'review' }, true));
@@ -209,7 +210,7 @@ export class AdminService {
   }
 
   /** Only writes it down: the money goes back in the SSLCommerz panel, and the plan is changed by hand. */
-  async refund(admin: User, id: string, note: string) {
+  async refund(admin: Admin, id: string, note: string) {
     const payment = await this.payment(id);
     const { count } = await this.prisma.payment.updateMany({ where: { id, status: { in: ['paid', 'review'] } }, data: { status: 'refunded', problem: note } });
     if (!count) throw new BadRequestException({ error: 'not_paid', message: 'Only a payment that arrived can be refunded.' });
@@ -250,7 +251,7 @@ export class AdminService {
     return rows.map(({ shop, ...r }) => ({ ...r, shop: { name: shop.name, url: shopUrl(shop), suspended: shop.status !== 'active' } }));
   }
 
-  async closeReport(admin: User, id: string, note: string) {
+  async closeReport(admin: Admin, id: string, note: string) {
     const report = await this.prisma.report.findUnique({ where: { id } });
     if (!report) throw new NotFoundException({ error: 'report_not_found', message: 'Report not found.' });
     await this.prisma.report.updateMany({ where: { id, closedAt: null }, data: { answer: note, closedAt: new Date(), closedById: admin.id } });
@@ -258,7 +259,7 @@ export class AdminService {
     return { ok: true };
   }
 
-  async setSwitch(admin: User, key: SwitchKey, off: boolean, note: string) {
+  async setSwitch(admin: Admin, key: SwitchKey, off: boolean, note: string) {
     await this.switches.set(key, off, note);
     await this.log(admin, null, off ? 'switched_off' : 'switched_on', note, { key });
     return this.switches.list();
@@ -272,11 +273,12 @@ export class AdminService {
   }
 
   private async names(ids: (string | null)[]) {
-    const users = await this.prisma.user.findMany({ where: { id: { in: [...new Set(ids.filter((id): id is string => !!id))] } } });
-    return new Map(users.map((u) => [u.id, u.name || u.phone]));
+    const where = { id: { in: [...new Set(ids.filter((id): id is string => !!id))] } };
+    const [users, admins] = await Promise.all([this.prisma.user.findMany({ where }), this.prisma.admin.findMany({ where, select: { id: true, email: true } })]);
+    return new Map([...users.map((u) => [u.id, u.name || u.phone || u.email] as const), ...admins.map((a) => [a.id, a.email] as const)]);
   }
 
-  async log(admin: User, shopId: string | null, action: string, note: string, more: Prisma.InputJsonObject = {}) {
+  async log(admin: Admin, shopId: string | null, action: string, note: string, more: Prisma.InputJsonObject = {}) {
     await this.prisma.auditLog.create({ data: { shopId, actorId: admin.id, action: `admin.${action}`, entity: 'shop', entityId: shopId, data: { note, ...more } } });
   }
 }

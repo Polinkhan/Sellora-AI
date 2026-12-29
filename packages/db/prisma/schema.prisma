@@ -61,9 +61,10 @@ enum SubscriptionStatus {
 
 model User {
   id          String       @id @default(cuid())
-  phone       String       @unique
-  name        String?
+  /// Someone signs in with either of these, and has at least one. Both are only ever saved after a code sent there came back.
+  phone       String?      @unique
   email       String?      @unique
+  name        String?
   language    Language     @default(en)
   sellerType  SellerType?
   createdAt   DateTime     @default(now())
@@ -77,13 +78,16 @@ model User {
 enum CodePurpose {
   login
   order
+  /// Adding a phone or an email to an account.
+  contact
 }
 
-/// One-time codes sent by SMS. Only a keyed hash of the code is stored.
+/// One-time codes sent by SMS or email, never both. Only a keyed hash of the code is stored.
 /// A code works for its own purpose only: one sent to a buyer can never sign anyone in.
 model OtpCode {
   id         String      @id @default(cuid())
-  phone      String
+  phone      String?
+  email      String?
   purpose    CodePurpose @default(login)
   /// The shop whose order asked for the code.
   shopId     String?
@@ -94,6 +98,7 @@ model OtpCode {
   createdAt  DateTime  @default(now())
 
   @@index([phone, createdAt])
+  @@index([email, createdAt])
   @@index([shopId, createdAt])
   @@map("otp_codes")
 }
@@ -110,6 +115,31 @@ model Session {
 
   @@index([userId])
   @@map("sessions")
+}
+
+/// The Sellora AI team, made with `pnpm admin:create`. Apart from sellers on purpose.
+model Admin {
+  id        String         @id @default(cuid())
+  email     String         @unique
+  /// salt.hash
+  password  String
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  sessions  AdminSession[]
+
+  @@map("admins")
+}
+
+model AdminSession {
+  id        String   @id @default(cuid())
+  adminId   String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@map("admin_sessions")
 }
 
 model Shop {

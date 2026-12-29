@@ -30,7 +30,7 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   async requestOtp(@Body(new ZodPipe(requestOtpSchema)) body: RequestOtpInput, @Req() req: Request) {
     await this.human.require(body.human, req.ip);
-    return this.auth.requestOtp(body.phone);
+    return this.auth.requestOtp(body.contact, body.language);
   }
 
   @Post('otp/verify')
@@ -41,7 +41,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { user, token, isNewUser } = await this.auth.verifyOtp(body.phone, body.code, req.headers['user-agent']);
+    const { user, token, isNewUser } = await this.auth.verifyOtp(body.contact, body.code, req.headers['user-agent']);
     res.cookie(SESSION_COOKIE, token, {
       httpOnly: true,
       sameSite: 'lax',
@@ -64,6 +64,24 @@ export class AuthController {
     return this.publicUser(await this.prisma.user.update({ where: { id: user.id }, data: body }));
   }
 
+  /** Adds a phone or an email to sign in with, after a code sent there. */
+  @Post('contact/request')
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  async requestContact(@CurrentUser() user: User, @Body(new ZodPipe(requestOtpSchema)) body: RequestOtpInput, @Req() req: Request) {
+    await this.human.require(body.human, req.ip);
+    return this.auth.requestContact(user, body.contact);
+  }
+
+  @Post('contact/verify')
+  @HttpCode(200)
+  @UseGuards(SessionGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async addContact(@CurrentUser() user: User, @Body(new ZodPipe(verifyOtpSchema)) body: VerifyOtpInput) {
+    return this.publicUser(await this.auth.addContact(user, body.contact, body.code));
+  }
+
   @Post('logout')
   @HttpCode(204)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
@@ -81,7 +99,7 @@ export class AuthController {
   }
 
   private publicUser(user: User) {
-    return { id: user.id, phone: user.phone, name: user.name, language: user.language, sellerType: user.sellerType };
+    return { id: user.id, phone: user.phone, email: user.email, name: user.name, language: user.language, sellerType: user.sellerType };
   }
 
   private async shopsFor(userId: string) {

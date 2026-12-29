@@ -22,16 +22,39 @@ export const phoneSchema = z
     return phone;
   });
 
-export const requestOtpSchema = z.object({
-  phone: phoneSchema,
-  /** From Cloudflare Turnstile, when it is on. */
-  human: z.string().max(3000).default(''),
-});
+export const emailSchema = z.string().trim().toLowerCase().max(254, 'Enter an email address, like name@example.com.').email('Enter an email address, like name@example.com.');
 
-export const verifyOtpSchema = z.object({
-  phone: phoneSchema,
-  code: z.string().regex(/^\d{6}$/, 'The code has 6 digits.'),
-});
+/** Where a code goes. Never both, and never neither. */
+export type Contact = { phone: string; email?: undefined } | { email: string; phone?: undefined };
+
+const contactFields = { phone: phoneSchema.optional(), email: emailSchema.optional() };
+
+function toContact({ phone, email }: { phone?: string; email?: string }, ctx: z.RefinementCtx): Contact {
+  if (phone && !email) return { phone };
+  if (email && !phone) return { email };
+  ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['phone'], message: 'Enter a mobile number or an email address.' });
+  return z.NEVER;
+}
+
+export const requestOtpSchema = z
+  .object({
+    ...contactFields,
+    /** From Cloudflare Turnstile, when it is on. */
+    human: z.string().max(3000).default(''),
+    /** For the email. SMS are in English. */
+    language: languageSchema.default('en'),
+  })
+  .transform(({ human, language, ...rest }, ctx) => ({ contact: toContact(rest, ctx), human, language }));
+
+export const verifyOtpSchema = z
+  .object({ ...contactFields, code: z.string().regex(/^\d{6}$/, 'The code has 6 digits.') })
+  .transform(({ code, ...rest }, ctx) => ({ contact: toContact(rest, ctx), code }));
+
+/** Hides most of an address in logs: na***@example.com. */
+export function maskEmail(email: string): string {
+  const at = email.lastIndexOf('@');
+  return `${email.slice(0, Math.min(2, at - 1))}***${email.slice(at)}`;
+}
 
 export const subdomainSchema = z
   .string()

@@ -128,7 +128,7 @@ export class OrdersService {
       );
     } catch (e) {
       if (!(e instanceof CodeNeeded)) throw e;
-      await this.codes.send(target, (c) => `${c} is your code to confirm your order at ${shop.name}. It expires in ${OTP_TTL_MINUTES} minutes.`);
+      await this.codes.send(target, { text: (c) => `${c} is your code to confirm your order at ${shop.name}. It expires in ${OTP_TTL_MINUTES} minutes.` });
       throw new ConflictException({ error: 'verify_phone', message: 'We sent a code to your phone to confirm this order.' });
     }
   }

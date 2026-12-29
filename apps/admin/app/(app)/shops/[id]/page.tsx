@@ -51,7 +51,7 @@ export default function ShopPage() {
             <div className={row}><dt className="text-muted">Posts</dt><dd>{s.counts.posts}</dd></div>
             {s.domain && <div className={row}><dt className="text-muted">Own domain</dt><dd>{s.domain.host}, {s.domain.status}</dd></div>}
             {s.channels.map((c, i) => <div key={i} className={row}><dt className="text-muted">{c.kind === 'facebook' ? 'Facebook Page' : 'WhatsApp'}</dt><dd className="text-right">{c.name}{c.problem && <span className="block font-normal text-danger">{c.problem}</span>}</dd></div>)}
-            {s.members.map((m) => <div key={m.phone} className={row}><dt className="text-muted">{ROLES[m.role]}</dt><dd>{m.name && `${m.name}, `}{m.phone}</dd></div>)}
+            {s.members.map((m) => <div key={m.phone ?? m.email} className={row}><dt className="text-muted">{ROLES[m.role]}</dt><dd>{[m.name, m.phone, m.email].filter(Boolean).join(', ')}</dd></div>)}
           </dl>
         </Card>
         <Card title="Payments">

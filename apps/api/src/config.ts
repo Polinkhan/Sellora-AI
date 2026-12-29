@@ -13,8 +13,6 @@ const envSchema = z
     SESSION_SECRET: z.string().min(16),
     /** Keys the hashed phone numbers in the shared delivery history. Changing it empties that history. */
     PHONE_HASH_SECRET: z.string().min(16).default(DEV_PHONE_SECRET),
-    /** Phones of the Sellora AI team, with commas. They sign in at ADMIN_URL with the same SMS code as sellers. */
-    PLATFORM_ADMINS: z.string().default('').transform((v) => v.split(',').map((p) => p.trim()).filter(Boolean)),
     ADMIN_URL: z.string().url().default('http://localhost:3002'),
     /**
      * How many proxies stand in front of the API (load balancer, Cloudflare). The limits per address read the
@@ -47,6 +45,18 @@ const envSchema = z
     SMS_API_KEY: z.string().default(''),
     /** An approved sender name. Empty = the SMS company's own number. */
     SMS_SENDER_ID: z.string().default(''),
+    /** console = printed in the API log, nothing is sent. zoho = Zoho Mail, needs a user and password. */
+    EMAIL_PROVIDER: z.enum(['console', 'zoho']).default('console'),
+    /** smtppro.zoho.com for paid organisations with their own domain. Accounts outside the US centre use .eu, .in and so on. */
+    ZOHO_MAIL_HOST: z.string().regex(/^smtp(pro)?\.zoho(cloud)?\.[a-z.]+$/, 'Use a Zoho server, like smtp.zoho.com').default('smtp.zoho.com'),
+    /** 587, or 465. Always encrypted. Many hosting companies block 465. */
+    ZOHO_MAIL_PORT: z.coerce.number().int().refine((p) => p === 587 || p === 465, 'Use 587 or 465').default(587),
+    /** The full address of the mailbox. */
+    ZOHO_MAIL_USER: z.string().default(''),
+    /** An app password from Zoho's security settings, not the one for signing in. */
+    ZOHO_MAIL_PASSWORD: z.string().default(''),
+    /** The sender. Zoho only takes the mailbox itself or one of its aliases. Empty = the mailbox. */
+    EMAIL_FROM: z.string().default(''),
     /** Where storefronts live: <shop>.<this>. */
     STOREFRONT_ROOT_DOMAIN: z.string().min(1).default('localhost:3001'),
     /** claude = the real AI (needs ANTHROPIC_API_KEY). sample = made-up answers for development. off = AI hidden. */
@@ -84,7 +94,8 @@ const envSchema = z
   })
   .refine((env) => env.MEDIA_STORAGE !== 's3' || (/^https?:\/\//.test(env.S3_ENDPOINT) && env.S3_BUCKET && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY), { path: ['MEDIA_STORAGE'], message: 's3 needs S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY' })
   .refine((env) => env.SMS_PROVIDER !== 'alpha' || env.SMS_API_KEY, { path: ['SMS_API_KEY'], message: 'Required with SMS_PROVIDER=alpha' })
-  .refine((env) => env.NODE_ENV !== 'production' || env.SMS_PROVIDER !== 'console', { path: ['SMS_PROVIDER'], message: 'Set a real SMS company in production, or nobody can sign in' })
+  .refine((env) => env.EMAIL_PROVIDER !== 'zoho' || (env.ZOHO_MAIL_USER.includes('@') && env.ZOHO_MAIL_PASSWORD), { path: ['EMAIL_PROVIDER'], message: 'zoho needs ZOHO_MAIL_USER (the full address) and ZOHO_MAIL_PASSWORD' })
+  .refine((env) => env.NODE_ENV !== 'production' || env.SMS_PROVIDER !== 'console' || env.EMAIL_PROVIDER !== 'console', { path: ['SMS_PROVIDER'], message: 'Set a real SMS company or EMAIL_PROVIDER=zoho in production, or nobody can sign in' })
   .refine((env) => env.DOMAINS_PROVIDER !== 'cloudflare' || (env.CLOUDFLARE_ZONE_ID && env.CLOUDFLARE_API_TOKEN), { path: ['DOMAINS_PROVIDER'], message: 'cloudflare needs CLOUDFLARE_ZONE_ID and CLOUDFLARE_API_TOKEN' })
   .refine((env) => env.NODE_ENV !== 'production' || env.DOMAINS_PROVIDER !== 'mock', { path: ['DOMAINS_PROVIDER'], message: 'Set dns, cloudflare or off in production' })
   .refine((env) => env.PAYMENTS_PROVIDER !== 'sslcommerz' || (env.SSLCOMMERZ_STORE_ID && env.SSLCOMMERZ_STORE_PASSWORD), { path: ['PAYMENTS_PROVIDER'], message: 'sslcommerz needs SSLCOMMERZ_STORE_ID and SSLCOMMERZ_STORE_PASSWORD' })
@@ -133,15 +144,18 @@ export function shopUrl({ subdomain, host }: { subdomain: string; host: string |
 
 export const SESSION_COOKIE = 'sellora_session';
 export const SESSION_DAYS = 30;
+/** Only sent to /v1/admin. */
+export const ADMIN_COOKIE = 'sellora_admin';
+export const ADMIN_SESSION_DAYS = 7;
 export const OTP_TTL_MINUTES = 5;
 export const OTP_MAX_ATTEMPTS = 5;
 export const OTP_MAX_PER_WINDOW = 3;
 export const OTP_WINDOW_MINUTES = 10;
 /** With 5 tries per code, this keeps guessing someone's login code hopeless. */
-export const LOGIN_CODES_PER_PHONE_DAY = 12;
+export const LOGIN_CODES_PER_DAY = 12;
 /** Limits on codes sent to buyers, because every SMS costs money and reaches someone's phone. */
 export const ORDER_CODES_PER_PHONE_DAY = 6;
 export const ORDER_CODES_PER_SHOP_DAY = 200;
 /** The console promises sellers the first of these. */
 export const INCOMPLETE_KEEP_DAYS = 30;
-export const SMS_CODE_KEEP_DAYS = 2;
+export const CODE_KEEP_DAYS = 2;

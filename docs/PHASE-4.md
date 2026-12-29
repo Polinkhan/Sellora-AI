@@ -59,7 +59,7 @@ The record must be a CNAME that names the shop's own subdomain. That proves who 
 - [x] Switches that stop new shops, AI, Facebook posts, WhatsApp or payments for everyone within seconds
 - [x] Every change needs a reason and goes in a log
 
-Access: the phones in `PLATFORM_ADMINS` sign in with the same SMS code as sellers. For everyone else the admin API answers 404. In production put the admin site behind one more lock, such as Cloudflare Access, because an SMS code alone can be stolen with a copied SIM. The admin shows shops and money; buyers' names, orders and messages are not in it.
+Access: the team signs in with an email and password, kept apart from sellers in the `admins` table, with only a hash of the password. `pnpm admin:create you@example.com` adds someone or resets a forgotten password. They change it themselves under Password, which signs them out everywhere else. A seller's session never opens the admin. In production put the admin site behind one more lock, such as Cloudflare Access, because a password alone can be guessed or leak. The admin shows shops and money; buyers' names, orders and messages are not in it.
 
 Refunds are only written down here. The money goes back in the SSLCommerz panel.
 
@@ -91,7 +91,7 @@ A test looks through every table that has a `shopId`, so a table added later is 
 
 ## SMS
 
-`SMS_PROVIDER=alpha` sends through [Alpha SMS](https://sms.net.bd/api) with `SMS_API_KEY`, and `SMS_SENDER_ID` for an approved sender name. Production refuses `console`. Another company needs one small class like `apps/api/src/sms/alpha.ts`.
+`SMS_PROVIDER=alpha` sends through [Alpha SMS](https://sms.net.bd/api) with `SMS_API_KEY`, and `SMS_SENDER_ID` for an approved sender name. Production refuses `console`, unless sign-in codes go by email (`EMAIL_PROVIDER=zoho`). Another company needs one small class like `apps/api/src/sms/alpha.ts`.
 
 ## Security review
 

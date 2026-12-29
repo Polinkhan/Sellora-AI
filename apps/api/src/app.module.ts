@@ -16,6 +16,7 @@ import { MediaModule } from './media/media.module';
 import { BillingModule } from './billing/billing.module';
 import { DiscountsModule } from './discounts/discounts.module';
 import { DomainsModule } from './domains/domains.module';
+import { EmailModule } from './email/email';
 import { MetaModule } from './meta/meta.module';
 import { OrdersModule } from './orders/orders.module';
 import { PagesModule } from './pages/pages.module';
@@ -35,6 +36,7 @@ import { SmsModule } from './sms/sms';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     PrismaModule,
     SmsModule,
+    EmailModule,
     CodesModule,
     PlansModule,
     SwitchesModule,

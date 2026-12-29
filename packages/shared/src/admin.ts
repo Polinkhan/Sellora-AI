@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { emailSchema } from './schemas';
 import { phoneSchema } from './schemas';
 
 export const REPORT_REASONS = ['fake', 'not_delivered', 'forbidden', 'copied', 'other'] as const;
@@ -41,3 +42,14 @@ export type AdminExtendInput = z.infer<typeof adminExtendSchema>;
 export type AdminGiftInput = z.infer<typeof adminGiftSchema>;
 export type AdminPlanInput = z.infer<typeof adminPlanSchema>;
 export type AdminSwitchInput = z.infer<typeof adminSwitchSchema>;
+
+export const adminLoginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, 'Enter your password.').max(200),
+  /** From Cloudflare Turnstile, when it is on. */
+  human: z.string().max(3000).default(''),
+});
+export const newPasswordSchema = z.string().min(10, 'Use at least 10 characters.').max(200, 'Use 200 characters or fewer.');
+export const adminPasswordSchema = z.object({ current: z.string().min(1, 'Enter your current password.').max(200), next: newPasswordSchema });
+export type AdminPasswordInput = z.infer<typeof adminPasswordSchema>;
+export type AdminLoginInput = z.infer<typeof adminLoginSchema>;

@@ -3,7 +3,7 @@ import type { CorsOptions } from '@nestjs/common/interfaces/external/cors-option
 import cookieParser from 'cookie-parser';
 import type { NextFunction, Request, Response } from 'express';
 import { shopScope } from './prisma/shop-scope';
-import { SESSION_COOKIE, config } from './config';
+import { ADMIN_COOKIE, SESSION_COOKIE, config } from './config';
 
 /** Everything here is data for programs, so no page may frame it or run scripts from it. */
 function headers(_req: Request, res: Response, next: NextFunction) {
@@ -21,7 +21,7 @@ function headers(_req: Request, res: Response, next: NextFunction) {
 function ownSitesOnly(req: Request, res: Response, next: NextFunction) {
   const { origin } = req.headers;
   const reads = req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS';
-  if (reads || !origin || !req.cookies?.[SESSION_COOKIE] || /^\/v1\/(public|webhooks)\//.test(req.path) || [config().CONSOLE_URL, config().ADMIN_URL].includes(origin)) return next();
+  if (reads || !origin || !(req.cookies?.[SESSION_COOKIE] || req.cookies?.[ADMIN_COOKIE]) || /^\/v1\/(public|webhooks)\//.test(req.path) || [config().CONSOLE_URL, config().ADMIN_URL].includes(origin)) return next();
   // The payment company's page sends the seller back with a form.
   if (/^\/v1\/billing\//.test(req.path)) return next();
   res.status(403).json({ error: 'wrong_site', message: 'This request came from another site.' });
